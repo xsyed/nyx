@@ -1,0 +1,711 @@
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap');
+    #cosmic-insights .device { color-scheme:dark; position:relative; display:flex; flex-direction:column; width:min(100%,354px); min-height:742px; margin:auto; border-radius:29px; overflow:hidden; box-sizing:border-box; background:var(--cosmos); color:var(--fg); font:14px/1.35 'DM Sans',system-ui,sans-serif; box-shadow:0 15px 38px #0003; }
+    #cosmic-insights .device * { box-sizing:border-box; }
+    #cosmic-insights .device [hidden] { display:none !important; }
+    #cosmic-insights .device button { border:0; font:inherit; color:inherit; background:none; }
+    #cosmic-insights .device button:focus-visible, #cosmic-insights .device input:focus-visible, #cosmic-insights .device select:focus-visible { outline:2px solid var(--ice); outline-offset:2px; }
+    #cosmic-insights .device button, #cosmic-insights .device select { min-height:48px; }
+    #cosmic-insights .device select, #cosmic-insights .device input { min-width:0; color:var(--fg); font:inherit; }
+    #cosmic-insights .status { height:33px; display:flex; align-items:center; justify-content:space-between; padding:0 21px; font-size:11px; font-weight:700; }
+    #cosmic-insights .status .system { display:flex; align-items:center; gap:4px; }
+    #cosmic-insights .system i[data-lucide] { display:flex; }
+    #cosmic-insights .system svg { width:12px; height:12px; }
+    #cosmic-insights .camera { position:absolute; top:13px; left:calc(50% - 4px); width:8px; height:8px; border-radius:50%; background:#080a09; }
+    #cosmic-insights .content { flex:1; min-width:0; padding:2px 18px 10px; }
+    #cosmic-insights .row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    #cosmic-insights .muted { color:var(--mist); }
+    #cosmic-insights .small { font-size:12px; }
+    #cosmic-insights .amount { font-variant-numeric:tabular-nums; white-space:nowrap; font-weight:700; letter-spacing:-.35px; }
+    #cosmic-insights .device button.primary { border-radius:13px; padding:0 12px; color:var(--accent-ink); background:var(--ice); font-weight:700; }
+    #cosmic-insights .device button.primary .plus-sign { font-size:17px; font-weight:500; vertical-align:-1px; margin-right:1px; }
+    #cosmic-insights .gesture { width:82px; height:3px; border-radius:3px; margin:4px auto 8px; background:var(--fg); opacity:.64; }
+
+    #cosmic-insights .state-view { min-height:408px; display:grid; align-content:center; justify-items:center; text-align:center; padding:16px 6px 31px; }
+    #cosmic-insights .state-view h3 { font-size:20px; letter-spacing:-.5px; margin:5px 0; }
+    #cosmic-insights .state-view p { margin:0 0 17px; }
+    #cosmic-insights .state-symbol { display:grid; place-items:center; width:58px; height:58px; border-radius:50%; background:var(--surface); color:var(--mist); font-size:21px; margin-bottom:8px; }
+    #cosmic-insights .state-value { font-size:39px; line-height:1.1; }
+    #cosmic-insights .editor-preview { position:relative; background:var(--cosmos); min-height:624px; }
+    #cosmic-insights .editor-context { padding:8px 5px; font-size:17px; font-weight:700; color:var(--mist); opacity:.75; }
+    #cosmic-insights .editor { position:relative; margin:48px -18px -8px; padding:8px 18px 13px; border-radius:23px 23px 0 0; background:var(--surface); box-shadow:0 -10px 26px #0002; }
+    #cosmic-insights .sheet-handle { display:block; margin:0 auto 1px; width:30px; height:3px; background:var(--line); border-radius:3px; }
+    #cosmic-insights .editor h3 { margin:0; font-size:18px; letter-spacing:-.3px; }
+    #cosmic-insights .editor button.close { min-width:48px; font-size:21px; padding:0; }
+    #cosmic-insights .editor form { display:grid; gap:8px; }
+    #cosmic-insights .editor label { display:grid; gap:3px; color:var(--mist); font-size:12px; }
+    #cosmic-insights .editor input, #cosmic-insights .editor select { width:100%; min-height:48px; padding:0 8px; background:var(--cosmos); border:0; border-radius:9px; font-size:16px; }
+    #cosmic-insights .editor input[name=amount] { font-size:28px; font-weight:650; letter-spacing:-.6px; }
+    #cosmic-insights .editor .fields { display:grid; grid-template-columns:1fr 1.1fr; gap:7px; }
+    #cosmic-insights .editor .error-note { background:var(--cosmos); border-radius:9px; padding:8px; color:var(--error); font-size:12px; }
+    #cosmic-insights .editor button.danger { color:var(--error); font-size:12px; }
+    #cosmic-insights .editor .primary { width:100%; }
+    #cosmic-insights .short-motion { animation:expense-reveal 150ms ease-out both; }
+    @keyframes expense-reveal { from { opacity:.8; transform:translateY(3px); } to { opacity:1; transform:translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { #cosmic-insights .short-motion { animation:none; } }
+    #cosmic-insights .preview-control { display:flex; gap:6px; align-items:center; justify-content:center; padding:8px 0 0; font-size:12px; color:inherit; }
+    #cosmic-insights .preview-control select { width:auto; }
+    #cosmic-insights .announce { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+    #cosmic-insights .home-title .hero-amount { display:block; font:500 clamp(43px,12vw,59px)/1.05 'Instrument Sans',sans-serif; letter-spacing:-3.3px; margin:6px 0 2px; }
+    #cosmic-insights .home-title .minor { font-size:.62em; letter-spacing:-.6px; }
+    #cosmic-insights .trace-chart { position:relative; height:150px; margin-top:5px; }
+    #cosmic-insights .trace-chart canvas { width:100%; height:100%; display:block; }
+    #cosmic-insights .trace-chart:focus-within { outline:2px solid var(--ice); outline-offset:4px; border-radius:5px; }
+    #cosmic-insights .trace-control { opacity:0; width:100%; height:100%; position:absolute; inset:0; margin:0; touch-action:pan-y; cursor:inherit; }
+    #cosmic-insights .trace-marker { position:absolute; top:0; bottom:0; width:1px; background:#e8ece766; pointer-events:none; }
+#cosmic-insights section[data-variant]{padding:14px 4px 10px;min-height:819px}
+#cosmic-insights .device {
+ --cosmos:#010205;--surface:#10161f;--line:#ffffff26;--fg:#f7fbff;--mist:#b0bbc9;--error:#ff947b;--good:#64efbc;--accent-ink:#041721;
+ --ice:#65edff;--halo:#467dff;--third:#b2a2ff;--fourth:#6896ff;--second:#72f7bf;--first:var(--ice);
+ --glint:inset 0 1px 1px #ffffff42,inset 0 -1px 2px #ffffff18,inset 2px 0 4px #ffffff08,0 6px 16px #0006;
+ --lens:radial-gradient(ellipse 72% 95% at 18% -20%,#ffffff42,transparent 65%),linear-gradient(154deg,#c2deff26,#cadcff0c 51%,#afd3ff24);
+ isolation:isolate; container-type:inline-size;
+ &[data-sky="aurora"]{--ice:#70ffcb;--halo:#449ec9;--second:#9eb0ff;--fourth:#58dfff;--third:#d7f493}
+ &[data-sky="nebula"]{--ice:#bba5ff;--halo:#7759ef;--second:#6deaf2;--fourth:#788dff;--third:#9bffbf}
+ &[data-sky="mars"]{--ice:#ffb36d;--halo:#de6c29;--second:#ffda8d;--fourth:#87ddff;--third:#a69dff}
+ & button{padding:0;transition:transform .15s ease,filter .15s ease}
+ & button:not(:disabled):active{transform:scale(.972);filter:brightness(1.3)}
+ & button:disabled{opacity:.45}
+ & button.primary{border-radius:26px;background:linear-gradient(#ffffff69,transparent 45%),var(--ice);padding-inline:22px}
+ & .core{background:radial-gradient(ellipse,#040818ee 22%,transparent 70%);width:100%;height:72%;align-content:center}
+ & .budget .row>span{display:inline-flex;gap:5px;align-items:center}
+ & .editor-preview{display:flex;flex-direction:column;flex:1}
+ & .editor-preview .editor{margin-top:auto;padding-bottom:36px}
+ & .device-blank{display:none}
+ & .sky{opacity:var(--starlight,1);position:absolute;top:0;left:0;width:100%;height:440px;z-index:-2;pointer-events:none}
+ & .status{padding:0 23px;height:34px;font-size:12px}
+ & .content{padding:6px 6.6cqw 10px;display:flex;flex-direction:column}
+ & .period{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:15px;font-weight:600;letter-spacing:-.3px}
+ & .period button,& .tiny,& .stepper{width:48px;display:grid;place-items:center;font-weight:500}
+ & .period button:first-child{margin-left:-7px}
+ & .period button:last-child,& .tiny{margin-right:-7px}
+ & .period button span,& .tiny span,& .stepper span{display:grid;place-items:center;background:var(--lens);box-shadow:var(--glint);width:35px;height:35px;border-radius:50%;font:400 22px/1 system-ui;color:var(--fg)}
+ & .tiny span{width:31px;height:31px;color:var(--ice);font-size:21px}
+ & .frost,& .dock nav,& .sub{border-radius:60px;background:var(--lens),#060b1399;box-shadow:var(--glint);backdrop-filter:blur(20px) saturate(1.45)}
+ & .dock{position:relative;margin:3px 18px 10px;isolation:isolate}
+ & .dock:before{content:"";pointer-events:none;position:absolute;inset:-42px -18px -27px;background:radial-gradient(ellipse 43% 60% at 16% 90%,color-mix(in srgb,var(--ice) 24%,transparent),transparent),radial-gradient(ellipse 45% 68% at 85% 62%,color-mix(in srgb,var(--halo) 32%,transparent),transparent);z-index:-1}
+ & .dock nav,& .sub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px}
+ & .dock button,& .sub button{letter-spacing:-.15px;font-size:13px;font-weight:500;border-radius:50px;color:#c4cdda;position:relative}
+ & .dock [aria-current],& .sub [aria-pressed=true]{color:#fff;font-weight:700}
+ & .dock [aria-current]:before,& .sub [aria-pressed=true]:before{content:"";position:absolute;inset:1px 0;border-radius:60px;background:radial-gradient(ellipse 66% 42% at 42% 0,#ffffff4f,transparent),linear-gradient(165deg,color-mix(in srgb,var(--ice) 23%,transparent),#ffffff0a 69%,color-mix(in srgb,var(--halo) 28%,transparent));box-shadow:inset 0 1px 2px #ffffff61,inset 0 -1px 2px color-mix(in srgb,var(--ice) 40%,transparent);z-index:-1}
+ & .dock [aria-current]:after{position:absolute;content:"";bottom:1px;height:1.5px;width:36%;left:32%;background:linear-gradient(90deg,transparent,var(--ice),transparent);filter:drop-shadow(0 0 4px var(--ice))}
+ & .sub{margin:16px auto 0;width:100%;padding:0 4px;background:#1016229c;box-shadow:inset 0 1px 2px #ffffff1c}
+ & .sub button{font-size:12px}
+ & .sub [aria-pressed=true]:before{inset:4px 0}
+ & .hero-label,& .hint{font-size:13px;letter-spacing:.1px;font-weight:500;color:var(--mist)}
+ & .number{font:500 42px/1.1 'Instrument Sans',system-ui;letter-spacing:-2px;margin:5px 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ & .center{text-align:center}
+ & .home-title{text-align:center;margin:18px 0 0}
+ & .home-title .hero-amount{font-size:min(16cqw,59px);letter-spacing:-.058em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ & .minor{color:#d7e4f0}
+ & .trace-chart{margin:14px -6.6cqw 0;height:150px}
+ & .trace-chart:focus-within{outline:none}
+ & .trace-chart:has(:focus-visible){outline:2px solid var(--ice);outline-offset:-2px}
+ & .trace-dot{position:absolute;transform:translate(-50%,-50%);width:9px;height:9px;border-radius:100%;background:#fff;box-shadow:0 0 0 3px var(--ice),0 0 18px 6px var(--ice);pointer-events:none}
+ & .trace-axes{display:flex;justify-content:space-between;font-size:11px;color:var(--mist);margin-top:2px}
+ & .pair{display:flex;justify-content:space-between;margin:18px 0 12px;gap:10px}
+ & .flow{display:flex;align-items:center;gap:9px}
+ & .flow strong{display:block;font-size:18px;font-weight:550;letter-spacing:-.5px}
+ & .direction{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:50%;background:radial-gradient(ellipse at 32% 0%,#ffffff1e,transparent 55%),color-mix(in srgb,currentColor 10%,#070b10);box-shadow:inset 0 1px 2px color-mix(in srgb,currentColor 24%,transparent)}
+ & .plus{color:var(--good)}
+ & .minus{color:var(--error)}
+ & .budget{width:100%;text-align:left;padding:10px 0;display:block}
+ & .budget strong,& .cap{font-size:15px;font-weight:600;letter-spacing:-.28px}
+ & .track{display:block;position:relative;background:#ffffff17;height:6px;border-radius:10px;margin-top:10px}
+ & .track i{display:block;border-radius:inherit;height:100%;background:linear-gradient(180deg,#ffffff5e,transparent 42%,#0003),linear-gradient(90deg,color-mix(in srgb,var(--paint) 65%,var(--halo)),var(--paint));box-shadow:0 0 13px color-mix(in srgb,var(--paint) 35%,transparent)}
+ & .recent{margin:3px 0 0}
+ & .recent [data-screen]{display:flex;align-items:center;gap:6px}
+ & .tx{width:100%;min-height:53px;display:flex;align-items:center;text-align:left;gap:11px}
+ & .tx strong{font-weight:500;display:block;overflow-wrap:anywhere}
+ & .tx small{display:block;color:var(--mist);font-size:11.5px;margin-top:1px}
+ & .tx .amount{margin-left:auto;font-weight:550;font-size:14px}
+ & .em{color:var(--ice)}
+ & .view{flex:1;display:flex;flex-direction:column}
+ & .holo{position:relative;width: min(67cqw,234px);aspect-ratio:1;margin:27px auto 24px;display:grid;place-items:center;isolation:isolate}
+ & .halo{position:absolute;inset:0;border-radius:50%;filter:blur(21px);opacity:.33;mask:radial-gradient(transparent 41%,black 71%);z-index:-1}
+ & .wheel{position:absolute;inset:0;border-radius:50%;mask:radial-gradient(closest-side, transparent 73%,black 74%);overflow:hidden;transform:rotate(0deg)}
+ & .wheel:before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(closest-side,transparent 73%,#fff9 74%,#fff4 75%,#00133168 77%,#02102725 81%,transparent 84%,#fff4 91%,#fff2 93%,#02294766 97%,#fdffffe6 99%,transparent),conic-gradient(from -28deg,#ffffffb0,transparent 8deg,#0003 39deg,transparent 86deg,#ffffff66 122deg,transparent 131deg,#0002 185deg,#ffffff80 227deg,transparent 240deg,#0002 293deg,#fff0 330deg,#ffffffb0);mix-blend-mode:hard-light}
+ & .core{z-index:1;display:grid;justify-items:center;max-width:66%;text-align:center}
+ & .core .number{font-size:10cqw;margin:4px 0 0}
+ & .cat{width:100%;text-align:left;display:grid;align-items:center;grid-template-columns:auto 1fr auto auto;gap:12px;min-height:51px;padding:0 2px;font-size:15px}
+ & .cat .amount{font-weight:500;font-size:15px}
+ & .stone{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 33% 17%,#fff,var(--paint) 36%,color-mix(in srgb,var(--paint),#000 37%));box-shadow:0 0 11px color-mix(in srgb,var(--paint) 33%,transparent)}
+ & .arrow{color:var(--mist);opacity:.75}
+ & .list{margin-block:auto;padding-bottom:7px}
+ & .ranks{margin:auto 0 16px}
+ & .rank{display:block;width:100%;padding:15px 0;text-align:left;font-size:15px}
+ & .rank .track{height:9px;margin-top:12px}
+ & .tall{margin:48px 0 20px;text-align:left}
+ & .tall .number{font-size:14cqw}
+ & .link{font-weight:500;color:var(--ice);display:flex;align-items:center;justify-content:center;gap:6px;align-self:center;font-size:13px;padding:0 13px}
+ & .planet{height:min(62cqw,223px);margin:27px 0 15px;position:relative;display:flex;align-items:center;justify-content:center}
+ & .world{position:absolute;width:57cqw;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 66% 67%,#02020b 8%,#030411ee 48%,#04071f6b 62%,transparent 69%),radial-gradient(circle at 28% 18%,#f8ffff,var(--paint) 14%,var(--halo) 42%,#101237 65%);box-shadow:inset 2px 3px 4px #fff9,inset -4px 3px 16px var(--paint),0 0 45px color-mix(in srgb,var(--paint) 52%,transparent)}
+ & .world:before,& .world:after{content:"";position:absolute;inset:35% -24%;border-radius:50%;transform:rotate(-22deg);background:radial-gradient(ellipse closest-side,transparent 90%,var(--paint) 94%,#ffffffdc 95%,#ffffff05 97%,var(--paint) 99%,transparent);mask:linear-gradient(180deg,#000 0%,#0000 2% 50%,#000 58%),linear-gradient(90deg,#000 15%,transparent 16% 84%,#000 85%);opacity:.84}
+ & .world:after{inset:31% -32%;opacity:.35}
+ & .planet .number{position:relative;font-size:36px;letter-spacing:-1.5px}
+ & .chooser{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+ & .chooser strong{font-size:19px;font-weight:550;letter-spacing:-.4px}
+ & .bullets{display:flex;gap:6px;justify-content:center;margin:8px 0}
+ & .bullets i{background:#ffffff40;width:5px;height:5px;border-radius:6px}
+ & .bullets .active{background:var(--ice);width:14px}
+ & .readout{text-align:center;margin:auto 0 10px}
+ & .readout .number{font-size:38px}
+ & .readout button{margin:16px auto 0}
+ & .gauge{position:relative;width:100%;height:51cqw;margin:50px 0 15px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+ & .gauge .number{font-size:14cqw}
+ & .ticks{position:absolute;inset:0;overflow:hidden}
+ & .ticks:after{content:"";position:absolute;inset:0 0 auto;aspect-ratio:1;border-radius:50%;background:conic-gradient(from 270deg,var(--paint) var(--pct),#ffffff2c var(--pct) 50%,transparent 50%);mask:radial-gradient(closest-side,transparent 88%,#000 89%),repeating-conic-gradient(#000 0deg 1.3deg,transparent 1.3deg 3deg);mask-composite:intersect}
+ & .alert-line{margin:auto 0 7px}
+ & .alert-line button{margin-top:16px}
+ & .alert-line .cat{background:linear-gradient(140deg,#ffffff15,#ffffff06);box-shadow:var(--glint);padding:14px 16px;border-radius:23px}
+ & .back{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ice);padding-right:12px}
+ & .summary{margin:20px 0 10px}
+ & .summary h3{font-size:23px;letter-spacing:-.6px;font-weight:550;margin:0}
+ & .detail{margin:22px 0 28px}
+ & .detail .track{margin-top:17px}
+ & .editor-preview{background:none}
+ & .editor{background:linear-gradient(165deg,color-mix(in srgb,var(--halo) 14%,#0a1018),#080a0e 52%);box-shadow:var(--glint);margin-inline:-6.6cqw;padding-inline:6.6cqw}
+ & .editor label{color:var(--mist);min-width:0}
+ & .editor .fields{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+ & .state-view{flex:1}
+ & .state-symbol{background:var(--lens);color:var(--ice)}
+ @container (max-width:320px){& .direction{width:30px;height:30px}& .pair strong{font-size:16px}& .period{font-size:14px}& .flow{gap:6px}}
+ @media (prefers-reduced-motion:reduce){& button{transition:none}}
+ @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){& .sky{opacity:.2}& .dock nav,& .sub{background:#11151e}& .dock [aria-current],& .sub [aria-pressed=true]{background:#254154}}
+}
+</style>
+<div id="cosmic-insights" class="viz-dotted-background" aria-label="Nebula Android design reference">
+<section data-variant="Nebula" aria-label="Nebula concept"><div class="device" aria-label="Nebula preview"></div><div class="preview-control"></div><div class="announce" role="status"></div></section>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('cosmic-insights');
+const designs=['nebula'].map(id=>({id,glow:14,fill:.38}));
+      const monthNames = {12:'December',11:'November',10:'October'};
+      const categories = [
+        {name:'Housing',limit:120000,color:'var(--first)'},
+        {name:'Other',limit:90000,color:'var(--fourth)'},
+        {name:'Food',limit:60000,color:'var(--second)'},
+        {name:'Transport',limit:30000,color:'var(--third)'}
+      ];
+      const dollars = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2});
+      const money = cents => dollars.format(Math.abs(cents) / 100);
+      const signed = (cents,positive) => `${positive ? '+' : '−'}${money(cents)}`;
+      const escapeHtml = input => String(input).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      const glyph={orbit:'○',aurora:'∿',nebula:'✧',mars:'◒'};
+      const titles = {home:'Balance',activity:'Activity',insights:'Insights'};
+      const status = '<div class="status" aria-hidden="true"><span>9:41</span><span class="camera"></span><span class="system"><i data-lucide="wifi"></i><i data-lucide="battery-full"></i></span></div>';
+const add='<button class="tiny" data-add aria-label="Add transaction"><span aria-hidden="true">+</span></button>';
+      function sampleRows(month) {
+        const values = [
+          [24,'Groceries','Food',4520],[23,'Cashback','Income',2500],[22,'Metro pass','Transport',2800],[22,'Gifts','Other',7000],
+          [21,'Grocery order','Food',9640],[20,'Transit fare','Transport',2200],[19,'Household supplies','Other',10000],
+          [18,'Building fee','Housing',5000],[17,'Dinner','Food',5340],[16,'Holiday tickets','Other',20500],
+          [15,'Paycheck','Income',207500],[14,'Grocery order','Food',7800],[12,'Car service','Transport',19000],
+          [11,'Concert','Other',7500],[10,'Groceries','Food',8150],[9,'Pharmacy','Other',4500],
+          [8,'Fuel','Transport',5200],[7,'Bakery and market','Food',3950],[5,'Household supplies','Other',8500],
+          [4,'Metro pass','Transport',4800],[3,'Grocery order','Food',12600],[2,'Rent','Housing',105000],
+          [1,'Paycheck','Income',210000]
+        ];
+        return values.map(([day,name,category,cents],index)=>({
+          id:index+1,
+          date:`2026-${month}-${String(day).padStart(2,'0')}`,
+          name,category,
+          cents:month===12?cents:Math.round(cents*(category==='Income'? (month===11?0.97:1.02) : (month===11?0.89:1.10)))
+        }));
+      }
+
+      function summary(rows) {
+        const costs = categories.map(cat=>({...cat,value:0}));
+        let income = 0;
+        let expenses = 0;
+        for (const row of rows) {
+          if (row.category === 'Income') income += row.cents;
+          else {
+            expenses += row.cents;
+            costs.find(cat=>cat.name===row.category).value += row.cents;
+          }
+        }
+        return {income,expenses,balance:income-expenses,costs,remaining:300000-expenses};
+      }
+
+      function heroAmount(cents) {
+        const [whole,fraction] = (Math.abs(cents)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).split('.');
+        return `${cents<0?'−':''}$${whole}<span class="minor">.${fraction}</span>`;
+      }
+
+      function dailyBalances(rows,month) {
+        const byDay = new Map();
+        for (const row of rows) {
+          const day = Number(row.date.slice(-2));
+          const change = row.category === 'Income' ? row.cents : -row.cents;
+          byDay.set(day,(byDay.get(day) || 0) + change);
+        }
+        const lastDay = month===12?Math.max(24,...byDay.keys()):month===11?30:31;
+        let net = 0;
+        return Array.from({length:lastDay},(_,i)=>net += byDay.get(i+1) || 0);
+      }
+
+      function traceMarkup(dayCount,month,closing) {
+        const shortMonth = monthNames[month].slice(0,3);
+        return `<div class="trace-chart"><canvas aria-hidden="true"></canvas><div class="trace-marker" aria-hidden="true" hidden></div><div class="trace-dot" aria-hidden="true" hidden></div><input type="range" min="1" max="${dayCount}" value="${dayCount}" step="1" aria-label="Inspect running balance by date" aria-valuetext="${shortMonth} ${dayCount}, ${closing<0?'minus ':''}${money(closing)}" class="trace-control cursor-interaction"></div><div class="trace-axes" aria-hidden="true"><span>${shortMonth} 1</span><span>${shortMonth} ${dayCount}</span></div>`;
+      }
+
+      function unavailable(mode,screen,month,variant) {
+        if (mode === 'load-error') return `<div class="state-view short-motion"><span class="state-value amount">—</span><h3>Couldn’t load ${monthNames[month]}</h3><p class="small muted">Check your connection and try again.</p><button class="primary cursor-interaction" type="button" data-retry>Try again</button></div>`;
+        const value = screen === 'home' ? '<span class="small muted">Monthly balance</span><span class="state-value amount">$0.00</span>' : '';
+        return `<div class="state-view short-motion"><span class="state-symbol" aria-hidden="true">${glyph[variant]}</span>${value}<h3>No entries in ${monthNames[month]}</h3><p class="small muted">Add your first income or expense.</p><button class="primary" data-add>Add entry</button></div>`;
+      }
+
+      function editor(draft,month,error,confirmDelete) {
+        const entries = [...categories.map(cat=>cat.name),'Income'].map(cat=>`<option${cat===draft.category?' selected':''}>${cat}</option>`).join('');
+        const warning = error ? '<div class="error-note" role="alert"><strong>Couldn’t confirm save</strong><br>Check your connection, then retry.</div>' : '';
+        const deleteAction = draft.id ? (confirmDelete ? '<div class="row"><span class="small">Delete this entry?</span><button type="button" class="danger cursor-interaction" data-keep>Keep</button><button type="button" class="danger cursor-interaction" data-delete>Delete</button></div>' : '<button type="button" class="danger cursor-interaction" data-ask-delete>Delete entry</button>') : '';
+        return `<div class="editor-preview short-motion"><div class="editor-context">${monthNames[month]} 2026</div><section class="editor" aria-label="Transaction editor"><span class="sheet-handle" aria-hidden="true"></span><div class="row"><h3>${draft.id ? 'Edit entry' : 'Add entry'}</h3><button class="close cursor-interaction" type="button" data-close aria-label="Close editor">×</button></div><form>${warning}<label>Amount ($)<input name="amount" type="number" min="0.01" max="99999.99" step="0.01" inputmode="decimal" placeholder="0.00" value="${draft.cents ? (draft.cents/100).toFixed(2) : ''}" required></label><label>Description<input name="description" maxlength="80" placeholder="e.g. Groceries" value="${escapeHtml(draft.name)}" required></label><div class="fields"><label>Category<select class="cursor-interaction" name="category">${entries}</select></label><label>Date<input name="date" type="date" min="2026-${month}-01" max="2026-${month}-${month===11?'30':'31'}" value="${draft.date}" required></label></div><button class="primary cursor-interaction" type="button" data-save>${error ? 'Retry save' : 'Save entry'}</button>${deleteAction}</form></section></div>`;
+      }
+      function drawTrace(canvas,values,design,accent) {
+        const {width,height} = canvas.getBoundingClientRect();
+        if (!width||!height) return null;
+        const context = canvas.getContext('2d');
+        if (!context) return null;
+        const scale = Math.min(globalThis.devicePixelRatio||1,3);
+        canvas.width = Math.round(width*scale);
+        canvas.height = Math.round(height*scale);
+        context.setTransform(scale,0,0,scale,0,0);
+        const min = Math.min(...values);
+        const max = Math.max(...values);
+        const span = Math.max(max-min,100);
+        const margin = 11;
+        const yFor = value => height-12-(value-min)/span*(height-26);
+        const points = values.map((value,i)=>({x:margin+i*(width-2*margin)/(values.length-1),y:yFor(value)}));
+        function buildPath() {
+          context.beginPath();
+          context.moveTo(points[0].x,points[0].y);
+          for(let i=1;i<points.length;i++) {
+            if(design.steps) context.lineTo(points[i].x,points[i-1].y);
+            context.lineTo(points[i].x,points[i].y);
+          }
+        }
+        if (min<0&&max>0) {
+          context.beginPath();
+          context.strokeStyle='#afb3b859';
+          context.lineWidth=1;
+          context.moveTo(margin,yFor(0));
+          context.lineTo(width-margin,yFor(0));
+          context.stroke();
+        }
+        if(design.fill) {
+          buildPath();
+          context.lineTo(points.at(-1).x,height);
+          context.lineTo(points[0].x,height);
+          context.closePath();
+          const gradient=context.createLinearGradient(0,0,0,height);
+          gradient.addColorStop(0,accent);
+          gradient.addColorStop(1,'transparent');
+          context.globalAlpha=design.fill;
+          context.fillStyle=gradient;
+          context.fill();
+          context.globalAlpha=1;
+        }
+        buildPath();
+        context.lineWidth=2.25;
+        context.lineCap='round';
+        context.lineJoin='round';
+        context.strokeStyle=accent;
+        context.shadowColor=accent;
+        context.shadowBlur=design.glow*scale;context.stroke();context.shadowBlur=5*scale;
+        context.stroke();
+        return {points,margin,width,height};
+      }
+
+
+const icon=(path,size=17)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+const left=icon('M14.5 5 7.5 12l7 7'),right=icon('M9.5 5l7 7-7 7'),arrow=`<span class="arrow">${icon('M9 5l7 7-7 7',13)}</span>`;
+function periodControl(m){
+ return `<div class="period"><button data-pick-month="${m-1}" aria-label="Previous month" ${m===10?'disabled':''}><span>${left}</span></button><span>${monthNames[m]} 2026</span><button data-pick-month="${m+1}" aria-label="Next month" ${m===12?'disabled':''}><span>${right}</span></button></div>`;
+}
+const direction=positive=>`<span aria-hidden="true" class="direction ${positive?'plus':'minus'}">${icon(positive?'M19 5 5 19M5 8v11h11':'M5 19 19 5M8 5h11v11',18)}</span>`;
+const bar=(pct,color)=>`<span class="track" aria-hidden="true"><i style="width:${Math.min(100,pct)}%;--paint:${color}"></i></span>`;
+const remaining=c=>`<span class="${c<0?'minus':'em'}">${money(c)} ${c<0?'over':'left'}</span>`;
+const txRow=row=>{
+ const positive=row.category==='Income';
+ return `<button class="tx" data-tx="${row.id}">${direction(positive)}<span><strong>${escapeHtml(row.name)}</strong><small>${row.category} · ${monthNames[Number(row.date.slice(5,7))].slice(0,3)} ${Number(row.date.slice(-2))}</small></span><span class="amount ${positive?'plus':'minus'}">${positive?'+':'−'}${(row.cents/100).toLocaleString('en-US',{style:'currency',currency:'USD'})}</span></button>`;
+};
+function homeView(rows,stats,dayCount,month){
+ return `<div class="home short-motion"><div class="home-title"><div class="hero-label" data-trace-label>Monthly balance</div><div data-trace-amount class="hero-amount">${heroAmount(stats.balance)}</div></div>
+ ${traceMarkup(dayCount,month,stats.balance)}
+ <div class="pair">${[true,false].map(inc=>`<div class="flow">${direction(inc)}<span><span class="hint">${inc?'Income':'Expenses'}</span><strong class="${inc?'plus':'minus'}">${signed(inc?stats.income:stats.expenses,inc)}</strong></span></div>`).join('')}</div>
+ <button class="budget" data-budget><span class="row"><strong>Budget</strong><span>${remaining(stats.remaining)} ${arrow}</span></span>${bar(stats.expenses/3000,stats.remaining<0?'var(--error)':'var(--ice)')}</button>
+ <div class="recent"><div class="row"><button data-screen="activity"><span class="cap">Recent</span>${arrow}</button>${add}</div>${rows.slice(0,2).map(txRow).join('')}</div></div>`;
+}
+function activityView(rows,stats,expanded){
+ return `<div class="view short-motion"><div class="summary row"><h3>Activity</h3>${add}</div>${(expanded?rows:rows.slice(0,8)).map(txRow).join('')}${!expanded&&rows.length>8?'<button class="link" data-more>Earlier entries</button>':''}</div>`
+}
+function catRow(c,amount=money(c.value)){
+ return `<button class="cat" data-cat="${c.name}"><span class="stone" style="--paint:${c.color}"></span><span>${c.name}</span><span class="amount">${amount}</span>${arrow}</button>`
+}
+function ring(costs,total,caption='Spent',text=money(total)){
+ let a=0;
+ const gradient='conic-gradient('+costs.map(c=>{
+  const b=a;a+=c.value*360/total;
+  const gap=costs.length===1?0:Math.min(1.15,(a-b)*.11);
+  return `#040713 ${b}deg ${b+gap}deg,${c.color} ${b+gap}deg ${a-gap}deg,#040713 ${a-gap}deg ${a}deg`
+ }).join(',')+')';
+ return `<div class="holo"><div class="halo" style="background:${gradient}"></div><div class="wheel" ${caption==='Spent'?'data-wheel':''} style="background:${gradient}"></div><div class="core"><span class="hint">${caption}</span><div class="number">${text}</div></div></div>`
+}
+function insightsView(stats,rows,model,design){
+ const {costs,expenses,remaining:rest}=stats;
+ const ranked=costs.filter(c=>c.value).sort((a,b)=>b.value-a.value);
+ const group=model.group;
+ const tabs=`<div class="sub" role="group" aria-label="Insights view">${['Spending','Budgets','Goals'].map(name=>`<button data-group="${name}" aria-pressed="${group===name}">${name}</button>`).join('')}</div>`;
+ const back=`<button class="back" data-back>${left} ${group}</button>`;
+ const wrap=(body,head=tabs)=>head+'<div class="view short-motion">'+body+'</div>';
+ if(model.cat){
+  const cat=costs.find(c=>c.name===model.cat);
+  const txs=rows.filter(r=>r.category===cat.name);
+  return wrap(`<div class="detail"><span class="hint">${cat.name}${expenses?' · '+Math.round(cat.value*100/expenses)+'% of spending':''}</span><div class="number">${money(cat.value)}</div><div class="row"><span class="hint">${money(cat.limit)} budget</span>${remaining(cat.limit-cat.value)}</div>${bar(100*cat.value/cat.limit,cat.value>cat.limit?'var(--error)':cat.color)}</div>${txs.map(txRow).join('')||'<span class="hint">No entries in this category</span>'}`,back)
+ }
+ if(group==='Goals')return wrap(`<div style="margin:auto 0" class="center">${ring([{value:60,color:'var(--ice)'},{value:40,color:'#283145'}],100,'Saved','60%')}<div class="cap">Emergency fund</div><div class="number">$2,400</div><div class="hint">of $4,000</div></div>`);
+ if(group==='Budgets'){
+  const flags=costs.filter(c=>c.value>c.limit);
+  if(design.id==='mars'&&!model.all)return wrap(`<div class="gauge"><div class="ticks" style="--paint:${rest<0?'var(--error)':'var(--ice)'};--pct:${Math.min(50,expenses/6000)}%"></div><div class="number">${money(rest)}</div><span class="hint">${rest<0?'over':'left of'} $3,000</span></div><div class="alert-line"><div class="hint">${flags.length?'Over budget':'All categories within budget'}</div>${flags.map(c=>catRow(c,remaining(c.limit-c.value))).join('')}</div><button class="link" data-all>All budgets ${right}</button>`)
+  return wrap(`<div class="summary"><span class="hint">${money(expenses)} of $3,000</span><div class="number">${remaining(rest)}</div></div><div class="ranks">${costs.map(c=>`<button class="rank" data-cat="${c.name}"><span class="row"><span>${c.name}</span><span class="${c.value>c.limit?'minus':'hint'}">${money(c.value)} / ${money(c.limit)}</span></span>${bar(100*c.value/c.limit,c.value>c.limit?'var(--error)':c.color)}</button>`).join('')}</div>`,model.all?back:tabs)
+ }
+ if(!expenses)return wrap('<div class="state-view"><h3>No expenses yet</h3><button class="primary" data-add>Add entry</button></div>');
+ const showRing=`<button data-ring class="link">Spending split ${right}</button>`;
+ if(design.id==='aurora'&&!model.ring){
+  return wrap(`<div class="tall"><div class="hint">Total spent</div><div class="number">${money(expenses)}</div></div><div class="ranks">${ranked.map(c=>`<button class="rank" data-cat="${c.name}"><span class="row"><span>${c.name}</span><span>${money(c.value)}</span></span>${bar(c.value*100/ranked[0].value,c.color)}</button>`).join('')}</div>${showRing}`)
+ }
+ if(design.id==='nebula'&&!model.ring){
+  const pos=(model.spot+ranked.length)%ranked.length,c=ranked[pos];
+  return wrap(`<div class="planet"><div aria-hidden="true" class="world" style="--paint:${c.color}"></div><span class="number">${Math.round(c.value*100/expenses)}%</span></div>
+  <div class="chooser"><button class="stepper" data-step="-1" aria-label="Previous category"><span>${left}</span></button><div class="center"><strong>${c.name}</strong><div class="bullets">${ranked.map((r,i)=>`<i class="${pos===i?'active':''}"></i>`).join('')}</div></div><button class="stepper" data-step="1" aria-label="Next category"><span>${right}</span></button></div>
+  <div class="readout"><div class="number">${money(c.value)}</div><div class="hint">of ${money(expenses)} spent</div><button class="link frost" data-cat="${c.name}">View entries ${right}</button></div>${showRing}`)
+ }
+ return wrap(ring(ranked,expenses)+`<div class="list">${ranked.map(c=>catRow(c)).join('')}</div>`,model.ring?back:tabs);
+}
+
+const skies=new Map();
+function sky(id){
+ if(skies.has(id))return skies.get(id);
+ const canvas=document.createElement('canvas');
+ const W=canvas.width=708,H=canvas.height=880;
+ canvas.className='sky';canvas.setAttribute('aria-hidden','true');
+ const ctx=canvas.getContext('2d');
+ let seed=3157;const random=()=>((seed=seed*16807%2147483647)/2147483647);
+ const glow=(x,y,w,h,c,a=1)=>{
+ ctx.save();ctx.translate(x,y);ctx.scale(w,h);
+ const g=ctx.createRadialGradient(0,0,0,0,0,1);
+ g.addColorStop(0,c);g.addColorStop(1,'transparent');
+ ctx.globalAlpha=a;ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+ };
+ ctx.scale(2,2);ctx.globalCompositeOperation='lighter';
+ if(id==='aurora'){
+  glow(270,248,280,172,'#1c587c',.63);
+  for(let t=0;t<2;t++){
+   ctx.save();ctx.transform(1,0,-.21,1,46,0);
+   for(let j=-80;j<840;j++){
+    const x=j/2,u=x*.019+t*2.6,y=222+56*Math.sin(u)+19*Math.cos(u*1.65)+3*Math.sin(4*u)+t*20;
+    const g=ctx.createLinearGradient(0,y-174,0,y+38);
+    g.addColorStop(0,'transparent');g.addColorStop(.5,t?'#6136f54f':'#1775ed55');g.addColorStop(.78,t?'#3494d8':'#20f4ba');g.addColorStop(.83,t?'#7268aa':'#6fffd6');g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;ctx.globalAlpha=(.15+.13*Math.sin(u*.8+.6)+.13*random())*(t?.58:1);
+    ctx.fillRect(x,y-174,.55,212)
+   }ctx.restore()
+  }
+ }else if(id==='nebula'){
+  glow(83,250,211,194,'#39205d',.85);
+  glow(302,188,184,177,'#373ea6',.54);
+  for(let i=0;i<1100;i++){
+   const x=random()*420-25,y=295-.39*x+36*Math.sin(x*.018)+45*(random()+random()+random()-1.5);
+   const r=4+random()*37;
+   glow(x,y,r,r*.72,i%4===0?'#489af7':'#854aef',.038*random())
+  }
+ }else{
+  const warm=id==='mars';
+  const cy=warm?350:306;
+  glow(260,cy-39,280,191,warm?'#ad390d':'#064187',.55);
+  glow(45,cy-75,215,180,warm?'#411e21':'#132955',.64);
+  ctx.save();ctx.translate(171,cy);ctx.rotate(warm?.12:-.18);
+  const planet=ctx.createRadialGradient(0,555,440,0,555,745);
+  [[0,'#010205'],[.31,'#02040a'],[.363,warm?'#521e0e':'#06254e'],[.372,warm?'#bd5929':'#107fb4'],[.377,warm?'#ffd7ad':'#8dedff'],[.383,warm?'#d85519':'#076bca'],[.425,warm?'#ae380c88':'#224cff55'],[.61,warm?'#6b35091d':'#031b621f'],[1,'transparent']].forEach(([x,c])=>planet.addColorStop(x,c));
+  ctx.globalCompositeOperation='source-over';ctx.fillStyle=planet;ctx.fillRect(-300,-215,600,384);ctx.globalCompositeOperation='lighter';
+  glow(95,9,45,26,warm?'#5dbfff':'#55ddff',.84);glow(95,9,8,8,'#fff');glow(95,9,87,1.2,'#fff',.72);
+  ctx.restore()
+ }
+ for(let i=0;i<219;i++){
+  const x=random()*354,y=random()*310,r=.16+random()**5*.76;
+  ctx.globalAlpha=.18+random()*.52;ctx.fillStyle=i%2?'#dbf8ff':'#8ba7dc';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  if(i%36===0){glow(x,y,6,.6,'#bbecff',.58);glow(x,y,.6,5,'#8edfff',.6);glow(x,y,4,4,'#709eff',.8)}
+ }
+ ctx.globalAlpha=1;ctx.globalCompositeOperation='destination-in';
+ const mask=ctx.createLinearGradient(0,0,0,440);mask.addColorStop(0,'#0009');mask.addColorStop(.53,'#000');mask.addColorStop(.77,'#000a');mask.addColorStop(1,'transparent');
+ ctx.fillStyle=mask;ctx.fillRect(0,0,354,440);
+ skies.set(id,canvas);return canvas
+}
+function background(device,id){
+ device.dataset.sky=id;
+ const plane=sky(id),copy=plane.cloneNode();
+ copy.getContext('2d').drawImage(plane,0,0);
+ device.prepend(copy)
+}
+
+const previews=[];
+      function setup(section,index) {
+        const device = section.querySelector('.device');
+        const design = designs[index];
+        const first=design.id==='mars'?'Budgets':'Spending';
+        const rowsForMonth = new Map([10,11,12].map(month=>[month,sampleRows(month)]));
+        const preview = section.querySelector('.preview-control');
+        const announcement = section.querySelector('.announce');
+        const model = {screen:'insights',group:first,ring:false,cat:null,all:false,spot:0,mode:'ready',month:12,draft:null,confirmDelete:false,nextId:100,showMonths:false,expanded:false};
+        const previewId = `cosmic-state-${index}`;
+        preview.innerHTML = `<select aria-label="Preview state" class="form-select" id="${previewId}"><option value="ready">With data</option><option value="empty">Empty month</option><option value="load-error">Load error</option><option value="save-error">Save error</option></select><select class="form-select" aria-label="Palette"><option value="orbit">Orbit blue</option><option value="aurora">Aurora</option><option value="nebula">Nebula</option><option value="mars">Mars</option></select>`;
+        const modePicker = preview.querySelector('select');
+        let observer = null;
+        let redraw = null;
+
+const palette=preview.querySelectorAll('select')[1];
+palette.value=design.id;palette.addEventListener('change',()=>{if(model.draft)captureDraft();render()});
+function reset(){Object.assign(model,{cat:null,all:false,ring:false,expanded:false,spot:0})}
+function switchScreen(screen,focus){
+ reset();model.screen=screen;model.group=first;
+ render(focus?`.dock [data-screen="${screen}"]`:null);
+}
+previews.push({switchScreen,model});
+function nav(){
+          const tabs = Object.entries(titles).map(([key,label])=>`<button class="cursor-interaction" type="button" data-screen="${key}"${model.screen===key?' aria-current="page"':''}><span>${label}</span></button>`).join('');
+return `<div class="dock"><nav aria-label="App navigation">${tabs}</nav></div>`;
+}
+function render(focusSelector){
+ observer?.disconnect();observer=null;redraw=null;
+ const rows=rowsForMonth.get(model.month).slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+ const stats=summary(rows),values=dailyBalances(rows,model.month);
+ let panel;
+ if(model.draft)panel=editor(model.draft,model.month,model.mode==='save-error',model.confirmDelete);
+ else{
+  if(!rows.length||model.mode!=='ready')panel=unavailable(model.mode,model.screen,model.month,design.id);
+  else if(model.screen==='home')panel=homeView(rows,stats,values.length,model.month);
+  else if(model.screen==='activity')panel=activityView(rows,stats,model.expanded);
+  else panel=insightsView(stats,rows,model,design);
+  panel=periodControl(model.month)+panel
+ }
+ device.innerHTML=`${status}<main class="content">${panel}</main>${model.draft?'':nav()}<div class="gesture" aria-hidden="true"></div>`;
+ background(device,palette.value);
+ const layer=device.querySelector('.sky');
+ if(model.screen==='home') {layer.style.opacity='calc(.47 * var(--starlight,1))';layer.style.filter='blur(3px)'}
+ else if(model.screen==='activity'||model.cat||model.mode!=='ready')layer.style.opacity='calc(.28 * var(--starlight,1))';
+ else if(palette.value==='orbit'||palette.value==='mars')layer.style.top=palette.value==='orbit'?'57px':'39px';
+ device.querySelectorAll('button').forEach(b=>b.classList.add('cursor-interaction'));
+ const wheel=device.querySelector('[data-wheel]');
+ if(wheel)wheel.addEventListener('click',event=>{
+  const r=wheel.getBoundingClientRect(),dx=event.clientX-r.x-r.width/2,dy=event.clientY-r.y-r.height/2;
+  if(Math.hypot(dx,dy)<r.width*.35)return;
+  let pos=((Math.atan2(dx,-dy)/(2*Math.PI)+1)%1)*stats.expenses;
+  const cat=stats.costs.filter(c=>c.value).sort((a,b)=>b.value-a.value).find(c=>(pos-=c.value)<0);
+  if(cat){model.cat=cat.name;render('[data-back]')}
+ });
+          globalThis.lucide?.createIcons?.({attrs:{width:12,height:12}});
+          const canvas = device.querySelector('.trace-chart canvas');
+          if (canvas) wireTrace(canvas,values);
+          if (focusSelector) device.querySelector(focusSelector)?.focus({preventScroll:true});
+        }
+
+        function wireTrace(canvas,values) {
+          const range = device.querySelector('.trace-control');
+          const marker = device.querySelector('.trace-marker');
+          const dot = device.querySelector('.trace-dot');
+          const label = device.querySelector('[data-trace-label]');
+          const value = device.querySelector('[data-trace-amount]');
+          const last = values.length-1;
+          const month = monthNames[model.month].slice(0,3);
+          let pointer = null;
+          let selected = null;
+          let geometry = null;
+
+          function showPoint() {
+            if (!geometry) return;
+            const index = selected ?? last;
+            const point = geometry.points[index];
+            dot.hidden = false;
+            dot.style.left = `${100*point.x/geometry.width}%`;
+            dot.style.top = `${100*point.y/geometry.height}%`;
+            marker.hidden = selected===null;
+            marker.style.left = dot.style.left;
+            const date = `${month} ${index+1}`;
+            label.textContent = selected===null?'Monthly balance':date;
+            value.innerHTML = heroAmount(values[index]);
+            range.value = String(index+1);
+            range.setAttribute('aria-valuetext',`${date}, ${values[index]<0?'minus ':''}${money(values[index])}`);
+          }
+
+          redraw = () => {
+            const accent = getComputedStyle(device).getPropertyValue('--ice').trim();
+            geometry = drawTrace(canvas,values,design,accent);
+            showPoint();
+          };
+          if (globalThis.ResizeObserver) {
+            observer = new ResizeObserver(redraw);
+            observer.observe(canvas);
+          }
+          redraw();
+
+          function inspect(event) {
+            if (!geometry) return;
+            const x = event.clientX-range.getBoundingClientRect().left;
+            const progress = Math.max(0,Math.min(1,(x-geometry.margin)/(geometry.width-2*geometry.margin)));
+            selected = Math.round(progress*last);
+            showPoint();
+          }
+          function release(event) {
+            if (event.pointerId!==pointer) return;
+            pointer = null;
+            selected = null;
+            showPoint();
+          }
+          range.addEventListener('pointerdown',event=>{
+            if (event.button!==0) return;
+            event.preventDefault();
+            range.focus({preventScroll:true});
+            range.setPointerCapture(event.pointerId);
+            pointer = event.pointerId;
+            inspect(event);
+          });
+          range.addEventListener('pointermove',event=>{if(event.pointerId===pointer) inspect(event);});
+          range.addEventListener('pointerup',release);
+          range.addEventListener('pointercancel',release);
+          range.addEventListener('lostpointercapture',release);
+          range.addEventListener('input',()=>{
+            selected = Number(range.value)-1;
+            showPoint();
+          });
+          range.addEventListener('blur',()=>{selected=null;showPoint();});
+          range.addEventListener('keydown',event=>{
+            if(event.key==='Escape'){selected=null;showPoint();}
+          });
+        }
+
+        function captureDraft() {
+          const form = device.querySelector('form');
+          const fields = form.elements;
+          model.draft = {...model.draft,
+            name:fields.namedItem('description').value,
+            category:fields.namedItem('category').value,
+            cents: Math.round((fields.namedItem('amount').valueAsNumber || 0)*100),
+            date:fields.namedItem('date').value
+          };
+        }
+
+        function openEditor(row) {
+          model.confirmDelete = false;
+          model.draft = row ? {...row} : {name:'',category:'Food',cents:0,date:`2026-${model.month}-24`};
+          render('[name=amount]');
+        }
+
+        function closeEditor() {
+          const id = model.draft?.id;
+          model.draft = null;
+          if (model.mode === 'save-error') model.mode = modePicker.value = 'ready';
+          render(id ? `[data-tx="${id}"]` : '[data-add]');
+        }
+        modePicker.addEventListener('change',()=>{
+          model.mode = modePicker.value;
+          reset();
+          model.showMonths = false;
+          model.expanded = false;
+          model.draft = null;
+          model.confirmDelete = false;
+          if (model.mode === 'save-error') {
+            model.draft = {...rowsForMonth.get(model.month)[0],name:'Groceries',category:'Food',cents:5020,date:`2026-${model.month}-24`};
+          }
+          render();
+        });
+        device.addEventListener('click',event=>{
+          const button = event.target.closest('button');
+          if (!button) return;
+          const action = button.dataset;
+          if('save' in action){
+            const form=device.querySelector('form');
+            if(form.reportValidity())form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+            return
+          }
+if(action.screen){
+ previews.forEach(p=>{if(!p.model.draft)p.switchScreen(action.screen,p.model===model)});return
+}
+if('budget' in action){reset();model.screen='insights';model.group='Budgets';render('.sub [aria-pressed=true]');return}
+if(action.group){reset();model.group=action.group;render('.sub [aria-pressed=true]');return}
+if(action.cat){model.cat=action.cat;render('[data-back]');return}
+if('ring' in action||'all' in action){model.ring='ring' in action;model.all='all' in action;render('[data-back]');return}
+if('step' in action){const n=summary(rowsForMonth.get(model.month)).costs.filter(c=>c.value).length;model.spot=(model.spot+Number(action.step)+n)%n;render(`[data-step="${action.step}"]`);return}
+if('back' in action){
+ if(model.cat){const cat=model.cat;model.cat=null;render(`[data-cat="${cat}"]`)}
+ else{reset();render('.sub [aria-pressed=true]')}return
+}
+if('pickMonth' in action){
+ const next=Number(action.pickMonth);if(!rowsForMonth.has(next))return;
+ model.month=next;reset();
+ if(model.mode==='empty')model.mode=modePicker.value='ready';
+ render('.period button:not(:disabled)');announcement.textContent=monthNames[next]+' selected';
+          } else if ('more' in action) {
+            model.expanded = true;
+            render();
+          } else if ('add' in action) openEditor(null);
+          else if ('tx' in action) openEditor(rowsForMonth.get(model.month).find(row=>row.id===Number(action.tx)));
+          else if ('close' in action) closeEditor();
+          else if ('retry' in action) {
+            model.mode = modePicker.value = 'ready';
+            render('.period button:not(:disabled)');
+            announcement.textContent = `${monthNames[model.month]} loaded`;
+          } else if ('askDelete' in action || 'keep' in action) {
+            captureDraft();
+            model.confirmDelete = 'askDelete' in action;
+            render(model.confirmDelete ? '[data-keep]' : '[data-ask-delete]');
+          } else if ('delete' in action) {
+            rowsForMonth.set(model.month,rowsForMonth.get(model.month).filter(row=>row.id!==model.draft.id));
+            model.draft = null;
+            model.mode = modePicker.value = 'ready';
+            render('.dock [aria-current="page"]');
+            announcement.textContent = 'Entry deleted';
+          }
+        });
+        device.addEventListener('submit',event=>{
+          event.preventDefault();
+          captureDraft();
+          const name = model.draft.name.trim();
+          if (!name) {
+            const input = device.querySelector('[name=description]');
+            input.setCustomValidity('Enter a description.');
+            input.reportValidity();
+            return;
+          }
+          const updated = {...model.draft,id:model.draft.id ?? model.nextId++,name};
+          const rows = model.mode==='empty' ? [] : rowsForMonth.get(model.month);
+          rowsForMonth.set(model.month,[...rows.filter(row=>row.id!==updated.id),updated]);
+          model.mode = modePicker.value = 'ready';
+          model.draft = null;
+          render('.dock [aria-current="page"]');
+          announcement.textContent = 'Entry saved';
+        });
+        device.addEventListener('input',event=>{
+          if (event.target.name === 'description') event.target.setCustomValidity('');
+        });
+        device.addEventListener('keydown',event=>{
+          if(event.key==='Enter'&&model.draft&&event.target.tagName==='INPUT'){
+            event.preventDefault();device.querySelector('[data-save]')?.click();return
+          }
+          if(event.key!=='Escape') return;
+          if(model.draft) closeEditor();
+else device.querySelector('[data-back]')?.click();
+});
+render();
+if(globalThis.Tweak){
+ const controls={sky:100,glow:14};
+ const tweak=new Tweak({container:device,onChange:()=>{
+  device.style.setProperty('--starlight',controls.sky/100);design.glow=controls.glow;redraw?.()
+ }});
+ tweak.addSlider(controls,'sky',{label:'Sky brightness',min:0,max:100,step:5,unit:'%'});
+ tweak.addSlider(controls,'glow',{label:'Trace glow',min:0,max:22,step:1});
+}
+}
+Array.from(root.querySelectorAll('section[data-variant]')).forEach(setup);
+})();
+</script>

@@ -1,0 +1,4051 @@
+<!doctype html>
+<html lang="en" data-visualize-standalone>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com https://persistent.oaistatic.com/plugins/visualize/; style-src 'unsafe-inline' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com https://persistent.oaistatic.com/plugins/visualize/charts/; img-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; font-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; media-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; worker-src blob:; connect-src blob: data:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Eclipse · Original design</title>
+<style>:root{color-scheme:light dark;background:light-dark(rgb(255 255 255), rgb(24 24 24))}html,body{margin:0}body{box-sizing:border-box;padding:1rem;background:inherit}iframe{display:block;width:100%;height:calc(100vh - 2rem);margin:0 auto;border:0}</style>
+
+</head>
+<body>
+<iframe id="codex-visualization" sandbox="allow-scripts" referrerpolicy="no-referrer" title="Eclipse · Original design" data-srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot; data-visualize-standalone&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;referrer&quot; content=&quot;no-referrer&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; script-src &#x27;unsafe-inline&#x27; &#x27;unsafe-eval&#x27; &#x27;wasm-unsafe-eval&#x27; blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com https://persistent.oaistatic.com/plugins/visualize/; style-src &#x27;unsafe-inline&#x27; blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com https://persistent.oaistatic.com/plugins/visualize/charts/; img-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; font-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; media-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; worker-src blob:; connect-src blob: data:; frame-src &#x27;none&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;&quot;&gt;
+&lt;title&gt;Eclipse · Original design&lt;/title&gt;
+&lt;style&gt;:root {
+  color-scheme: light dark;
+  background-color: var(
+    --background,
+    var(--color-background-primary, light-dark(rgb(255 255 255), rgb(24 24 24)))
+  ) !important;
+
+  /* Agent-facing contract; keep in sync with SKILL.md. */
+  --background: var(
+    --color-background-primary,
+    light-dark(rgb(255 255 255), rgb(24 24 24))
+  );
+  --foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --card: color-mix(in oklab, var(--foreground) 5%, var(--background));
+  --card-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --popover: var(
+    --color-background-secondary,
+    light-dark(rgb(255 255 255), rgb(45 45 45))
+  );
+  --popover-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --primary: var(
+    --color-text-info,
+    light-dark(rgb(51 156 255), rgb(131 195 255))
+  );
+  --primary-foreground: var(
+    --color-text-inverse,
+    light-dark(rgb(255 255 255), rgb(13 13 13))
+  );
+  --secondary: var(
+    --color-background-secondary,
+    light-dark(rgb(255 255 255 / 96%), rgb(54 54 54 / 96%))
+  );
+  --secondary-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --muted: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --muted-foreground: var(
+    --color-text-secondary,
+    light-dark(rgb(0 0 0 / 60%), rgb(255 255 255 / 49.8%))
+  );
+  --accent: var(
+    --color-background-info,
+    light-dark(rgb(229 242 255), rgb(13 39 63))
+  );
+  --accent-foreground: var(
+    --color-text-info,
+    light-dark(rgb(51 156 255), rgb(131 195 255))
+  );
+  --destructive: var(
+    --color-text-warning,
+    light-dark(rgb(226 85 7), rgb(255 133 73))
+  );
+  --border: var(
+    --color-border-secondary,
+    light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%))
+  );
+  --input: var(
+    --color-border-primary,
+    light-dark(
+      rgb(26 28 31 / 11.8%),
+      color-mix(in oklab, rgb(0 0 0) 10%, transparent)
+    )
+  );
+  --ring: var(
+    --color-ring-primary,
+    light-dark(rgb(51 156 255), rgb(131 195 255 / 76%))
+  );
+  --font-size-base: var(--font-text-md-size, 16px);
+  --blue: light-dark(rgb(51 156 255), rgb(51 156 255));
+  --orange: light-dark(rgb(226 85 7), rgb(251 106 34));
+  --green: light-dark(rgb(0 162 64), rgb(64 201 119));
+  --red: light-dark(rgb(224 46 42), rgb(255 103 100));
+  --purple: light-dark(rgb(146 79 247), rgb(173 123 249));
+  --yellow: light-dark(rgb(255 195 0), rgb(255 210 64));
+  --viz-series-1: light-dark(rgb(51 156 255), rgb(131 195 255));
+  --viz-series-2: light-dark(rgb(243 136 59), rgb(245 154 86));
+  --viz-series-3: light-dark(rgb(93 201 119), rgb(116 213 139));
+  --viz-series-4: light-dark(rgb(235 119 177), rgb(240 143 192));
+  --viz-series-5: light-dark(rgb(155 121 236), rgb(170 145 239));
+  --viz-series-6: light-dark(rgb(58 185 177), rgb(90 203 194));
+
+  /* Internal implementation variables; not part of the agent contract. */
+  /* Keep explicit Plot ranges and sibling HTML keys on the page palette. */
+  --viz-page-series-1: var(--viz-series-1);
+  --viz-page-series-2: var(--viz-series-2);
+  --viz-page-series-3: var(--viz-series-3);
+  --viz-page-series-4: var(--viz-series-4);
+  --viz-page-series-5: var(--viz-series-5);
+  --viz-page-series-6: var(--viz-series-6);
+  --font-sans:
+    -apple-system-body, ui-sans-serif, -apple-system, system-ui, &quot;Segoe UI&quot;,
+    Helvetica, &quot;Apple Color Emoji&quot;, Arial, sans-serif, &quot;Segoe UI Emoji&quot;,
+    &quot;Segoe UI Symbol&quot;;
+  --font-mono:
+    ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, Consolas, &quot;Liberation Mono&quot;,
+    monospace;
+  --font-size-normal: max(11px, var(--font-size-base));
+  --font-size-tooltip: calc(var(--font-size-base) - 1px);
+  --font-size-small: max(11px, calc(var(--font-size-base) - 2px));
+  --font-size-h1: calc(var(--font-size-normal) * 1.7142857143);
+  --font-size-h2: calc(var(--font-size-normal) * 1.4285714286);
+  --font-size-h3: calc(var(--font-size-normal) * 1.2857142857);
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --icon-size: 16px;
+  --line-height-normal: calc(var(--font-size-normal) * 1.5);
+  --line-height-tooltip: calc(var(--font-size-tooltip) * 1.4285714286);
+  --line-height-small: calc(var(--font-size-small) + 4px);
+  --corner-shape: round;
+  --radius: var(--border-radius-lg, 8px);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-2xl: calc(var(--radius) * 2);
+  --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px -1px rgb(0 0 0 / 8%);
+  --checkmark-image: url(&quot;data:image/svg+xml,%3Csvg xmlns=&#x27;http://www.w3.org/2000/svg&#x27; viewBox=&#x27;0 0 17 17&#x27;%3E%3Cpath d=&#x27;M12.8961 3.64101C13.1297 3.41418 13.4984 3.37523 13.7779 3.56581C14.0571 3.75635 14.1554 4.11331 14.0299 4.41347L13.9615 4.53847L7.71151 13.7045C7.59411 13.8767 7.4063 13.9877 7.19881 14.0072C6.99136 14.0267 6.78564 13.9533 6.63826 13.806L2.88826 10.056L2.79842 9.9457C2.6192 9.67407 2.64927 9.30496 2.88826 9.06581C3.12738 8.82669 3.49647 8.79676 3.76815 8.97597L3.8785 9.06581L7.03084 12.2182L12.8053 3.74941L12.8961 3.64101Z&#x27;/%3E%3C/svg%3E&quot;);
+
+  /* Legacy aliases; not part of the current agent contract. */
+  --viz-bg: transparent;
+  --viz-panel: var(--card);
+  --viz-border: var(--border);
+  --viz-text: var(--foreground);
+  --viz-muted: var(--muted-foreground);
+  --viz-accent: var(--primary);
+  --viz-accent-text: var(--primary-foreground);
+  --viz-accent-bg: var(--accent);
+  --viz-font-size: var(--font-size-base);
+  --viz-warning: var(--destructive);
+}
+
+:root[data-theme=&quot;light&quot;] {
+  color-scheme: light;
+}
+
+:root[data-theme=&quot;dark&quot;] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Keep the floating Page header&#x27;s clearance inside the scrolling document. */
+html[data-visualize-page-header] {
+  padding-block-start: var(--page-header-clearance);
+  scroll-padding-block-start: var(--page-header-clearance);
+}
+
+html[data-visualize-page-inline-inset] &gt; body {
+  padding-inline: var(--page-content-inline-inset);
+}
+
+html &gt; body {
+  /* Preserve MCP aliases for older inline renderers without creating :root cycles. */
+  --color-background-primary: var(
+    --background,
+    light-dark(rgb(255 255 255), rgb(24 24 24))
+  );
+  --color-text-primary: var(
+    --foreground,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --color-border-secondary: var(
+    --border,
+    light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%))
+  );
+
+  margin: 0;
+  padding: var(--visualize-paint-gutter, 0px);
+  color: var(--foreground);
+  background: transparent !important;
+  font-family: var(--font-sans) !important;
+  -webkit-font-smoothing: antialiased;
+  font-size: var(--font-size-base);
+  line-height: calc(var(--font-size-base) * 1.625);
+  font-weight: var(--font-weight-normal);
+}
+
+.cursor-interaction {
+  cursor: var(--cursor-interaction, pointer);
+}
+
+a {
+  color: color-mix(in srgb, var(--viz-accent) 80%, var(--viz-text) 20%);
+  cursor: var(--cursor-interaction, pointer);
+  text-decoration: none;
+  text-underline-offset: 2px;
+  font-weight: inherit;
+}
+
+a:is(:hover, :focus-visible) {
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-thickness: 0.5px;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  margin-block: 0;
+}
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+li,
+.table {
+  font-family: var(--font-sans);
+}
+
+h1 {
+  font-size: calc(var(--font-size-base) * 1.5);
+  line-height: 1.3333333333;
+}
+
+h2 {
+  font-size: calc(var(--font-size-base) * 1.25);
+  line-height: 1.4;
+}
+h3 {
+  font-size: calc(var(--font-size-base) * 1.125);
+  line-height: 1.5555555556;
+}
+h4 {
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+}
+h5,
+h6 {
+  font-size: var(--font-size-base);
+  line-height: calc(var(--font-size-base) * 1.625);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+b,
+strong,
+th {
+  font-weight: 600;
+}
+
+code:not(pre code) {
+  display: inline;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  corner-shape: var(--corner-shape);
+  background: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  word-break: break-word;
+}
+pre,
+pre code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.table {
+  width: 100%;
+  color: var(--foreground);
+  font: inherit;
+  text-align: start;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: calc(var(--font-size-base) * 0.875);
+  line-height: calc(var(--font-size-base) * 1.625);
+  font-family: var(--font-sans);
+}
+
+.table :is(th, td) {
+  padding-block: 10px;
+  padding-inline: 0 24px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+  border-bottom-color: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+.table :is(th, td):not(:last-child) {
+  padding-inline-end: calc(var(--font-size-base) * 1.5);
+}
+
+.table-responsive &gt; .table :is(th, td) {
+  overflow-wrap: break-word;
+}
+
+.table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.table :is(caption, thead th) {
+  font-weight: 600;
+}
+
+.table thead :is(th, td) {
+  border-bottom-color: var(--border-strong, var(--input));
+  padding-block: calc(var(--font-size-base) / 2);
+  line-height: var(--font-size-base);
+}
+
+.table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+.table tbody :is(th, td) {
+  padding-block: calc(var(--font-size-base) * 0.625);
+}
+
+.table.table-sm :is(th, td) {
+  padding-block: 8px;
+}
+
+.table.table-sm :is(th, td):not(:last-child) {
+  padding-inline-end: 16px;
+}
+
+.table :is(.text-end, [align=&quot;right&quot;]) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.table :is(.text-center, [align=&quot;center&quot;]) {
+  text-align: center;
+}
+
+.table .text-nowrap {
+  white-space: nowrap;
+}
+
+#widget {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  background: transparent !important;
+}
+
+.card {
+  min-width: 0;
+  padding: 12px;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  border-radius: var(--radius-2xl);
+  corner-shape: var(--corner-shape);
+  color: var(--card-foreground);
+  background: var(--card);
+}
+
+.widget {
+  min-width: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-lg);
+  corner-shape: var(--corner-shape);
+  box-shadow: 0 0 0 0.5px var(--border-strong, var(--border));
+  color: var(--foreground);
+  background: var(--background);
+}
+
+#widget &gt; :not(.card, .widget, .progress) {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+[data-codex-dashboard-review-surface]:popover-open {
+  all: initial;
+  position: fixed;
+  inset: 0;
+  cursor: var(--codex-dashboard-review-cursor, crosshair);
+}
+
+/* Also hide previews opened by focus, or still closing as review starts. */
+[data-codex-dashboard-commenting]
+  :is([role=&quot;tooltip&quot;], [data-visualize-tooltip-root]) {
+  display: none !important;
+}
+
+@supports not (top: anchor(top)) {
+  [data-codex-dashboard-annotation-hover] {
+    outline: 2px dashed var(--blue) !important;
+    outline-offset: -2px;
+  }
+}
+
+[data-codex-dashboard-review-overlay]:popover-open,
+[data-codex-dashboard-note-marker] {
+  all: initial;
+}
+
+[data-dashboard-inspection=&quot;available&quot;]:not(:focus-visible) {
+  outline: none;
+}
+
+[data-dashboard-inspection=&quot;current&quot;],
+[data-codex-dashboard-review-overlay]:popover-open {
+  outline: 2px solid var(--blue);
+  outline-offset: min(
+    3px,
+    calc(var(--dashboard-gap, 16px) / 4),
+    calc(var(--visualize-paint-gutter, 5px) - 2px)
+  );
+}
+
+[data-codex-dashboard-review-overlay]:popover-open {
+  position: fixed;
+  position-anchor: auto;
+  left: anchor(left);
+  top: anchor(top);
+  width: anchor-size(width);
+  height: anchor-size(height);
+  position-visibility: anchors-visible;
+  pointer-events: none;
+  /* Annotation targets range from individual table cells to whole blocks. */
+  border-radius: min(var(--radius-2xl), 20%);
+  outline-style: dashed;
+}
+
+[data-codex-dashboard-note-marker] {
+  position: absolute;
+  cursor: var(--codex-dashboard-review-cursor, crosshair);
+  left: 100%;
+  top: 0;
+  transform: translate(-50%, -50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 50% 50% 50% 3px;
+  background: var(--color-background-info-solid, var(--blue));
+  box-shadow:
+    0 0 0 1px white,
+    0 4px 8px -2px rgb(0 0 0 / 16%);
+}
+
+[data-codex-dashboard-note-marker]:enabled {
+  pointer-events: auto;
+}
+
+[data-codex-dashboard-note-marker]:enabled:is(:hover, :focus-visible) {
+  scale: 1.08;
+  transform-origin: bottom left;
+}
+
+[data-dashboard-direct-editing]
+  &gt; :is(experimental-dash-block, dash-block)::part(header) {
+  touch-action: auto;
+  user-select: auto;
+}
+
+/* Outside the dot, contrast against the canvas and mask passing gridlines. */
+.viz-point-label {
+  fill: currentColor;
+  stroke: var(--color-background-primary, var(--background));
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+/* Plot can use the dot&#x27;s outline color as the hover fill, hiding the dot. */
+.viz-scatter-trend &gt; g &gt; [data-plot-highlight=&quot;guide&quot;] + circle[data-plot-highlight=&quot;point&quot;]:last-child,
+.viz-scatter-trend:not(:focus-visible) &gt; g &gt; circle[data-plot-highlight=&quot;point&quot;]:only-child {
+  display: none;
+}
+
+.viz-scatter-trend:focus-visible &gt; g &gt; circle[data-plot-highlight=&quot;point&quot;]:only-child {
+  fill: none;
+  stroke: currentColor;
+}
+
+.tooltip {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(
+    20rem,
+    var(--tooltip-available-width, calc(100vw - 10px)),
+    calc(100vw - 10px)
+  );
+  max-height: min(
+    var(--tooltip-available-height, calc(100vh - 10px)),
+    calc(100vh - 10px)
+  );
+  overflow-wrap: break-word;
+  white-space: normal;
+  pointer-events: none;
+  user-select: none;
+  --tooltip-ink: var(--foreground);
+}
+
+/* Plot scopes --foreground to the chart. Use the host color for its tooltip. */
+.tooltip.viz-readout {
+  --tooltip-ink: var(--color-text-primary);
+}
+
+/* Outrank pinned Plot styles for appearance only. Plot owns placement and overflow. */
+.tooltip,
+body .tooltip.viz-readout {
+  border: 1px solid var(--border);
+  corner-shape: var(--corner-shape);
+  font-family: var(--font-sans);
+  padding: 5px 12px;
+  border-color: color-mix(
+    in oklab,
+    light-dark(var(--primary-foreground), var(--tooltip-ink)) 5%,
+    transparent
+  );
+  border-radius: var(--radius-2xl);
+  color: light-dark(var(--primary-foreground), var(--tooltip-ink));
+  background: light-dark(var(--tooltip-ink), var(--popover));
+  box-shadow: none;
+  letter-spacing: -0.15px;
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+
+body .tooltip.viz-readout &gt; strong:only-child {
+  font-weight: inherit;
+}
+
+/* Keep values legible on the inverted surface without dimming series swatches. */
+:root .tooltip.viz-readout &gt; span:has(&gt; b),
+:root .tooltip.viz-readout &gt; span:has(&gt; b) &gt; b,
+:root .tooltip.viz-readout .viz-tooltip-detail {
+  color: inherit;
+}
+
+body .tooltip.viz-readout[data-reading=&quot;single&quot;] &gt; span &gt; .viz-tooltip-label + b,
+body .tooltip.viz-readout :is(.viz-tooltip-label, .viz-tooltip-detail) {
+  opacity: 0.75;
+  font-weight: var(--font-weight-normal);
+}
+
+body .tooltip.viz-readout &gt; span &gt; i {
+  top: 0.5lh;
+  translate: 0 -50%;
+}
+
+.viz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(180px, 24%), 1fr));
+  gap: 10px;
+}
+
+.viz-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.viz-stat-value {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+.viz-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+hr {
+  width: 100%;
+  height: 1px;
+  margin-block: 6px;
+  border: 0;
+  background: var(--border);
+}
+
+.nav {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.progress {
+  display: flex;
+  height: 8px;
+  margin-block: calc((var(--line-height-normal, 1.5em) - 8px) / 2);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+}
+
+.progress-bar:only-child {
+  border-radius: var(--radius-full);
+}
+
+.progress-bar {
+  height: 100%;
+  flex-shrink: 0;
+  border: 0;
+  background: var(--viz-series-1);
+}
+
+.viz-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  color: color-mix(in srgb, var(--foreground) 40%, var(--muted-foreground));
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  font-family: var(--font-sans);
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: var(--font-weight-normal);
+  line-height: 1;
+}
+
+small,
+.text-small {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.text-muted {
+  color: var(--muted-foreground);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.viz-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.viz-controls &gt; .form-label {
+  display: grid;
+  min-width: min(100%, 260px);
+  flex: 1 1 280px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-bottom: 0;
+}
+
+.viz-controls &gt; .form-label &gt; :is(.form-control, .form-range, .form-select) {
+  grid-column: 1 / -1;
+}
+
+.btn,
+.nav-link,
+.form-check-input,
+.form-control,
+.form-range,
+.form-select {
+  font: inherit;
+}
+
+/* Match inline alignment without overriding a containing flex or grid layout. */
+.btn,
+.nav-link,
+.form-control,
+.form-select,
+.form-range,
+.form-check {
+  vertical-align: middle;
+}
+
+.btn,
+.nav-link {
+  --btn-size: calc(12px + 2 * var(--control-spacing, 12px));
+  appearance: button;
+  display: inline-flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0 8px;
+  -webkit-app-region: no-drag;
+  border: 1px solid var(--input);
+  corner-shape: var(--corner-shape);
+  cursor: var(--cursor-interaction, pointer);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-font-smoothing: inherit;
+  font-family: var(--font-sans);
+  height: fit-content;
+  min-height: var(--btn-size);
+  padding-inline: var(--control-spacing, 12px);
+  border-color: transparent;
+  border-radius: var(--radius-full);
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: var(--font-weight-normal);
+  line-height: 18px;
+}
+
+.btn {
+  border-color: var(--border);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+}
+
+/* Codex Button size=&quot;compact&quot;; appearance stays with the button variant. */
+.btn-sm {
+  --btn-size: 24px;
+  padding-inline: 8px;
+  font-size: calc(var(--font-size-base) * 12 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 12 / 16), 1px);
+  line-height: 16px;
+}
+
+.btn:is(.btn-block, .viz-tile) {
+  inline-size: 100%;
+}
+
+.btn.viz-tile {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+a.btn {
+  cursor: var(--cursor-interaction, pointer);
+  text-decoration: none;
+}
+
+.btn:not(:disabled):hover {
+  background: light-dark(
+    color-mix(in srgb, var(--foreground) 5.5%, transparent),
+    color-mix(in srgb, var(--foreground) 8%, transparent)
+  );
+}
+
+.nav-link:not(:disabled):not([aria-disabled=&quot;true&quot;]):hover {
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+.btn-primary {
+  border-color: var(--border);
+  color: var(--primary-foreground);
+  background: var(--foreground);
+  background-clip: border-box;
+}
+
+.btn-primary .text-muted {
+  color: color-mix(in srgb, var(--primary-foreground) 50%, transparent);
+}
+
+.btn-primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 80%, transparent);
+  background-clip: border-box;
+}
+
+.btn-ghost {
+  border-color: transparent;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+.btn-ghost:not(:disabled):hover {
+  color: var(--muted-foreground);
+  background: light-dark(
+    color-mix(in srgb, var(--foreground) 5.5%, transparent),
+    color-mix(in srgb, var(--foreground) 8%, transparent)
+  );
+}
+
+.nav-pills .nav-link {
+  min-width: 0;
+  border-color: transparent;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+.nav-justified .nav-link {
+  flex: 1 1 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.nav-pills .nav-link.active {
+  color: var(--foreground);
+  background: var(--muted);
+}
+
+/* Shared preview chrome; product styles stay inside each variant. */
+.viz-dotted-background {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--foreground) 14%, transparent) 0.8px,
+    transparent 0.8px
+  );
+  background-position: center;
+  background-size: 16px 16px;
+}
+
+.viz-carousel {
+  position: relative;
+  min-width: 0;
+}
+
+.viz-carousel:has(&gt; .viz-carousel-controls) {
+  min-height: calc(60px + var(--viz-carousel-picker-height, 0px));
+  padding-bottom: 60px;
+}
+
+.viz-carousel &gt; [data-variant][hidden] {
+  display: none !important;
+}
+
+.viz-carousel &gt; [data-variant] {
+  isolation: isolate;
+}
+
+.viz-carousel-controls {
+  --viz-carousel-hover: light-dark(
+    color-mix(in srgb, var(--foreground) 5.4%, transparent),
+    color-mix(in srgb, var(--foreground) 7.8%, transparent)
+  );
+  position: absolute;
+  z-index: 2;
+  bottom: 8px;
+  left: 50%;
+  display: flex;
+  width: max-content;
+  /* Leave room for the host&#x27;s design-controls launcher at the trailing edge. */
+  max-width: calc(100% - 96px);
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  color: var(--foreground);
+  background: var(--background);
+  font-family: var(--font-sans);
+  /* Match the settings dropdown chrome independently of the content font size. */
+  font-size: 13px;
+  font-weight: var(--font-weight-normal);
+  line-height: 18px;
+  transform: translateX(-50%);
+  user-select: none;
+}
+
+/* Keep authored mockup button styles out of the shared carousel chrome. */
+.viz-carousel-controls button,
+.viz-carousel-picker &gt; summary {
+  display: flex !important;
+  height: auto !important;
+  min-height: 30px;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px;
+  padding: 0 6px !important;
+  -webkit-app-region: no-drag;
+  border: 0 !important;
+  border-radius: 14px !important;
+  color: inherit !important;
+  background: transparent !important;
+  font: inherit !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.viz-carousel-controls &gt; button,
+.viz-carousel-picker &gt; summary {
+  position: relative;
+  isolation: isolate;
+}
+
+.viz-carousel-controls &gt; button {
+  --icon-size: 16px;
+  width: 30px !important;
+  padding: 0 !important;
+}
+
+.viz-carousel-picker &gt; summary {
+  padding-inline: 12px !important;
+}
+
+.viz-carousel-controls .viz-carousel-caret {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin: 0;
+  color: inherit;
+  transform: rotate(180deg);
+}
+
+.viz-carousel-controls &gt; button &gt; svg,
+.viz-carousel-controls .viz-carousel-caret,
+.viz-carousel-count {
+  opacity: 0.5;
+}
+
+.viz-carousel-controls &gt; button::before,
+.viz-carousel-picker &gt; summary::before {
+  position: absolute;
+  z-index: -1;
+  inset: 3px;
+  border-radius: 12px;
+  content: &quot;&quot;;
+  pointer-events: none;
+}
+
+.viz-carousel-controls &gt; button:hover::before,
+.viz-carousel-picker &gt; summary:hover::before {
+  background: var(--viz-carousel-hover);
+}
+
+.viz-carousel-controls &gt; button,
+.viz-carousel-controls [data-lucide],
+.viz-carousel-controls .lucide {
+  flex-shrink: 0;
+}
+
+.viz-carousel-picker {
+  min-width: 0;
+}
+
+.viz-carousel-picker &gt; summary {
+  min-width: 0;
+  list-style: none;
+}
+
+.viz-carousel-picker &gt; summary::-webkit-details-marker {
+  display: none;
+}
+
+.viz-carousel-count {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.viz-carousel-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.viz-carousel-options {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  left: 0;
+  display: flex;
+  max-height: 240px;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--background);
+  box-shadow: 0 4px 12px light-dark(rgb(0 0 0 / 6%), rgb(0 0 0 / 25%));
+}
+
+.viz-carousel-options &gt; button {
+  border-radius: max(0px, calc(var(--radius-lg) - 5px)) !important;
+  width: 100% !important;
+  min-height: 28px;
+  justify-content: flex-start !important;
+  padding: 4px 8px !important;
+  font-size: var(--font-size-small) !important;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.viz-carousel-options &gt; [aria-current=&quot;true&quot;],
+.viz-carousel-options &gt; button:hover {
+  background: var(--viz-carousel-hover) !important;
+}
+
+.btn:disabled,
+.nav-link:disabled,
+.nav-link[aria-disabled=&quot;true&quot;] {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+[data-lucide] {
+  stroke-width: 1.6;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--foreground);
+}
+
+.form-control {
+  display: block;
+  width: 100%;
+  padding: 0 8px;
+  outline: none;
+  border: 1px solid var(--input);
+  corner-shape: var(--corner-shape);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  height: calc(12px + 2 * var(--control-spacing, 12px));
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  padding-inline: calc(4px + var(--control-spacing, 12px) / 2);
+  border-color: var(--input);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--popover) 96%, transparent);
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: var(--font-weight-normal);
+  line-height: 1.4285714286;
+}
+.form-control:is(
+  [type=&quot;file&quot;],
+  [type=&quot;date&quot;],
+  [type=&quot;datetime-local&quot;],
+  [type=&quot;month&quot;],
+  [type=&quot;week&quot;],
+  [type=&quot;color&quot;]
+) {
+  height: calc(12px + 2 * var(--control-spacing, 12px));
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  line-height: 18px;
+}
+.form-control:is(
+  [type=&quot;date&quot;],
+  [type=&quot;datetime-local&quot;],
+  [type=&quot;month&quot;],
+  [type=&quot;week&quot;]
+) {
+  padding-inline: var(--control-spacing, 12px);
+}
+
+.form-control::placeholder {
+  color: var(--muted-foreground);
+}
+
+.form-control[type=&quot;file&quot;] {
+  overflow: hidden;
+  cursor: var(--cursor-interaction, pointer);
+  padding: 0;
+}
+
+.form-control[type=&quot;file&quot;]::file-selector-button {
+  padding: 0 8px;
+  border: 0;
+  border-right: 1px solid var(--input);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+  cursor: inherit;
+  font: inherit;
+  min-height: calc(10px + 2 * var(--control-spacing, 12px));
+  padding-inline: var(--control-spacing, 12px);
+  margin-inline-end: var(--control-spacing, 12px);
+}
+
+.form-control[type=&quot;file&quot;]:not(:disabled):hover::file-selector-button {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.form-control-color[type=&quot;color&quot;] {
+  width: 40px;
+  height: calc(12px + 2 * var(--control-spacing, 12px));
+  padding: 3px;
+  cursor: var(--cursor-interaction, pointer);
+}
+
+.form-control-color[type=&quot;color&quot;]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.form-control-color[type=&quot;color&quot;]::-webkit-color-swatch {
+  border: 0;
+  border-radius: calc(var(--radius-lg) - 4px);
+  corner-shape: var(--corner-shape);
+}
+
+textarea.form-control {
+  height: auto;
+  resize: vertical;
+  min-height: 96px;
+  padding: 8px 10px;
+}
+
+.form-control:focus-visible {
+  border-color: var(--ring);
+  box-shadow: none;
+}
+.form-control:disabled {
+  color: var(--muted-foreground);
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  opacity: 1;
+}
+.form-control[aria-invalid=&quot;true&quot;] {
+  border-color: var(--red);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--red) 20%, transparent);
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  cursor: not-allowed;
+}
+
+.form-select {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: fit-content;
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  margin: 0;
+  /* The secondary icon role is 14px at compact density and 16px at web density. */
+  --icon-size: calc(10px + var(--control-spacing, 12px) / 2);
+  /* Settings dropdowns retain a 12px inset and a 4px text-to-chevron gap. */
+  padding: 0 calc(16px + var(--icon-size)) 0 12px;
+  outline: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  corner-shape: var(--corner-shape);
+  color: var(--foreground);
+  background-color: var(--secondary);
+  background-image:
+    linear-gradient(
+      45deg,
+      transparent calc(50% - 0.6px),
+      var(--muted-foreground) calc(50% - 0.6px) calc(50% + 0.6px),
+      transparent calc(50% + 0.6px)
+    ),
+    linear-gradient(
+      135deg,
+      transparent calc(50% - 0.6px),
+      var(--muted-foreground) calc(50% - 0.6px) calc(50% + 0.6px),
+      transparent calc(50% + 0.6px)
+    );
+  background-position:
+    calc(100% - 12px - var(--icon-size) / 2) 50%,
+    calc(100% - 12px - var(--icon-size) * 0.18) 50%;
+  background-repeat: no-repeat;
+  background-size: calc(var(--icon-size) * 0.32) calc(var(--icon-size) * 0.32);
+  cursor: var(--cursor-interaction, default);
+  font-size: calc(var(--font-size-base) * 14 / 16);
+  font-size: round(nearest, calc(var(--font-size-base) * 14 / 16), 1px);
+  font-weight: var(--font-weight-normal);
+  line-height: 18px;
+}
+
+.form-select :is(option, optgroup) {
+  color: var(--popover-foreground);
+  background-color: var(--popover);
+}
+
+.form-select :is(option, optgroup):disabled {
+  color: var(--muted-foreground);
+}
+
+.form-select:not(:disabled):hover {
+  background-color: light-dark(
+    color-mix(in srgb, var(--foreground) 5.5%, transparent),
+    color-mix(in srgb, var(--foreground) 8%, transparent)
+  );
+}
+
+.form-select:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+.form-select:disabled {
+  opacity: 0.4;
+}
+
+.form-check {
+  display: flex;
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  align-items: center;
+  gap: 6px;
+}
+
+.form-check-input {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  margin: 0;
+  border: 1px solid var(--input);
+  color: var(--primary-foreground);
+  background-color: transparent;
+  cursor: var(--cursor-interaction, default);
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    box-shadow 150ms;
+}
+
+.form-check:not(.form-switch) .form-check-input[type=&quot;checkbox&quot;] {
+  corner-shape: round;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  width: calc(10px + var(--control-spacing, 12px) / 2);
+  height: calc(10px + var(--control-spacing, 12px) / 2);
+  border-color: var(--border-strong, var(--input));
+  border-radius: calc(var(--radius-sm) / 2);
+  background-color: transparent;
+  color: var(--foreground);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input:not(:disabled):not(:checked):hover {
+  background-color: var(--card);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input[type=&quot;checkbox&quot;]:is(:checked, :indeterminate) {
+  border-color: var(--border-strong, var(--input));
+  background-color: color-mix(in srgb, var(--popover) 96%, transparent);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input[type=&quot;checkbox&quot;]:checked::before {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--primary-foreground);
+  content: &quot;&quot;;
+  mask: var(--checkmark-image) center / 12px 12px no-repeat;
+  background-color: var(--foreground);
+}
+.form-check:not(.form-switch)
+  .form-check-input[type=&quot;checkbox&quot;]:indeterminate::before {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 65%;
+  height: 6.65%;
+  margin: auto;
+  border-radius: var(--radius-full);
+  background: var(--foreground);
+  mask: none;
+  content: &quot;&quot;;
+}
+
+.form-check-input[type=&quot;radio&quot;] {
+  border-radius: var(--radius-full);
+  width: 16px;
+  height: 16px;
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--input);
+}
+
+.form-check-input[type=&quot;radio&quot;]:checked {
+  border: 0;
+  background: radial-gradient(
+    circle,
+    var(--primary-foreground) 0 3px,
+    var(--foreground) 3px
+  );
+  box-shadow: none;
+}
+
+.form-check:not(.form-switch) .form-check-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.form-check:not(.form-switch) .form-check-input[type=&quot;checkbox&quot;]:focus-visible {
+  border-color: var(--ring);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled {
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+}
+.form-check:not(.form-switch) .form-check-input[type=&quot;radio&quot;]:disabled,
+.form-check:not(.form-switch)
+  .form-check-input[type=&quot;radio&quot;]:disabled
+  + .form-check-label {
+  opacity: 0.5;
+}
+
+.form-switch .form-check-input:disabled,
+.form-switch .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.form-check-label {
+  color: var(--foreground);
+  cursor: var(--cursor-interaction, default);
+}
+
+.form-switch .form-check-input {
+  position: relative;
+  width: 32px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: none;
+  transition: background-color 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.form-switch .form-check-input::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px solid light-dark(var(--primary-foreground), var(--foreground));
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-sm);
+  content: &quot;&quot;;
+  transform: translate(2px, -50%);
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+  border-color: #fff;
+  background: #fff;
+}
+
+.form-switch .form-check-input:checked {
+  background: var(--blue);
+}
+
+.form-switch .form-check-input:checked::before {
+  transform: translate(14px, -50%);
+}
+
+.form-switch .form-check-input:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+  outline: none;
+}
+
+.form-range {
+  appearance: none;
+  display: block;
+  width: 100%;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  accent-color: var(--primary);
+  height: calc(12px + 2 * var(--control-spacing, 12px));
+  min-height: calc(12px + 2 * var(--control-spacing, 12px));
+  outline: none;
+  border-radius: var(--radius-full);
+  color: var(--foreground);
+  background: transparent;
+}
+
+.form-range::-webkit-slider-runnable-track {
+  background: var(--form-range-track, var(--border));
+  height: 2px;
+  border-radius: var(--radius-full);
+}
+
+.form-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  margin-top: -9px;
+  border-color: transparent;
+  background: currentColor;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Outline the native track and thumb, preserving the larger input hit area. */
+.form-range:focus-visible::-webkit-slider-runnable-track {
+  outline: 2px auto Highlight;
+  outline-color: -webkit-focus-ring-color;
+}
+
+.form-range::-moz-range-track {
+  background: var(--form-range-track, var(--border));
+  height: 2px;
+  border-radius: var(--radius-full);
+}
+
+.form-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  border-color: transparent;
+  background: currentColor;
+  box-shadow: var(--shadow-sm);
+}
+
+.form-range:focus-visible::-moz-range-thumb {
+  outline: 2px solid Highlight;
+  outline-offset: 2px;
+}
+
+.form-range:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.btn:not(.btn-primary, .viz-tile):is(
+  [aria-pressed=&quot;true&quot;],
+  [aria-selected=&quot;true&quot;],
+  .is-selected
+) {
+  border-color: transparent;
+  color: var(--primary-foreground);
+  background: var(--blue);
+}
+
+.btn.viz-tile:is([aria-pressed=&quot;true&quot;], [aria-selected=&quot;true&quot;], .is-selected) {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.btn:focus-visible,
+.nav-link:focus-visible {
+  outline-offset: 2px;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.viz-carousel-controls :is(button, summary):focus-visible {
+  outline: 2px solid var(--ring) !important;
+  outline-offset: 2px !important;
+}
+
+/* Web recipes are the default, including on renderers without inline style queries. */
+@supports (border-radius: if(style(--corner-shape: round): 1px; else: 2px)) {
+  /* Match the host&#x27;s proportional text-sm scale at every text preference. */
+  .tooltip,
+  body .tooltip.viz-readout,
+  .viz-badge,
+  .btn,
+  .nav-link,
+  .form-control,
+  .form-select {
+    font-size: if(
+      style(--corner-shape: round): round(
+          nearest,
+          calc(var(--font-size-base) * 14 / 16),
+          1px
+        );
+        else: round(nearest, calc(var(--font-size-base) * 13 / 14), 1px)
+    );
+  }
+
+  .btn-sm {
+    font-size: if(
+      style(--corner-shape: round): round(
+          nearest,
+          calc(var(--font-size-base) * 12 / 16),
+          1px
+        );
+        else: round(nearest, calc(var(--font-size-base) * 12 / 14), 1px)
+    );
+  }
+
+  .btn,
+  .nav-link,
+  .form-select {
+    border-radius: if(
+      style(--corner-shape: round): var(--radius-full); else: var(--radius-lg)
+    );
+  }
+
+  .form-check:not(.form-switch) .form-check-input[type=&quot;checkbox&quot;] {
+    border-radius: if(
+      style(--corner-shape: round): calc(var(--radius-sm) / 2);
+        else: calc(var(--radius-lg) * 0.4)
+    );
+  }
+
+  .tooltip,
+  body .tooltip.viz-readout {
+    font-weight: if(
+      style(--corner-shape: round): 600; else: var(--font-weight-normal)
+    );
+  }
+}
+
+@media (pointer: coarse) {
+  .viz-carousel:has(&gt; .viz-carousel-controls) {
+    min-height: calc(76px + var(--viz-carousel-picker-height, 0px));
+    padding-bottom: 76px;
+  }
+
+  .btn,
+  .nav-link,
+  .viz-carousel-controls button,
+  .viz-carousel-picker &gt; summary,
+  .form-control,
+  .form-select {
+    --btn-size: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Keep small-screen WebKit from zooming when a text field receives focus. */
+  .form-control,
+  .form-select {
+    font-size: max(16px, calc(var(--font-size-base) * 14 / 16));
+    font-size: max(
+      16px,
+      round(nearest, calc(var(--font-size-base) * 14 / 16), 1px)
+    );
+  }
+  .form-control:is(
+    [type=&quot;file&quot;],
+    [type=&quot;date&quot;],
+    [type=&quot;datetime-local&quot;],
+    [type=&quot;month&quot;],
+    [type=&quot;week&quot;],
+    [type=&quot;time&quot;],
+    [type=&quot;color&quot;]
+  ) {
+    height: 44px;
+    min-height: 44px;
+    font-size: max(16px, calc(var(--font-size-base) * 14 / 16));
+    font-size: max(
+      16px,
+      round(nearest, calc(var(--font-size-base) * 14 / 16), 1px)
+    );
+  }
+
+  .form-control[type=&quot;file&quot;]::file-selector-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .form-control-color[type=&quot;color&quot;] {
+    width: 44px;
+    height: 44px;
+  }
+
+  .form-control:is(
+    [type=&quot;date&quot;],
+    [type=&quot;datetime-local&quot;],
+    [type=&quot;month&quot;],
+    [type=&quot;time&quot;],
+    [type=&quot;week&quot;]
+  ) {
+    min-width: 0;
+    max-width: 100%;
+    padding-block: 8px;
+  }
+
+  .form-check {
+    min-height: 44px;
+    padding-inline: 15px;
+  }
+
+  .form-check-input {
+    position: relative;
+  }
+
+  .form-check-input::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    content: &quot;&quot;;
+    transform: translate(-50%, -50%);
+  }
+
+  .form-check-label {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .form-range {
+    height: 44px;
+    touch-action: pan-y;
+  }
+}
+
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+svg:where([viewBox], :not([height$=&quot;%&quot;])) {
+  height: auto;
+}
+
+#widget &gt; svg {
+  width: 100%;
+}
+
+/* Model-authored chart rules can otherwise stretch icons after these styles load. */
+svg.lucide {
+  display: block;
+  width: var(--icon-size) !important;
+  height: var(--icon-size) !important;
+  flex: none;
+  margin: 0 !important;
+  stroke-width: 1.6;
+}
+
+.text-warning,
+.text-destructive {
+  color: var(--destructive);
+}
+
+html:where([data-visualize-live]) &gt; body {
+  line-height: var(--font-line-height-base);
+}
+
+:where(html[data-visualize-live]) table,
+:where(html[data-visualize-live]) .table {
+  font: inherit;
+}
+
+:where(html[data-visualize-live]) small,
+:where(html[data-visualize-live]) .text-small {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+:where(html[data-visualize-live]) .table thead :is(th, td) {
+  line-height: inherit;
+}
+
+html&gt;body{padding:0}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;script type=&quot;application/json&quot; id=&quot;codex-visualization-widget-state&quot;&gt;__CODEX_VISUALIZATION_WIDGET_STATE__&lt;/script&gt;
+&lt;script&gt;(() =&gt; {
+  const root = document.documentElement;
+  const mediaQuery = globalThis.matchMedia(&quot;(prefers-color-scheme: dark)&quot;);
+  const apply = Reflect.apply;
+  const isArray = Array.isArray;
+  const hasOwn = Object.hasOwn;
+  const parentWindow = globalThis.parent;
+  const stringify = JSON.stringify;
+  const parse = JSON.parse;
+  const encode = TextEncoder.prototype.encode.bind(new TextEncoder());
+  const initialStateElement = document.getElementById(
+    &quot;codex-visualization-widget-state&quot;,
+  );
+  const initialGlobals = parse(initialStateElement?.textContent ?? &quot;{}&quot;);
+  initialStateElement?.remove();
+  /** @type {Record&lt;string, unknown&gt; | null} */
+  let state = initialGlobals.widgetState ?? null;
+  const statePersistence = initialGlobals.statePersistence ?? &quot;none&quot;;
+  let nextStateRequestId = 0;
+  /** @type {Map&lt;number, { resolve: () =&gt; void; reject: (error: Error) =&gt; void; timeout: ReturnType&lt;typeof globalThis.setTimeout&gt;; serializedState: string }&gt;} */
+  const pendingStateWrites = new Map();
+  const persistenceError = () =&gt;
+    Object.assign(
+      new Error(&quot;The host could not persist the widget state update&quot;),
+      {
+        code: -32000,
+        data: { code: &quot;widget_state_persistence_failed&quot;, retryable: false },
+      },
+    );
+  /**
+   * @param {object} prototype
+   * @param {string} property
+   */
+  const getPrototypeGetter = (prototype, property) =&gt; {
+    // oxlint-disable-next-line typescript/unbound-method -- invoked through captured Reflect.apply
+    const getter = Object.getOwnPropertyDescriptor(prototype, property)?.get;
+    if (getter == null) {
+      throw new Error(`Missing ${property} getter`);
+    }
+    return getter;
+  };
+  const getMessageData = getPrototypeGetter(MessageEvent.prototype, &quot;data&quot;);
+  const getMessagePorts = getPrototypeGetter(MessageEvent.prototype, &quot;ports&quot;);
+  const getMessageSource = getPrototypeGetter(MessageEvent.prototype, &quot;source&quot;);
+  // oxlint-disable-next-line typescript/unbound-method -- captured before the untrusted fragment runs
+  const addHostMessageListener = MessagePort.prototype.addEventListener;
+  // oxlint-disable-next-line typescript/unbound-method -- captured before the untrusted fragment runs
+  const postHostMessage = MessagePort.prototype.postMessage;
+  // oxlint-disable-next-line typescript/unbound-method -- captured before the untrusted fragment runs
+  const startHostPort = MessagePort.prototype.start;
+  // oxlint-disable-next-line typescript/unbound-method -- captured before the untrusted fragment runs
+  const stopMessagePropagation = Event.prototype.stopImmediatePropagation;
+  /** @type {MessagePort | null} */
+  let hostPort = null;
+  const postToHost = (type, payload) =&gt; {
+    if (hostPort != null) {
+      apply(postHostMessage, hostPort, [{ type, ...payload }]);
+    }
+  };
+  // The preview shell owns image writes. Match the Page host&#x27;s one trusted
+  // menu click, then pass only that PNG over a single-use reply port. Capture
+  // the browser methods before the authored fragment can replace them.
+  if (initialGlobals.copyCapability) {
+    // oxlint-disable-next-line typescript/unbound-method -- called with captured Reflect.apply
+    const path = Event.prototype.composedPath;
+    // oxlint-disable-next-line typescript/unbound-method -- called with captured Reflect.apply
+    const matches = Element.prototype.matches;
+    const label = getPrototypeGetter(Node.prototype, &quot;textContent&quot;);
+    const phase = getPrototypeGetter(Event.prototype, &quot;eventPhase&quot;);
+    const now = performance.now.bind(performance);
+    const send = parentWindow.postMessage.bind(parentWindow);
+    const Channel = MessageChannel;
+    let click;
+    globalThis.addEventListener(
+      &quot;click&quot;,
+      (event) =&gt; {
+        if (!event.isTrusted) return;
+        click = undefined;
+        const nodes = apply(path, event, []);
+        for (let i = 0; i &lt; nodes.length; i++) {
+          const node = nodes[i];
+          if (
+            node instanceof Element &amp;&amp;
+            apply(matches, node, [
+              &#x27;[role=&quot;menu&quot;]:popover-open &gt; button[role=&quot;menuitem&quot;][data-dashboard-action=&quot;copyImage&quot;]:enabled:not([aria-disabled=&quot;true&quot;])&#x27;,
+            ]) &amp;&amp;
+            apply(label, node, []) === &quot;Copy as image&quot;
+          ) {
+            click = { event, used: false, expires: now() + 5000 };
+            return;
+          }
+        }
+      },
+      true,
+    );
+    globalThis.addEventListener(
+      &quot;visualization-copy-image&quot;,
+      (event) =&gt; {
+        const current = click;
+        if (
+          !current ||
+          current.used ||
+          !current.event.isTrusted ||
+          !apply(phase, current.event, [])
+        )
+          return;
+        current.used = true;
+        const { port1, port2 } = new Channel();
+        const receipt = new Promise((resolve, reject) =&gt; {
+          const timer = globalThis.setTimeout(() =&gt; {
+            port1.close();
+            resolve(false);
+          }, 5500);
+          port1.onmessage = ({ data }) =&gt; {
+            globalThis.clearTimeout(timer);
+            port1.close();
+            if (data !== true &amp;&amp; current !== click)
+              reject(new Error(&quot;Copy superseded&quot;));
+            else resolve(data === true ? undefined : false);
+          };
+        });
+        // In WebKit only a window message sent during the click, before PNG
+        // encoding or a MessagePort hop, carries the browser&#x27;s user gesture.
+        send(
+          {
+            type: &quot;dashboard-copy-image&quot;,
+            capability: initialGlobals.copyCapability,
+          },
+          &quot;*&quot;,
+          [port2],
+        );
+        event.detail.respondWith(receipt);
+        Promise.resolve(event.detail.png).then(
+          (png) =&gt;
+            port1.postMessage(
+              current === click &amp;&amp; now() &lt;= current.expires ? png : null,
+            ),
+          () =&gt; port1.postMessage(null),
+        );
+      },
+      true,
+    );
+  }
+  const openExternal = ({ href }) =&gt; {
+    if (globalThis.navigator.userActivation?.isActive === true) {
+      postToHost(&quot;open-external&quot;, { href });
+    }
+  };
+  const sendFollowUpMessage = ({ context, prompt, title }) =&gt; {
+    if (globalThis.navigator.userActivation?.isActive === true) {
+      postToHost(&quot;follow-up&quot;, { context, prompt, title });
+    }
+    return Promise.resolve();
+  };
+  /**
+   * @param {Record&lt;string, unknown&gt; | ((previous: Record&lt;string, unknown&gt; | null) =&gt; Record&lt;string, unknown&gt;)} next
+   * @returns {Promise&lt;void&gt;}
+   */
+  const setWidgetState = async (next) =&gt; {
+    const nextState = typeof next === &quot;function&quot; ? next(state) : next;
+    if (
+      nextState == null ||
+      typeof nextState !== &quot;object&quot; ||
+      isArray(nextState)
+    ) {
+      throw new TypeError(&quot;Widget state must be a JSON object&quot;);
+    }
+    const inputState = stringify(
+      nextState,
+      (_key, /** @type {unknown} */ value) =&gt; {
+        if (
+          typeof value === &quot;undefined&quot; ||
+          typeof value === &quot;function&quot; ||
+          typeof value === &quot;symbol&quot; ||
+          (typeof value === &quot;number&quot; &amp;&amp; !Number.isFinite(value))
+        ) {
+          throw new TypeError(&quot;Widget state must be a JSON object&quot;);
+        }
+        return value;
+      },
+    );
+    const parsedState = parse(inputState);
+    if (
+      parsedState == null ||
+      typeof parsedState !== &quot;object&quot; ||
+      isArray(parsedState)
+    ) {
+      throw new TypeError(&quot;Widget state must be a JSON object&quot;);
+    }
+    const storedState = {
+      modelContent: null,
+      privateContent: null,
+      ...parsedState,
+    };
+    const serializedState = stringify(storedState);
+    if (encode(serializedState).length &gt; 16 * 1024) {
+      throw new TypeError(
+        &quot;Widget state must be a JSON object of at most 16 KiB&quot;,
+      );
+    }
+    if (
+      hasOwn(storedState, &quot;imageIds&quot;) &amp;&amp;
+      (!isArray(storedState.imageIds) ||
+        storedState.imageIds.some(
+          (/** @type {unknown} */ id) =&gt; typeof id !== &quot;string&quot;,
+        ))
+    ) {
+      throw new TypeError(&quot;Widget state imageIds must be an array of strings&quot;);
+    }
+    if (storedState.imageIds?.length &gt; 0) {
+      throw Object.assign(
+        new TypeError(&quot;Visualization state does not support image attachments&quot;),
+        { code: -32602, data: { code: &quot;images_unsupported&quot; } },
+      );
+    }
+    state = storedState;
+    globalThis.openai.widgetState = state;
+    globalThis.dispatchEvent(
+      new CustomEvent(&quot;openai:set_globals&quot;, {
+        detail: { globals: { widgetState: state } },
+      }),
+    );
+    if (statePersistence === &quot;none&quot;) {
+      throw persistenceError();
+    }
+    const id = ++nextStateRequestId;
+    return new Promise((resolve, reject) =&gt; {
+      const timeout = globalThis.setTimeout(() =&gt; {
+        pendingStateWrites.delete(id);
+        reject(persistenceError());
+      }, 30_000);
+      pendingStateWrites.set(id, { resolve, reject, timeout, serializedState });
+      postToHost(&quot;widget-state-write&quot;, { id, state: serializedState });
+    });
+  };
+  const bindingElement = document.getElementById(&quot;codex-visualization-bindings&quot;);
+  const mockElement = document.getElementById(&quot;codex-connector-mocks&quot;);
+  const fileElement = document.getElementById(&quot;codex-preview-files&quot;);
+  const connectorGlobals = {};
+  if (bindingElement != null || mockElement != null || fileElement != null) {
+    const bindings = parse(bindingElement?.textContent ?? &quot;{}&quot;);
+    bindingElement?.remove();
+    const values = new Map();
+    for (const [name, binding] of Object.entries(bindings)) {
+      if (binding.type === &quot;json&quot;) values.set(name, structuredClone(binding.value));
+    }
+    const pending = [bindings];
+    while (pending.length) {
+      const object = pending.pop();
+      Object.freeze(object);
+      for (const child of Object.values(object)) {
+        if (child !== null &amp;&amp; typeof child === &quot;object&quot;) pending.push(child);
+      }
+    }
+    const updates = [];
+    if (mockElement != null) {
+      const mocks = Object.entries(parse(mockElement.textContent));
+      mockElement.remove();
+      for (const [name, value] of mocks) {
+        values.set(name, value);
+        updates.push({ name, revision: 1, state: &quot;ready&quot;, value: { type: &quot;json&quot;, value } });
+      }
+    }
+    if (fileElement != null) {
+      const files = parse(fileElement.textContent);
+      fileElement.remove();
+      const blobs = new Map();
+      const urls = [];
+      for (const [name, binding] of Object.entries(bindings)) {
+        if (binding.type !== &quot;file&quot; || !hasOwn(files, binding.path)) continue;
+        const file = files[binding.path];
+        let blob = blobs.get(binding.path);
+        if (blob == null) {
+          const bytes = Uint8Array.fromBase64?.(file.base64) ??
+            Uint8Array.from(atob(file.base64), (char) =&gt; char.charCodeAt(0));
+          blob = new Blob([bytes], { type: file.mimeType });
+          blobs.set(binding.path, blob);
+        }
+        const url = URL.createObjectURL(blob);
+        urls.push(url);
+        values.set(name, { name: file.name, blob, url });
+        updates.push({ name, revision: 1, state: &quot;ready&quot;, value: { type: &quot;file&quot;, ...file } });
+      }
+      globalThis.addEventListener(&quot;pagehide&quot;, (event) =&gt; {
+        // A persisted pagehide can restore this same document and its subscriptions.
+        if (event.persisted) return;
+        for (const url of urls) URL.revokeObjectURL(url);
+        urls.length = 0;
+      });
+    }
+    if (mockElement != null || fileElement != null) connectorGlobals.visualizationData = { updates };
+    connectorGlobals.visualization = {
+      get bindings() {
+        return bindings;
+      },
+      /** @param {string} name @param {(value: unknown) =&gt; void} callback */
+      onData(name, callback) {
+        if (typeof callback !== &quot;function&quot;) {
+          throw new TypeError(&quot;onData requires a callback&quot;);
+        }
+        try {
+          callback(values.get(name));
+        } catch (error) {
+          // oxlint-disable-next-line no-console -- Keep authored callback failures local.
+          console.error(&quot;Live visualization data callback failed&quot;, error);
+        }
+        // A static preview delivers the current value once per subscription.
+        return () =&gt; {};
+      },
+    };
+  }
+  const syncTheme = () =&gt; {
+    const theme = mediaQuery.matches ? &quot;dark&quot; : &quot;light&quot;;
+    root.dataset.theme = theme;
+    globalThis.openai = {
+      ...globalThis.openai,
+      ...connectorGlobals,
+      openExternal,
+      sendFollowUpMessage,
+      setWidgetState,
+      theme,
+      visualizationStyleVariables: {},
+      visualizationTheme: theme,
+      widgetState: state,
+      statePersistence,
+      stateModelContext: &quot;none&quot;,
+    };
+    globalThis.dispatchEvent(
+      new CustomEvent(&quot;openai:set_globals&quot;, {
+        detail: { globals: globalThis.openai },
+      }),
+    );
+  };
+  const sendHeight = () =&gt; {
+    postToHost(&quot;height&quot;, {
+      height: Math.ceil(
+        Math.max(
+          document.body.scrollHeight,
+          document.body.getBoundingClientRect().height,
+        ),
+      ),
+    });
+  };
+
+  globalThis.addEventListener(
+    &quot;message&quot;,
+    (event) =&gt; {
+      const data = apply(getMessageData, event, []);
+      const ports = apply(getMessagePorts, event, []);
+      const source = apply(getMessageSource, event, []);
+      if (
+        hostPort != null ||
+        source !== parentWindow ||
+        typeof data !== &quot;object&quot; ||
+        data?.type !== &quot;codex-visualization-initialize&quot; ||
+        !isArray(ports) ||
+        ports.length !== 1
+      ) {
+        return;
+      }
+      apply(stopMessagePropagation, event, []);
+      const nextHostPort = ports[0];
+      try {
+        apply(addHostMessageListener, nextHostPort, [
+          &quot;message&quot;,
+          (event) =&gt; {
+            const data = apply(getMessageData, event, []);
+            if (typeof data === &quot;object&quot; &amp;&amp; data?.type === &quot;measure&quot;) {
+              sendHeight();
+            } else if (
+              typeof data === &quot;object&quot; &amp;&amp;
+              data?.type === &quot;widget-state-result&quot;
+            ) {
+              /** @type {unknown} */
+              const id = data.id;
+              if (typeof id !== &quot;number&quot;) {
+                return;
+              }
+              const pending = pendingStateWrites.get(id);
+              if (pending != null) {
+                pendingStateWrites.delete(id);
+                globalThis.clearTimeout(pending.timeout);
+                if (data.ok === true) {
+                  pending.resolve();
+                } else {
+                  pending.reject(persistenceError());
+                }
+              }
+            }
+          },
+        ]);
+        apply(startHostPort, nextHostPort, []);
+      } catch {
+        return;
+      }
+      hostPort = nextHostPort;
+      for (const [id, { serializedState }] of pendingStateWrites) {
+        postToHost(&quot;widget-state-write&quot;, { id, state: serializedState });
+      }
+      sendHeight();
+    },
+    { capture: true },
+  );
+  document.currentScript?.remove();
+  mediaQuery.addEventListener(&quot;change&quot;, syncTheme);
+  globalThis.addEventListener(&quot;click&quot;, (event) =&gt; {
+    if (event.defaultPrevented) {
+      return;
+    }
+    let element = null;
+    if (event.target instanceof globalThis.Element) {
+      element = event.target;
+    } else if (event.target instanceof globalThis.Node) {
+      element = event.target.parentElement;
+    }
+    const link = element?.closest(&quot;a[href]&quot;);
+    const href = link?.getAttribute(&quot;href&quot;);
+    if (href == null) {
+      return;
+    }
+    if (href.startsWith(&quot;#&quot;)) {
+      let id;
+      try {
+        id = decodeURIComponent(href.slice(1));
+      } catch {
+        return;
+      }
+      const target = id.length === 0 ? root : document.getElementById(id);
+      if (
+        target == null ||
+        globalThis.navigator.userActivation?.isActive !== true
+      ) {
+        return;
+      }
+      event.preventDefault();
+      postToHost(&quot;scroll-to&quot;, {
+        top: target.getBoundingClientRect().top + globalThis.scrollY,
+      });
+      return;
+    }
+    event.preventDefault();
+    openExternal({ href });
+  });
+  new ResizeObserver(sendHeight).observe(document.body);
+  syncTheme();
+})();
+&lt;/script&gt;
+  &lt;style&gt;
+    @import url(&#x27;https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap&#x27;);
+    #nebula-planets .device { color-scheme:dark; position:relative; display:flex; flex-direction:column; width:min(100%,354px); min-height:742px; margin:auto; border-radius:29px; overflow:hidden; box-sizing:border-box; background:var(--cosmos); color:var(--fg); font:14px/1.35 &#x27;DM Sans&#x27;,system-ui,sans-serif; box-shadow:0 15px 38px #0003; }
+    #nebula-planets .device * { box-sizing:border-box; }
+    #nebula-planets .device [hidden] { display:none !important; }
+    #nebula-planets .device button { border:0; font:inherit; color:inherit; background:none; }
+    #nebula-planets .device button:focus-visible, #nebula-planets .device input:focus-visible, #nebula-planets .device select:focus-visible { outline:2px solid var(--ice); outline-offset:2px; }
+    #nebula-planets .device button, #nebula-planets .device select { min-height:48px; }
+    #nebula-planets .device select, #nebula-planets .device input { min-width:0; color:var(--fg); font:inherit; }
+    #nebula-planets .status { height:33px; display:flex; align-items:center; justify-content:space-between; padding:0 21px; font-size:11px; font-weight:700; }
+    #nebula-planets .status .system { display:flex; align-items:center; gap:4px; }
+    #nebula-planets .system i[data-lucide] { display:flex; }
+    #nebula-planets .system svg { width:12px; height:12px; }
+    #nebula-planets .camera { position:absolute; top:13px; left:calc(50% - 4px); width:8px; height:8px; border-radius:50%; background:#080a09; }
+    #nebula-planets .content { flex:1; min-width:0; padding:2px 18px 10px; }
+    #nebula-planets .row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    #nebula-planets .muted { color:var(--mist); }
+    #nebula-planets .small { font-size:12px; }
+    #nebula-planets .amount { font-variant-numeric:tabular-nums; white-space:nowrap; font-weight:700; letter-spacing:-.35px; }
+    #nebula-planets .device button.primary { border-radius:13px; padding:0 12px; color:var(--accent-ink); background:var(--ice); font-weight:700; }
+    #nebula-planets .device button.primary .plus-sign { font-size:17px; font-weight:500; vertical-align:-1px; margin-right:1px; }
+    #nebula-planets .gesture { width:82px; height:3px; border-radius:3px; margin:4px auto 8px; background:var(--fg); opacity:.64; }
+
+    #nebula-planets .state-view { min-height:408px; display:grid; align-content:center; justify-items:center; text-align:center; padding:16px 6px 31px; }
+    #nebula-planets .state-view h3 { font-size:20px; letter-spacing:-.5px; margin:5px 0; }
+    #nebula-planets .state-view p { margin:0 0 17px; }
+    #nebula-planets .state-symbol { display:grid; place-items:center; width:58px; height:58px; border-radius:50%; background:var(--surface); color:var(--mist); font-size:21px; margin-bottom:8px; }
+    #nebula-planets .state-value { font-size:39px; line-height:1.1; }
+    #nebula-planets .editor-preview { position:relative; background:var(--cosmos); min-height:624px; }
+    #nebula-planets .editor-context { padding:8px 5px; font-size:17px; font-weight:700; color:var(--mist); opacity:.75; }
+    #nebula-planets .editor { position:relative; margin:48px -18px -8px; padding:8px 18px 13px; border-radius:23px 23px 0 0; background:var(--surface); box-shadow:0 -10px 26px #0002; }
+    #nebula-planets .sheet-handle { display:block; margin:0 auto 1px; width:30px; height:3px; background:var(--line); border-radius:3px; }
+    #nebula-planets .editor h3 { margin:0; font-size:18px; letter-spacing:-.3px; }
+    #nebula-planets .editor button.close { min-width:48px; font-size:21px; padding:0; }
+    #nebula-planets .editor form { display:grid; gap:8px; }
+    #nebula-planets .editor label { display:grid; gap:3px; color:var(--mist); font-size:12px; }
+    #nebula-planets .editor input, #nebula-planets .editor select { width:100%; min-height:48px; padding:0 8px; background:var(--cosmos); border:0; border-radius:9px; font-size:16px; }
+    #nebula-planets .editor input[name=amount] { font-size:28px; font-weight:650; letter-spacing:-.6px; }
+    #nebula-planets .editor .fields { display:grid; grid-template-columns:1fr 1.1fr; gap:7px; }
+    #nebula-planets .editor .error-note { background:var(--cosmos); border-radius:9px; padding:8px; color:var(--error); font-size:12px; }
+    #nebula-planets .editor button.danger { color:var(--error); font-size:12px; }
+    #nebula-planets .editor .primary { width:100%; }
+    #nebula-planets .short-motion { animation:expense-reveal 150ms ease-out both; }
+    @keyframes expense-reveal { from { opacity:.8; transform:translateY(3px); } to { opacity:1; transform:translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { #nebula-planets .short-motion { animation:none; } }
+    #nebula-planets .preview-control { display:flex; gap:6px; align-items:center; justify-content:center; padding:8px 0 0; font-size:12px; color:inherit; }
+    #nebula-planets .preview-control select { width:auto; }
+    #nebula-planets .announce { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+    #nebula-planets .home-title .hero-amount { display:block; font:500 clamp(43px,12vw,59px)/1.05 &#x27;Instrument Sans&#x27;,sans-serif; letter-spacing:-3.3px; margin:6px 0 2px; }
+    #nebula-planets .home-title .minor { font-size:.62em; letter-spacing:-.6px; }
+    #nebula-planets .trace-chart { position:relative; height:150px; margin-top:5px; }
+    #nebula-planets .trace-chart canvas { width:100%; height:100%; display:block; }
+    #nebula-planets .trace-chart:focus-within { outline:2px solid var(--ice); outline-offset:4px; border-radius:5px; }
+    #nebula-planets .trace-control { opacity:0; width:100%; height:100%; position:absolute; inset:0; margin:0; touch-action:pan-y; cursor:inherit; }
+    #nebula-planets .trace-marker { position:absolute; top:0; bottom:0; width:1px; background:#e8ece766; pointer-events:none; }
+#nebula-planets section[data-variant]{padding:14px 4px 10px;min-height:819px}
+#nebula-planets .device {
+ --cosmos:#010205;--surface:#10161f;--line:#ffffff26;--fg:#f7fbff;--mist:#b0bbc9;--error:#ff947b;--good:#64efbc;--accent-ink:#041721;
+ --ice:#65edff;--halo:#467dff;--third:#b2a2ff;--fourth:#6896ff;--second:#72f7bf;--first:var(--ice);
+ --glint:inset 0 1px 1px #ffffff42,inset 0 -1px 2px #ffffff18,inset 2px 0 4px #ffffff08,0 6px 16px #0006;
+ --lens:radial-gradient(ellipse 72% 95% at 18% -20%,#ffffff42,transparent 65%),linear-gradient(154deg,#c2deff26,#cadcff0c 51%,#afd3ff24);
+ isolation:isolate; container-type:inline-size;
+ &amp;[data-sky=&quot;aurora&quot;]{--ice:#70ffcb;--halo:#449ec9;--second:#9eb0ff;--fourth:#58dfff;--third:#d7f493}
+ &amp;[data-sky=&quot;nebula&quot;]{--ice:#bba5ff;--halo:#7759ef;--second:#6deaf2;--fourth:#788dff;--third:#9bffbf}
+ &amp;[data-sky=&quot;mars&quot;]{--ice:#ffb36d;--halo:#de6c29;--second:#ffda8d;--fourth:#87ddff;--third:#a69dff}
+ &amp; button{padding:0;transition:transform .15s ease,filter .15s ease}
+ &amp; button:not(:disabled):active{transform:scale(.972);filter:brightness(1.3)}
+ &amp; button:disabled{opacity:.45}
+ &amp; button.primary{border-radius:26px;background:linear-gradient(#ffffff69,transparent 45%),var(--ice);padding-inline:22px}
+ &amp; .core{background:radial-gradient(ellipse,#040818ee 22%,transparent 70%);width:100%;height:72%;align-content:center}
+ &amp; .budget .row&gt;span{display:inline-flex;gap:5px;align-items:center}
+ &amp; .editor-preview{display:flex;flex-direction:column;flex:1}
+ &amp; .editor-preview .editor{margin-top:auto;padding-bottom:36px}
+ &amp; .device-blank{display:none}
+ &amp; .sky{opacity:var(--starlight,1);position:absolute;top:0;left:0;width:100%;height:440px;z-index:-2;pointer-events:none}
+ &amp; .status{padding:0 23px;height:34px;font-size:12px}
+ &amp; .content{padding:6px 6.6cqw 10px;display:flex;flex-direction:column}
+ &amp; .period{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:15px;font-weight:600;letter-spacing:-.3px}
+ &amp; .period button,&amp; .tiny,&amp; .stepper{width:48px;display:grid;place-items:center;font-weight:500}
+ &amp; .period button:first-child{margin-left:-7px}
+ &amp; .period button:last-child,&amp; .tiny{margin-right:-7px}
+ &amp; .period button span,&amp; .tiny span,&amp; .stepper span{display:grid;place-items:center;background:var(--lens);box-shadow:var(--glint);width:35px;height:35px;border-radius:50%;font:400 22px/1 system-ui;color:var(--fg)}
+ &amp; .tiny span{width:31px;height:31px;color:var(--ice);font-size:21px}
+ &amp; .frost,&amp; .dock nav,&amp; .sub{border-radius:60px;background:var(--lens),#060b1399;box-shadow:var(--glint);backdrop-filter:blur(20px) saturate(1.45)}
+ &amp; .dock{position:relative;margin:3px 18px 10px;isolation:isolate}
+ &amp; .dock:before{content:&quot;&quot;;pointer-events:none;position:absolute;inset:-42px -18px -27px;background:radial-gradient(ellipse 43% 60% at 16% 90%,color-mix(in srgb,var(--ice) 24%,transparent),transparent),radial-gradient(ellipse 45% 68% at 85% 62%,color-mix(in srgb,var(--halo) 32%,transparent),transparent);z-index:-1}
+ &amp; .dock nav,&amp; .sub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px}
+ &amp; .dock button,&amp; .sub button{letter-spacing:-.15px;font-size:13px;font-weight:500;border-radius:50px;color:#c4cdda;position:relative}
+ &amp; .dock [aria-current],&amp; .sub [aria-pressed=true]{color:#fff;font-weight:700}
+ &amp; .dock [aria-current]:before,&amp; .sub [aria-pressed=true]:before{content:&quot;&quot;;position:absolute;inset:1px 0;border-radius:60px;background:radial-gradient(ellipse 66% 42% at 42% 0,#ffffff4f,transparent),linear-gradient(165deg,color-mix(in srgb,var(--ice) 23%,transparent),#ffffff0a 69%,color-mix(in srgb,var(--halo) 28%,transparent));box-shadow:inset 0 1px 2px #ffffff61,inset 0 -1px 2px color-mix(in srgb,var(--ice) 40%,transparent);z-index:-1}
+ &amp; .dock [aria-current]:after{position:absolute;content:&quot;&quot;;bottom:1px;height:1.5px;width:36%;left:32%;background:linear-gradient(90deg,transparent,var(--ice),transparent);filter:drop-shadow(0 0 4px var(--ice))}
+ &amp; .sub{margin:16px auto 0;width:100%;padding:0 4px;background:#1016229c;box-shadow:inset 0 1px 2px #ffffff1c}
+ &amp; .sub button{font-size:12px}
+ &amp; .sub [aria-pressed=true]:before{inset:4px 0}
+ &amp; .hero-label,&amp; .hint{font-size:13px;letter-spacing:.1px;font-weight:500;color:var(--mist)}
+ &amp; .number{font:500 42px/1.1 &#x27;Instrument Sans&#x27;,system-ui;letter-spacing:-2px;margin:5px 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ &amp; .center{text-align:center}
+ &amp; .home-title{text-align:center;margin:18px 0 0}
+ &amp; .home-title .hero-amount{font-size:min(16cqw,59px);letter-spacing:-.058em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ &amp; .minor{color:#d7e4f0}
+ &amp; .trace-chart{margin:14px -6.6cqw 0;height:150px}
+ &amp; .trace-chart:focus-within{outline:none}
+ &amp; .trace-chart:has(:focus-visible){outline:2px solid var(--ice);outline-offset:-2px}
+ &amp; .trace-dot{position:absolute;transform:translate(-50%,-50%);width:9px;height:9px;border-radius:100%;background:#fff;box-shadow:0 0 0 3px var(--ice),0 0 18px 6px var(--ice);pointer-events:none}
+ &amp; .trace-axes{display:flex;justify-content:space-between;font-size:11px;color:var(--mist);margin-top:2px}
+ &amp; .pair{display:flex;justify-content:space-between;margin:18px 0 12px;gap:10px}
+ &amp; .flow{display:flex;align-items:center;gap:9px}
+ &amp; .flow strong{display:block;font-size:18px;font-weight:550;letter-spacing:-.5px}
+ &amp; .direction{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:50%;background:radial-gradient(ellipse at 32% 0%,#ffffff1e,transparent 55%),color-mix(in srgb,currentColor 10%,#070b10);box-shadow:inset 0 1px 2px color-mix(in srgb,currentColor 24%,transparent)}
+ &amp; .plus{color:var(--good)}
+ &amp; .minus{color:var(--error)}
+ &amp; .budget{width:100%;text-align:left;padding:10px 0;display:block}
+ &amp; .budget strong,&amp; .cap{font-size:15px;font-weight:600;letter-spacing:-.28px}
+ &amp; .track{display:block;position:relative;background:#ffffff17;height:6px;border-radius:10px;margin-top:10px}
+ &amp; .track i{display:block;border-radius:inherit;height:100%;background:linear-gradient(180deg,#ffffff5e,transparent 42%,#0003),linear-gradient(90deg,color-mix(in srgb,var(--paint) 65%,var(--halo)),var(--paint));box-shadow:0 0 13px color-mix(in srgb,var(--paint) 35%,transparent)}
+ &amp; .recent{margin:3px 0 0}
+ &amp; .recent [data-screen]{display:flex;align-items:center;gap:6px}
+ &amp; .tx{width:100%;min-height:53px;display:flex;align-items:center;text-align:left;gap:11px}
+ &amp; .tx strong{font-weight:500;display:block;overflow-wrap:anywhere}
+ &amp; .tx small{display:block;color:var(--mist);font-size:11.5px;margin-top:1px}
+ &amp; .tx .amount{margin-left:auto;font-weight:550;font-size:14px}
+ &amp; .em{color:var(--ice)}
+ &amp; .view{flex:1;display:flex;flex-direction:column}
+ &amp; .holo{position:relative;width: min(67cqw,234px);aspect-ratio:1;margin:27px auto 24px;display:grid;place-items:center;isolation:isolate}
+ &amp; .halo{position:absolute;inset:0;border-radius:50%;filter:blur(21px);opacity:.33;mask:radial-gradient(transparent 41%,black 71%);z-index:-1}
+ &amp; .wheel{position:absolute;inset:0;border-radius:50%;mask:radial-gradient(closest-side, transparent 73%,black 74%);overflow:hidden;transform:rotate(0deg)}
+ &amp; .wheel:before{content:&quot;&quot;;position:absolute;inset:0;border-radius:50%;background:radial-gradient(closest-side,transparent 73%,#fff9 74%,#fff4 75%,#00133168 77%,#02102725 81%,transparent 84%,#fff4 91%,#fff2 93%,#02294766 97%,#fdffffe6 99%,transparent),conic-gradient(from -28deg,#ffffffb0,transparent 8deg,#0003 39deg,transparent 86deg,#ffffff66 122deg,transparent 131deg,#0002 185deg,#ffffff80 227deg,transparent 240deg,#0002 293deg,#fff0 330deg,#ffffffb0);mix-blend-mode:hard-light}
+ &amp; .core{z-index:1;display:grid;justify-items:center;max-width:66%;text-align:center}
+ &amp; .core .number{font-size:10cqw;margin:4px 0 0}
+ &amp; .cat{width:100%;text-align:left;display:grid;align-items:center;grid-template-columns:auto 1fr auto auto;gap:12px;min-height:51px;padding:0 2px;font-size:15px}
+ &amp; .cat .amount{font-weight:500;font-size:15px}
+ &amp; .stone{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 33% 17%,#fff,var(--paint) 36%,color-mix(in srgb,var(--paint),#000 37%));box-shadow:0 0 11px color-mix(in srgb,var(--paint) 33%,transparent)}
+ &amp; .arrow{color:var(--mist);opacity:.75}
+ &amp; .list{margin-block:auto;padding-bottom:7px}
+ &amp; .ranks{margin:auto 0 16px}
+ &amp; .rank{display:block;width:100%;padding:15px 0;text-align:left;font-size:15px}
+ &amp; .rank .track{height:9px;margin-top:12px}
+ &amp; .tall{margin:48px 0 20px;text-align:left}
+ &amp; .tall .number{font-size:14cqw}
+ &amp; .link{font-weight:500;color:var(--ice);display:flex;align-items:center;justify-content:center;gap:6px;align-self:center;font-size:13px;padding:0 13px}
+ &amp; .planet{height:min(62cqw,223px);margin:27px 0 15px;position:relative;display:flex;align-items:center;justify-content:center}
+ &amp; .world{position:absolute;width:57cqw;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 66% 67%,#02020b 8%,#030411ee 48%,#04071f6b 62%,transparent 69%),radial-gradient(circle at 28% 18%,#f8ffff,var(--paint) 14%,var(--halo) 42%,#101237 65%);box-shadow:inset 2px 3px 4px #fff9,inset -4px 3px 16px var(--paint),0 0 45px color-mix(in srgb,var(--paint) 52%,transparent)}
+ &amp; .world:before,&amp; .world:after{content:&quot;&quot;;position:absolute;inset:35% -24%;border-radius:50%;transform:rotate(-22deg);background:radial-gradient(ellipse closest-side,transparent 90%,var(--paint) 94%,#ffffffdc 95%,#ffffff05 97%,var(--paint) 99%,transparent);mask:linear-gradient(180deg,#000 0%,#0000 2% 50%,#000 58%),linear-gradient(90deg,#000 15%,transparent 16% 84%,#000 85%);opacity:.84}
+ &amp; .world:after{inset:31% -32%;opacity:.35}
+ &amp; .planet .number{position:relative;font-size:36px;letter-spacing:-1.5px}
+ &amp; .chooser{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+ &amp; .chooser strong{font-size:19px;font-weight:550;letter-spacing:-.4px}
+ &amp; .bullets{display:flex;gap:6px;justify-content:center;margin:8px 0}
+ &amp; .bullets i{background:#ffffff40;width:5px;height:5px;border-radius:6px}
+ &amp; .bullets .active{background:var(--ice);width:14px}
+ &amp; .readout{text-align:center;margin:auto 0 10px}
+ &amp; .readout .number{font-size:38px}
+ &amp; .readout button{margin:16px auto 0}
+ &amp; .gauge{position:relative;width:100%;height:51cqw;margin:50px 0 15px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+ &amp; .gauge .number{font-size:14cqw}
+ &amp; .ticks{position:absolute;inset:0;overflow:hidden}
+ &amp; .ticks:after{content:&quot;&quot;;position:absolute;inset:0 0 auto;aspect-ratio:1;border-radius:50%;background:conic-gradient(from 270deg,var(--paint) var(--pct),#ffffff2c var(--pct) 50%,transparent 50%);mask:radial-gradient(closest-side,transparent 88%,#000 89%),repeating-conic-gradient(#000 0deg 1.3deg,transparent 1.3deg 3deg);mask-composite:intersect}
+ &amp; .alert-line{margin:auto 0 7px}
+ &amp; .alert-line button{margin-top:16px}
+ &amp; .alert-line .cat{background:linear-gradient(140deg,#ffffff15,#ffffff06);box-shadow:var(--glint);padding:14px 16px;border-radius:23px}
+ &amp; .back{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ice);padding-right:12px}
+ &amp; .summary{margin:20px 0 10px}
+ &amp; .summary h3{font-size:23px;letter-spacing:-.6px;font-weight:550;margin:0}
+ &amp; .detail{margin:22px 0 28px}
+ &amp; .detail .track{margin-top:17px}
+ &amp; .editor-preview{background:none}
+ &amp; .editor{background:linear-gradient(165deg,color-mix(in srgb,var(--halo) 14%,#0a1018),#080a0e 52%);box-shadow:var(--glint);margin-inline:-6.6cqw;padding-inline:6.6cqw}
+ &amp; .editor label{color:var(--mist);min-width:0}
+ &amp; .editor .fields{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+ &amp; .state-view{flex:1}
+ &amp; .state-symbol{background:var(--lens);color:var(--ice)}
+ @container (max-width:320px){&amp; .direction{width:30px;height:30px}&amp; .pair strong{font-size:16px}&amp; .period{font-size:14px}&amp; .flow{gap:6px}}
+ @media (prefers-reduced-motion:reduce){&amp; button{transition:none}}
+ @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){&amp; .sky{opacity:.2}&amp; .dock nav,&amp; .sub{background:#11151e}&amp; .dock [aria-current],&amp; .sub [aria-pressed=true]{background:#254154}}
+}
+#nebula-planets .device{
+ --ice:#bba5ff;--halo:#7759ef;--first:#bba5ff;--fourth:#bdd6ff;--second:#ffc28a;--third:#65b7ff;
+ min-height:748px;
+ &amp; .sub{margin:8px auto 0;box-shadow:inset 0 1px 2px #fff2;background:linear-gradient(120deg,#9e96dc1e,#7d75c308 60%,#877ccc1e),#0a0b15c2}
+ &amp; .sub button{font-size:13px}
+ &amp; .globe{display:block;mask-image:linear-gradient(to bottom,transparent,#000 10%,#000 90%,transparent);max-width:none;aspect-ratio:16/11;object-fit:contain;pointer-events:none}
+ &amp; .view{text-align:initial}
+ &amp; .period{height:48px;flex-shrink:0;align-self:center;width:100%;margin:9px auto;font-size:14px;font-weight:520;letter-spacing:-.25px;isolation:isolate;position:relative}
+ &amp; .period button{margin:0!important}
+ &amp; .period button:disabled{opacity:.48}
+ &amp; .period button span{background:none;box-shadow:none}
+ &amp; .period.pill{max-width:222px;font-size:13px}
+ &amp; .period.pill:before,&amp; .period.rail:before{position:absolute;inset:3px 0;content:&quot;&quot;;background:var(--lens),#0c091c9c;backdrop-filter:blur(22px);border-radius:50px;box-shadow:var(--glint);z-index:-1}
+ &amp; .period.strip{max-width:248px;font-size:14px}
+ &amp; .period.strip .month-underline{white-space:nowrap;position:relative}
+ &amp; .period.strip .month-underline:before{content:&quot;&quot;;position:absolute;top:calc(100% + 7px);inset-inline:24%;height:1px;background:linear-gradient(90deg,transparent,var(--ice),transparent)}
+ &amp; .period.strip button{color:var(--ice)}
+ &amp; .period.rail{display:grid;grid-template-columns:repeat(3,1fr) 55px;gap:0;text-align:center;max-width:284px;padding:0 4px}
+ &amp; .period.rail:before{background:#15131f;box-shadow:inset 0 1px 1px #fff2}
+ &amp; .period.rail .year{color:var(--mist);font-size:12px}
+ &amp; .period.rail button{justify-self:stretch;width:100%;border-radius:50px;color:#c6c2d8;position:relative;font-size:13px}
+ &amp; .period.rail button[aria-pressed=true]{font-weight:700;color:white}
+ &amp; .period.rail button[aria-pressed=true]:after{position:absolute;inset:7px 0;z-index:-1;content:&quot;&quot;;background:var(--lens),#59498888;box-shadow:var(--glint);border-radius:50px}
+ &amp; .period.wide button span{background:var(--lens);box-shadow:var(--glint);width:34px;height:34px}
+ &amp; .period.wide{font-size:15px}
+ &amp; .period.wide button:first-child{transform:translateX(-6px)}
+ &amp; .period.wide button:last-child{transform:translateX(6px)}
+ &amp; .feature,&amp; .centerpiece,&amp; .vista{isolation:isolate;display:grid;place-items:center;position:relative}
+ &amp; .feature{height:67cqw;max-height:234px;margin:12px -6.6cqw 0}
+ &amp; .feature .globe{width:103%;position:absolute;z-index:-1}
+ &amp; .feature .rate,&amp; .centerpiece .rate{transform:translateY(-7px)}
+ &amp; .rate{font:500 10.6cqw/1.05 &#x27;Instrument Sans&#x27;,system-ui;letter-spacing:-.045em;color:#fff;font-variant-numeric:tabular-nums}
+ &amp; .feature:after,&amp; .centerpiece:after{content:&quot;&quot;;inset:14% 22%;position:absolute;z-index:-1;background:radial-gradient(ellipse closest-side,#0302118a 5%,transparent 75%)}
+ &amp; .inspect,&amp; .entry-link,&amp; .grand{display:flex;flex-direction:column;align-items:center;align-self:center;min-width:172px;padding:5px 12px;border-radius:20px;margin:auto 0}
+ &amp; .inspect .who,&amp; .grand .hint,&amp; .entry-link .em{display:inline-flex;align-items:center;gap:3px}
+ &amp; .inspect .who{font-size:15px;font-weight:530;color:#efebff}
+ &amp; .inspect .number,&amp; .entry-link .number{font-size:10.5cqw;margin:3px 0 4px}
+ &amp; .inspect .hint,&amp; .readglass .hint{font-size:12px;color:#b7b7cd}
+ &amp; .inspect .arrow,&amp; .grand .arrow{position:absolute;right:-17px;display:grid;align-items:center;color:var(--ice)}  &amp; .inspect .who,&amp; .grand .hint{position:relative}  &amp; .pickers .globe{filter:brightness(1.18)}  &amp; .moons button[aria-pressed=true] .globe{transform:scale(1.08)}  &amp; .pickers button[aria-pressed=true] .stone{transform:scale(1.26)}
+ &amp; .pickers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:10px -2.4cqw 2px}
+ &amp; .pickers button{border-radius:19px;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;color:#b6b6cd;font-size:clamp(11px,3.28cqw,12px);letter-spacing:-.24px;min-height:63px}
+ &amp; .pickers button[aria-pressed=true]{color:white;font-weight:600}
+ &amp; .pickers button[aria-pressed=true]:after{position:absolute;bottom:-5px;content:&quot;&quot;;height:2px;width:19px;border-radius:4px;background:var(--paint);box-shadow:0 0 10px var(--paint)}
+ &amp; .pickers button:disabled{opacity:.4}
+ &amp; .pickers .globe{width:59px}
+ &amp; .labels button{gap:10px}
+ &amp; .labels button[aria-pressed=true]:after{bottom:0}
+ &amp; .labels{margin-block:4px 10px}
+ &amp; .allspent{font-size:13px;gap:8px;margin:12px auto 0}
+ &amp; .vista{height:min(78cqw,276px);margin:15px -6.6cqw 0;overflow:hidden;mask-image:linear-gradient(transparent,black 11%,black 84%,transparent)}
+ &amp; .vista .globe{position:absolute;width:223%;left:-49%;top:-9%;z-index:-2;transform:rotate(10deg)}
+ &amp; .vista:before{content:&quot;&quot;;position:absolute;inset:0;background:radial-gradient(ellipse 35% 35% at 50% 56%,#07051cd4,transparent),linear-gradient(transparent 19%,#05021575 51%,#050311bf 95%);z-index:-1}
+ &amp; .readglass{display:grid;gap:9px;text-align:center;padding-top:12cqw} &amp; .vista .chooser{position:absolute;left:5cqw;right:5cqw;top:calc(50% + 6cqw);transform:translateY(-50%);margin:0} &amp; .vista .chooser .stepper span{background:var(--lens),#090617a1} &amp; .entry-link strong{font-size:17px;font-weight:500} &amp; .entry-link .number{font-size:11cqw;margin-block:8px}
+ &amp; .readglass .rate{font-size:15cqw}
+ &amp; .chooser{margin:14px 0 0}
+ &amp; .chooser strong{font-size:17px;font-weight:500}
+ &amp; .entry-link .em{margin-top:4px;font-size:13px}
+ &amp; .grand{margin:17px auto 1px}
+ &amp; .grand .number{font-size:11.5cqw}
+ &amp; .skygrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 4px;margin:auto -2cqw}
+ &amp; .skygrid button{display:flex;flex-direction:column;align-items:center;border-radius:25px;padding-bottom:10px;gap:2px;font-size:13px;color:#cbc9dc}
+ &amp; .skygrid button .globe{width:100%;margin-bottom:1px}
+ &amp; .sum{font-size:16px;letter-spacing:-.35px;color:#fff;font-weight:530}
+ &amp; .sum span{font-size:12px;color:#bbb9d5;font-weight:450}
+ &amp; .skygrid+.period{margin-bottom:0}
+ &amp; .orrery{margin:auto 0 0}
+ &amp; .orrery .holo{width:72cqw;margin:23px auto 9px}
+ &amp; .orrery .wheel{mask:radial-gradient(closest-side,transparent 89%,#000 90%)}
+ &amp; .orrery .wheel:before{background:radial-gradient(closest-side,transparent 89%,#ffffffb0 90%,#2620534a 92%,#ffffff4e 97%,#ffffffb3 99%,transparent)}
+ &amp; .centerpiece{position:absolute;inset:0;pointer-events:none}
+ &amp; .centerpiece .globe{position:absolute;width:95%;z-index:-2}
+ &amp; .centerpiece .rate{font-size:8cqw}
+ &amp; .home-title{margin-top:16px}
+ &amp; .home .period{margin-top:8px;margin-bottom:0}
+ &amp; .home .trace-chart{height:142px}
+ &amp; .home .pair{margin-top:14px}
+ &amp; .home .trace-axes{font-size:11px;padding-top:3px}
+ &amp; .sky{top:-9px}
+ &amp; .detail{margin-top:20px}
+ &amp; .view .back{align-self:flex-start}
+ &amp; .view .list{width:100%}
+ &amp; button:focus-visible{outline-offset:0}
+ &amp; .intro{animation:rise-planet .26s cubic-bezier(.22,.61,.36,1) both}
+ @media(prefers-reduced-motion:reduce){&amp; .intro{animation:none}}
+}
+@keyframes rise-planet{from{opacity:.76;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+&lt;/style&gt;
+&lt;div id=&quot;nebula-planets&quot; class=&quot;viz-dotted-background&quot; aria-label=&quot;Eclipse · Original reference&quot;&gt;
+&lt;section data-variant=&quot;Eclipse&quot; aria-label=&quot;Eclipse concept&quot;&gt;&lt;div class=&quot;device&quot; aria-label=&quot;Eclipse preview&quot;&gt;&lt;/div&gt;&lt;div class=&quot;preview-control&quot;&gt;&lt;/div&gt;&lt;div class=&quot;announce&quot; role=&quot;status&quot;&gt;&lt;/div&gt;&lt;/section&gt;
+&lt;/div&gt;
+&lt;script&gt;
+(()=&gt;{
+const root=document.getElementById(&#x27;nebula-planets&#x27;);
+const designs=[{id:&#x27;eclipse&#x27;,style:&#x27;strip&#x27;,glow:14,fill:.38}];
+      const monthNames = {12:&#x27;December&#x27;,11:&#x27;November&#x27;,10:&#x27;October&#x27;};
+      const categories = [
+        {name:&#x27;Housing&#x27;,limit:120000,color:&#x27;var(--first)&#x27;},
+        {name:&#x27;Other&#x27;,limit:90000,color:&#x27;var(--fourth)&#x27;},
+        {name:&#x27;Food&#x27;,limit:60000,color:&#x27;var(--second)&#x27;},
+        {name:&#x27;Transport&#x27;,limit:30000,color:&#x27;var(--third)&#x27;}
+      ];
+      const dollars = new Intl.NumberFormat(&#x27;en-US&#x27;,{style:&#x27;currency&#x27;,currency:&#x27;USD&#x27;,minimumFractionDigits:0,maximumFractionDigits:2});
+      const money = cents =&gt; dollars.format(Math.abs(cents) / 100);
+      const signed = (cents,positive) =&gt; `${positive ? &#x27;+&#x27; : &#x27;−&#x27;}${money(cents)}`;
+      const escapeHtml = input =&gt; String(input).replace(/[&amp;&lt;&gt;&quot;&#x27;]/g,c=&gt;({&#x27;&amp;&#x27;:&#x27;&amp;amp;&#x27;,&#x27;&lt;&#x27;:&#x27;&amp;lt;&#x27;,&#x27;&gt;&#x27;:&#x27;&amp;gt;&#x27;,&#x27;&quot;&#x27;:&#x27;&amp;quot;&#x27;,&quot;&#x27;&quot;:&#x27;&amp;#39;&#x27;}[c]));
+      const glyph={gallery:&#x27;✦&#x27;,eclipse:&#x27;◒&#x27;,atlas:&#x27;✧&#x27;,halo:&#x27;◌&#x27;};
+      const titles = {home:&#x27;Balance&#x27;,activity:&#x27;Activity&#x27;,insights:&#x27;Insights&#x27;};
+      const status = &#x27;&lt;div class=&quot;status&quot; aria-hidden=&quot;true&quot;&gt;&lt;span&gt;9:41&lt;/span&gt;&lt;span class=&quot;camera&quot;&gt;&lt;/span&gt;&lt;span class=&quot;system&quot;&gt;&lt;i data-lucide=&quot;wifi&quot;&gt;&lt;/i&gt;&lt;i data-lucide=&quot;battery-full&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;&#x27;;
+const add=&#x27;&lt;button class=&quot;tiny&quot; data-add aria-label=&quot;Add transaction&quot;&gt;&lt;span aria-hidden=&quot;true&quot;&gt;+&lt;/span&gt;&lt;/button&gt;&#x27;;
+      function sampleRows(month) {
+        const values = [
+          [24,&#x27;Groceries&#x27;,&#x27;Food&#x27;,4520],[23,&#x27;Cashback&#x27;,&#x27;Income&#x27;,2500],[22,&#x27;Metro pass&#x27;,&#x27;Transport&#x27;,2800],[22,&#x27;Gifts&#x27;,&#x27;Other&#x27;,7000],
+          [21,&#x27;Grocery order&#x27;,&#x27;Food&#x27;,9640],[20,&#x27;Transit fare&#x27;,&#x27;Transport&#x27;,2200],[19,&#x27;Household supplies&#x27;,&#x27;Other&#x27;,10000],
+          [18,&#x27;Building fee&#x27;,&#x27;Housing&#x27;,5000],[17,&#x27;Dinner&#x27;,&#x27;Food&#x27;,5340],[16,&#x27;Holiday tickets&#x27;,&#x27;Other&#x27;,20500],
+          [15,&#x27;Paycheck&#x27;,&#x27;Income&#x27;,207500],[14,&#x27;Grocery order&#x27;,&#x27;Food&#x27;,7800],[12,&#x27;Car service&#x27;,&#x27;Transport&#x27;,19000],
+          [11,&#x27;Concert&#x27;,&#x27;Other&#x27;,7500],[10,&#x27;Groceries&#x27;,&#x27;Food&#x27;,8150],[9,&#x27;Pharmacy&#x27;,&#x27;Other&#x27;,4500],
+          [8,&#x27;Fuel&#x27;,&#x27;Transport&#x27;,5200],[7,&#x27;Bakery and market&#x27;,&#x27;Food&#x27;,3950],[5,&#x27;Household supplies&#x27;,&#x27;Other&#x27;,8500],
+          [4,&#x27;Metro pass&#x27;,&#x27;Transport&#x27;,4800],[3,&#x27;Grocery order&#x27;,&#x27;Food&#x27;,12600],[2,&#x27;Rent&#x27;,&#x27;Housing&#x27;,105000],
+          [1,&#x27;Paycheck&#x27;,&#x27;Income&#x27;,210000]
+        ];
+        return values.map(([day,name,category,cents],index)=&gt;({
+          id:index+1,
+          date:`2026-${month}-${String(day).padStart(2,&#x27;0&#x27;)}`,
+          name,category,
+          cents:month===12?cents:Math.round(cents*({Income:[1.02,.97],Housing:[.93,1],Other:[1.23,.62],Food:[1.18,1.15],Transport:[.74,.62]})[category][month-10])
+        }));
+      }
+
+      function summary(rows) {
+        const costs = categories.map(cat=&gt;({...cat,value:0}));
+        let income = 0;
+        let expenses = 0;
+        for (const row of rows) {
+          if (row.category === &#x27;Income&#x27;) income += row.cents;
+          else {
+            expenses += row.cents;
+            costs.find(cat=&gt;cat.name===row.category).value += row.cents;
+          }
+        }
+        return {income,expenses,balance:income-expenses,costs,remaining:300000-expenses};
+      }
+
+      function heroAmount(cents) {
+        const [whole,fraction] = (Math.abs(cents)/100).toLocaleString(&#x27;en-US&#x27;,{minimumFractionDigits:2,maximumFractionDigits:2}).split(&#x27;.&#x27;);
+        return `${cents&lt;0?&#x27;−&#x27;:&#x27;&#x27;}$${whole}&lt;span class=&quot;minor&quot;&gt;.${fraction}&lt;/span&gt;`;
+      }
+
+      function dailyBalances(rows,month) {
+        const byDay = new Map();
+        for (const row of rows) {
+          const day = Number(row.date.slice(-2));
+          const change = row.category === &#x27;Income&#x27; ? row.cents : -row.cents;
+          byDay.set(day,(byDay.get(day) || 0) + change);
+        }
+        const lastDay = month===12?Math.max(24,...byDay.keys()):month===11?30:31;
+        let net = 0;
+        return Array.from({length:lastDay},(_,i)=&gt;net += byDay.get(i+1) || 0);
+      }
+
+      function traceMarkup(dayCount,month,closing) {
+        const shortMonth = monthNames[month].slice(0,3);
+        return `&lt;div class=&quot;trace-chart&quot;&gt;&lt;canvas aria-hidden=&quot;true&quot;&gt;&lt;/canvas&gt;&lt;div class=&quot;trace-marker&quot; aria-hidden=&quot;true&quot; hidden&gt;&lt;/div&gt;&lt;div class=&quot;trace-dot&quot; aria-hidden=&quot;true&quot; hidden&gt;&lt;/div&gt;&lt;input type=&quot;range&quot; min=&quot;1&quot; max=&quot;${dayCount}&quot; value=&quot;${dayCount}&quot; step=&quot;1&quot; aria-label=&quot;Inspect running balance by date&quot; aria-valuetext=&quot;${shortMonth} ${dayCount}, ${closing&lt;0?&#x27;minus &#x27;:&#x27;&#x27;}${money(closing)}&quot; class=&quot;trace-control cursor-interaction&quot;&gt;&lt;/div&gt;&lt;div class=&quot;trace-axes&quot; aria-hidden=&quot;true&quot;&gt;&lt;span&gt;${shortMonth} 1&lt;/span&gt;&lt;span&gt;${shortMonth} ${dayCount}&lt;/span&gt;&lt;/div&gt;`;
+      }
+
+      function unavailable(mode,screen,month,variant) {
+        if (mode === &#x27;load-error&#x27;) return `&lt;div class=&quot;state-view short-motion&quot;&gt;&lt;span class=&quot;state-value amount&quot;&gt;—&lt;/span&gt;&lt;h3&gt;Couldn’t load ${monthNames[month]}&lt;/h3&gt;&lt;p class=&quot;small muted&quot;&gt;Check your connection and try again.&lt;/p&gt;&lt;button class=&quot;primary cursor-interaction&quot; type=&quot;button&quot; data-retry&gt;Try again&lt;/button&gt;&lt;/div&gt;`;
+        const value = screen === &#x27;home&#x27; ? &#x27;&lt;span class=&quot;small muted&quot;&gt;Monthly balance&lt;/span&gt;&lt;span class=&quot;state-value amount&quot;&gt;$0.00&lt;/span&gt;&#x27; : &#x27;&#x27;;
+        return `&lt;div class=&quot;state-view short-motion&quot;&gt;&lt;span class=&quot;state-symbol&quot; aria-hidden=&quot;true&quot;&gt;${glyph[variant]}&lt;/span&gt;${value}&lt;h3&gt;No entries in ${monthNames[month]}&lt;/h3&gt;&lt;p class=&quot;small muted&quot;&gt;Add your first income or expense.&lt;/p&gt;&lt;button class=&quot;primary&quot; data-add&gt;Add entry&lt;/button&gt;&lt;/div&gt;`;
+      }
+
+      function editor(draft,month,error,confirmDelete) {
+        const entries = [...categories.map(cat=&gt;cat.name),&#x27;Income&#x27;].map(cat=&gt;`&lt;option${cat===draft.category?&#x27; selected&#x27;:&#x27;&#x27;}&gt;${cat}&lt;/option&gt;`).join(&#x27;&#x27;);
+        const warning = error ? &#x27;&lt;div class=&quot;error-note&quot; role=&quot;alert&quot;&gt;&lt;strong&gt;Couldn’t confirm save&lt;/strong&gt;&lt;br&gt;Check your connection, then retry.&lt;/div&gt;&#x27; : &#x27;&#x27;;
+        const deleteAction = draft.id ? (confirmDelete ? &#x27;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;small&quot;&gt;Delete this entry?&lt;/span&gt;&lt;button type=&quot;button&quot; class=&quot;danger cursor-interaction&quot; data-keep&gt;Keep&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;danger cursor-interaction&quot; data-delete&gt;Delete&lt;/button&gt;&lt;/div&gt;&#x27; : &#x27;&lt;button type=&quot;button&quot; class=&quot;danger cursor-interaction&quot; data-ask-delete&gt;Delete entry&lt;/button&gt;&#x27;) : &#x27;&#x27;;
+        return `&lt;div class=&quot;editor-preview short-motion&quot;&gt;&lt;div class=&quot;editor-context&quot;&gt;${monthNames[month]} 2026&lt;/div&gt;&lt;section class=&quot;editor&quot; aria-label=&quot;Transaction editor&quot;&gt;&lt;span class=&quot;sheet-handle&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;&lt;div class=&quot;row&quot;&gt;&lt;h3&gt;${draft.id ? &#x27;Edit entry&#x27; : &#x27;Add entry&#x27;}&lt;/h3&gt;&lt;button class=&quot;close cursor-interaction&quot; type=&quot;button&quot; data-close aria-label=&quot;Close editor&quot;&gt;×&lt;/button&gt;&lt;/div&gt;&lt;form&gt;${warning}&lt;label&gt;Amount ($)&lt;input name=&quot;amount&quot; type=&quot;number&quot; min=&quot;0.01&quot; max=&quot;99999.99&quot; step=&quot;0.01&quot; inputmode=&quot;decimal&quot; placeholder=&quot;0.00&quot; value=&quot;${draft.cents ? (draft.cents/100).toFixed(2) : &#x27;&#x27;}&quot; required&gt;&lt;/label&gt;&lt;label&gt;Description&lt;input name=&quot;description&quot; maxlength=&quot;80&quot; placeholder=&quot;e.g. Groceries&quot; value=&quot;${escapeHtml(draft.name)}&quot; required&gt;&lt;/label&gt;&lt;div class=&quot;fields&quot;&gt;&lt;label&gt;Category&lt;select class=&quot;cursor-interaction&quot; name=&quot;category&quot;&gt;${entries}&lt;/select&gt;&lt;/label&gt;&lt;label&gt;Date&lt;input name=&quot;date&quot; type=&quot;date&quot; min=&quot;2026-${month}-01&quot; max=&quot;2026-${month}-${month===11?&#x27;30&#x27;:&#x27;31&#x27;}&quot; value=&quot;${draft.date}&quot; required&gt;&lt;/label&gt;&lt;/div&gt;&lt;button class=&quot;primary cursor-interaction&quot; type=&quot;button&quot; data-save&gt;${error ? &#x27;Retry save&#x27; : &#x27;Save entry&#x27;}&lt;/button&gt;${deleteAction}&lt;/form&gt;&lt;/section&gt;&lt;/div&gt;`;
+      }
+      function drawTrace(canvas,values,design,accent) {
+        const {width,height} = canvas.getBoundingClientRect();
+        if (!width||!height) return null;
+        const context = canvas.getContext(&#x27;2d&#x27;);
+        if (!context) return null;
+        const scale = Math.min(globalThis.devicePixelRatio||1,3);
+        canvas.width = Math.round(width*scale);
+        canvas.height = Math.round(height*scale);
+        context.setTransform(scale,0,0,scale,0,0);
+        const min = Math.min(...values);
+        const max = Math.max(...values);
+        const span = Math.max(max-min,100);
+        const margin = 11;
+        const yFor = value =&gt; height-12-(value-min)/span*(height-26);
+        const points = values.map((value,i)=&gt;({x:margin+i*(width-2*margin)/(values.length-1),y:yFor(value)}));
+        function buildPath() {
+          context.beginPath();
+          context.moveTo(points[0].x,points[0].y);
+          for(let i=1;i&lt;points.length;i++) {
+            if(design.steps) context.lineTo(points[i].x,points[i-1].y);
+            context.lineTo(points[i].x,points[i].y);
+          }
+        }
+        if (min&lt;0&amp;&amp;max&gt;0) {
+          context.beginPath();
+          context.strokeStyle=&#x27;#afb3b859&#x27;;
+          context.lineWidth=1;
+          context.moveTo(margin,yFor(0));
+          context.lineTo(width-margin,yFor(0));
+          context.stroke();
+        }
+        if(design.fill) {
+          buildPath();
+          context.lineTo(points.at(-1).x,height);
+          context.lineTo(points[0].x,height);
+          context.closePath();
+          const gradient=context.createLinearGradient(0,0,0,height);
+          gradient.addColorStop(0,accent);
+          gradient.addColorStop(1,&#x27;transparent&#x27;);
+          context.globalAlpha=design.fill;
+          context.fillStyle=gradient;
+          context.fill();
+          context.globalAlpha=1;
+        }
+        buildPath();
+        context.lineWidth=2.25;
+        context.lineCap=&#x27;round&#x27;;
+        context.lineJoin=&#x27;round&#x27;;
+        context.strokeStyle=accent;
+        context.shadowColor=accent;
+        context.shadowBlur=design.glow*scale;context.stroke();context.shadowBlur=5*scale;
+        context.stroke();
+        return {points,margin,width,height};
+      }
+
+
+const icon=(path,size=17)=&gt;`&lt;svg width=&quot;${size}&quot; height=&quot;${size}&quot; viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.8&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;&gt;&lt;path d=&quot;${path}&quot;/&gt;&lt;/svg&gt;`;
+const left=icon(&#x27;M14.5 5 7.5 12l7 7&#x27;),right=icon(&#x27;M9.5 5l7 7-7 7&#x27;),arrow=`&lt;span class=&quot;arrow&quot;&gt;${icon(&#x27;M9 5l7 7-7 7&#x27;,13)}&lt;/span&gt;`;
+const artCache=new Map();
+function drawWorld(target){
+ const key=target.dataset.world;
+ const globe=key===&#x27;Housing&#x27;, ice=key===&#x27;Other&#x27;, haze=key===&#x27;Food&#x27;;
+ const rgb=globe?[181,152,255]:ice?[178,207,253]:haze?[255,174,99]:[89,172,255];
+ const c=target.getContext(&#x27;2d&#x27;);if(!c)return;
+ target.width=1024;target.height=704;
+ if(artCache.has(key)){c.drawImage(artCache.get(key),0,0);return}
+ let seed=4367;
+ const rand=()=&gt;((seed=seed*16807%2147483647)/2147483647);
+ const {sin,cos,sqrt,max,min,abs,pow,exp,atan2}=Math;
+ const map=Float32Array.from({length:65536},rand);
+ const lerp=(a,b,u)=&gt;a+(b-a)*u;
+ const noise=(x,y)=&gt;{
+   const xx=Math.floor(x),yy=Math.floor(y),a=xx+yy*256;
+   x-=xx;y-=yy;x=x*x*(3-2*x);y=y*y*(3-2*y);
+   return lerp(lerp(map[a&amp;65535],map[(a+1)&amp;65535],x),lerp(map[(a+256)&amp;65535],map[(a+257)&amp;65535],x),y)
+ };
+ const R=273,mid=512,ctr=352;
+ const bloom=(x,y,r,col,amt)=&gt;{
+  const g=c.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,&#x27;rgba(&#x27;+col+&#x27;,&#x27;+amt+&#x27;)&#x27;);g.addColorStop(1,&#x27;rgba(&#x27;+col+&#x27;,0)&#x27;);
+  c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
+ };
+ bloom(425,285,405,rgb,.42);
+ bloom(360,168,216,rgb,.43);
+ function rings(front){
+   c.save();c.translate(mid,ctr);c.rotate(-.338);
+   for(let i=0;i&lt;162;i++){
+    let radius=318+i;
+    if((i&gt;94&amp;&amp;i&lt;105)||(i&gt;138&amp;&amp;i&lt;142))continue;
+    let t= i&lt;25?i/60:i&lt;90?.73:.35;
+    t*=.5+.45*rand()+.16*sin(i*.68);
+    const g=c.createLinearGradient(-480,0,480,0);
+    for(const [p,color] of [[0,&#x27;#eceaff&#x27;],[.19,&#x27;#ae81ff&#x27;],[.42,&#x27;#9070cf&#x27;],[.65,&#x27;#c0b6ff&#x27;],[.87,&#x27;#604ba5&#x27;],[1,&#x27;#cbd2ff&#x27;]])g.addColorStop(p,color);
+    c.strokeStyle=g;c.globalAlpha=t;c.lineWidth=1.18;
+    c.beginPath();c.ellipse(0,0,radius,radius*.25,0,front?0:Math.PI,front?Math.PI:Math.PI*2);c.stroke();
+   }
+   c.restore()
+ }
+ if(globe)rings(false);
+ const startX=mid-R-2,startY=ctr-R-2,len=2*R+4;
+ const img=c.getImageData(startX,startY,len,len),pixels=img.data;
+ const tilt=globe?-.338:ice?.554:haze?-.18:-.45;
+ for(let j=0;j&lt;len;j++)for(let i=0;i&lt;len;i++){
+  const x=(i-R-2)/R,y=(j-R-2)/R,d=x*x+y*y;
+  if(d&gt;1)continue;
+  const pos=(j*len+i)*4,z=sqrt(1-d),lat=y*cos(tilt)-x*sin(tilt)+z*.094,lon=atan2(x,z);
+  const a=max(0,-.57*x-.8*y-.18*z),term=max(0,-.57*x-.8*y);
+  const seedNoise=noise(8*lon,lat*8)*.52+noise(17*lon,lat*19)*.28+noise(60*lon,lat*43)*.2;
+  const l=lat+.009*seedNoise;
+  let texture=.98;
+  if(globe)texture=.93+.07*sin(l*41)+.03*sin(l*98)+.015*sin(l*238)+.08*noise(4*lon,l*30)-.1*exp(-pow((l+.45)*24,2));
+  else if(ice)texture=.57+.46*seedNoise+.17*noise(lon*26,l*20)+.16*noise(lon*88,l*67)-.22*exp(-pow((x+.3*sin(3*y)+.15)*110,2));
+  else if(haze)texture=.98+.028*sin(17*l)+.045*seedNoise;
+  else texture=.82+.08*sin(l*31)+.15*noise(lon*4,l*32)+.42*exp(-pow((l+.5+.04*seedNoise)*51,2))+.26*exp(-pow((l+.43)*72,2));
+  const sun=pow(a,1.12)*texture,limb=pow(1-z,3),blue=pow(1-z,1.5);
+  const star=pow(max(0,-.56*x-.79*y+.224*z),27);
+  const dusk=.072*pow(max(0,.53*x+.77*y),2)+.044;
+  const grain=(rand()-.5)*(a*9+3);
+  for(let k=0;k&lt;3;k++)pixels[pos+k]=[2,2,9][k]+grain+rgb[k]*(sun*1.04+dusk+.22*blue+.16*term)+[142,152,158][k]*star+[131,161,222][k]*limb*(.48+.6*term)+(haze?[11,60,171][k]*blue:0);
+  pixels[pos+3]=Math.min(255,(1-d)*R*146)
+ }
+ c.putImageData(img,startX,startY);
+ if(ice){
+  c.save();c.beginPath();c.arc(mid,ctr,R-1,0,Math.PI*2);c.clip();
+  for(let i=0;i&lt;160;i++){
+   const x=mid+(rand()*2-1)*R,y=ctr+(rand()*2-1)*R,r=2+rand()**3*22;
+   c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=&#x27;rgba(6,8,24,&#x27;+(rand()*.14)+&#x27;)&#x27;;c.fill();
+   c.strokeStyle=&#x27;rgba(225,228,255,&#x27;+max(0,(mid-x+ctr-y)/3400)+&#x27;)&#x27;;c.lineWidth=1.55;c.beginPath();c.arc(x,y,r,.1,2.35);c.stroke()
+  }
+  c.restore()
+ }
+ if(globe)rings(true);
+ c.globalCompositeOperation=&#x27;lighter&#x27;;
+ bloom(358,126,84,rgb,.25);
+ if(globe){bloom(116,546,23,[205,192,255],.43);bloom(116,546,6,[253,245,255],.8)}
+ c.globalCompositeOperation=&#x27;source-over&#x27;;
+ const cache=document.createElement(&#x27;canvas&#x27;);cache.width=1024;cache.height=704;cache.getContext(&#x27;2d&#x27;).drawImage(target,0,0);artCache.set(key,cache)
+}
+const world=c=&gt;`&lt;canvas aria-hidden=&quot;true&quot; class=&quot;globe&quot; data-world=&quot;${c.name}&quot;&gt;&lt;/canvas&gt;`;
+const share=(c,total)=&gt;Math.round(c.value*100/total)+&#x27;%&#x27;;
+function periodControl(m,style){
+ const old=m===10?&#x27;disabled&#x27;:&#x27;&#x27;,last=m===12?&#x27;disabled&#x27;:&#x27;&#x27;;
+ const prev=`&lt;button data-pick-month=&quot;${m-1}&quot; aria-label=&quot;Previous month&quot; ${old}&gt;&lt;span&gt;${left}&lt;/span&gt;&lt;/button&gt;`;
+ const next=`&lt;button data-pick-month=&quot;${m+1}&quot; aria-label=&quot;Next month&quot; ${last}&gt;&lt;span&gt;${right}&lt;/span&gt;&lt;/button&gt;`;
+ const name=`&lt;span&gt;${monthNames[m]} 2026&lt;/span&gt;`;
+ const short=n=&gt;`&lt;button data-pick-month=&quot;${n}&quot; aria-label=&quot;${monthNames[n]} 2026&quot; aria-pressed=&quot;${m===n}&quot;&gt;${monthNames[n].slice(0,3)}&lt;/button&gt;`;
+ return `&lt;div role=&quot;group&quot; aria-label=&quot;Statement month&quot; class=&quot;period ${style}&quot;&gt;${style===&#x27;rail&#x27;?[10,11,12].map(short).join(&#x27;&#x27;)+&#x27;&lt;span class=&quot;year&quot;&gt;2026&lt;/span&gt;&#x27;:style===&#x27;strip&#x27;?prev+&#x27;&lt;span class=&quot;month-underline&quot;&gt;&#x27;+monthNames[m]+&#x27; 2026&lt;/span&gt;&#x27;+next:prev+name+next}&lt;/div&gt;`
+}
+function worlds(stats,model,design,ranked){
+ const total=stats.expenses;
+ const chosen=ranked.find(c=&gt;c.name===model.active)||ranked[0], c=chosen;
+ const pos=ranked.indexOf(c);
+ const months=periodControl(model.month,design.style);
+ const split=`&lt;button data-ring class=&quot;link allspent&quot;&gt;${icon(&#x27;M10 3A9 9 0 1 0 21 14H10ZM14 2v8h8A9 9 0 0 0 14 2Z&#x27;,16)} Spending split&lt;/button&gt;`;
+ const amount=`&lt;button class=&quot;inspect&quot; data-cat=&quot;${c.name}&quot; aria-label=&quot;View ${c.name} entries, ${money(c.value)} of ${money(total)}&quot;&gt;&lt;span class=&quot;who&quot;&gt;${c.name} ${arrow}&lt;/span&gt;&lt;span class=&quot;number&quot;&gt;${money(c.value)}&lt;/span&gt;&lt;span class=&quot;hint&quot;&gt;of ${money(total)} spent&lt;/span&gt;&lt;/button&gt;`;
+ const picker=(mini)=&gt;`&lt;div class=&quot;pickers ${mini?&#x27;moons&#x27;:&#x27;labels&#x27;}&quot; role=&quot;group&quot; aria-label=&quot;Categories&quot;&gt;${categories.map(cat=&gt;{
+ const on=c.name===cat.name;const value=stats.costs.find(k=&gt;k.name===cat.name).value;
+ return `&lt;button data-focus=&quot;${cat.name}&quot; aria-pressed=&quot;${on}&quot; ${!value?&#x27;disabled&#x27;:&#x27;&#x27;} style=&quot;--paint:${cat.color}&quot;&gt;${mini?world(cat):&#x27;&lt;i class=&quot;stone&quot;&gt;&lt;/i&gt;&#x27;}&lt;span&gt;${cat.name}&lt;/span&gt;&lt;/button&gt;`}).join(&#x27;&#x27;)}&lt;/div&gt;`;
+ const percent=`&lt;span class=&quot;rate&quot;&gt;${share(c,total)}&lt;/span&gt;`;
+ const announce=`&lt;span class=&quot;announce&quot; role=&quot;status&quot;&gt;${c.name} ${share(c,total)} of spending&lt;/span&gt;`;
+ if(design.id===&#x27;gallery&#x27;)return `&lt;div class=&quot;feature&quot;&gt;${world(c)}${percent}&lt;/div&gt;${months}${amount}${picker(true)}${split}${announce}`;
+ if(design.id===&#x27;eclipse&#x27;){
+  const chooser=`&lt;div class=&quot;chooser&quot;&gt;&lt;button class=&quot;stepper&quot; data-step=&quot;-1&quot; aria-label=&quot;Previous category&quot;&gt;&lt;span&gt;${left}&lt;/span&gt;&lt;/button&gt;&lt;button class=&quot;stepper&quot; data-step=&quot;1&quot; aria-label=&quot;Next category&quot;&gt;&lt;span&gt;${right}&lt;/span&gt;&lt;/button&gt;&lt;/div&gt;`;
+  return `&lt;div class=&quot;vista&quot;&gt;${world(c)}&lt;div class=&quot;readglass&quot;&gt;${percent}&lt;span class=&quot;hint&quot;&gt;of ${money(total)} spent&lt;/span&gt;&lt;/div&gt;${chooser}&lt;/div&gt;${months}&lt;button class=&quot;entry-link&quot; data-cat=&quot;${c.name}&quot;&gt;&lt;strong&gt;${c.name}&lt;/strong&gt;&lt;span class=&quot;number&quot;&gt;${money(c.value)}&lt;/span&gt;&lt;span class=&quot;em&quot;&gt;View entries ${arrow}&lt;/span&gt;&lt;/button&gt;${split}${announce}`
+ }
+ if(design.id===&#x27;atlas&#x27;){
+  return `&lt;button class=&quot;grand&quot; data-ring&gt;&lt;span class=&quot;hint&quot;&gt;Total spent ${arrow}&lt;/span&gt;&lt;span class=&quot;number&quot;&gt;${money(total)}&lt;/span&gt;&lt;/button&gt;&lt;div class=&quot;skygrid&quot;&gt;${stats.costs.map(cat=&gt;`&lt;button data-cat=&quot;${cat.name}&quot;&gt;${world(cat)}&lt;span&gt;${cat.name}&lt;/span&gt;&lt;span class=&quot;sum&quot;&gt;${money(cat.value)}&lt;span&gt; · ${share(cat,total)}&lt;/span&gt;&lt;/span&gt;&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;${months}${split}`
+ }
+ const hoop=ring(ranked,total).split(&#x27;&lt;div class=&quot;core&quot;&gt;&#x27;)[0]+`&lt;div class=&quot;centerpiece&quot;&gt;${world(c)}${percent}&lt;/div&gt;&lt;/div&gt;`;
+ return `&lt;div class=&quot;orrery&quot;&gt;${hoop}&lt;/div&gt;${months}${picker(false)}${amount}${announce}`
+}
+
+const direction=positive=&gt;`&lt;span aria-hidden=&quot;true&quot; class=&quot;direction ${positive?&#x27;plus&#x27;:&#x27;minus&#x27;}&quot;&gt;${icon(positive?&#x27;M19 5 5 19M5 8v11h11&#x27;:&#x27;M5 19 19 5M8 5h11v11&#x27;,18)}&lt;/span&gt;`;
+const bar=(pct,color)=&gt;`&lt;span class=&quot;track&quot; aria-hidden=&quot;true&quot;&gt;&lt;i style=&quot;width:${Math.min(100,pct)}%;--paint:${color}&quot;&gt;&lt;/i&gt;&lt;/span&gt;`;
+const remaining=c=&gt;`&lt;span class=&quot;${c&lt;0?&#x27;minus&#x27;:&#x27;em&#x27;}&quot;&gt;${money(c)} ${c&lt;0?&#x27;over&#x27;:&#x27;left&#x27;}&lt;/span&gt;`;
+const txRow=row=&gt;{
+ const positive=row.category===&#x27;Income&#x27;;
+ return `&lt;button class=&quot;tx&quot; data-tx=&quot;${row.id}&quot;&gt;${direction(positive)}&lt;span&gt;&lt;strong&gt;${escapeHtml(row.name)}&lt;/strong&gt;&lt;small&gt;${row.category} · ${monthNames[Number(row.date.slice(5,7))].slice(0,3)} ${Number(row.date.slice(-2))}&lt;/small&gt;&lt;/span&gt;&lt;span class=&quot;amount ${positive?&#x27;plus&#x27;:&#x27;minus&#x27;}&quot;&gt;${positive?&#x27;+&#x27;:&#x27;−&#x27;}${(row.cents/100).toLocaleString(&#x27;en-US&#x27;,{style:&#x27;currency&#x27;,currency:&#x27;USD&#x27;})}&lt;/span&gt;&lt;/button&gt;`;
+};
+function homeView(rows,stats,dayCount,month,design){
+ return `&lt;div class=&quot;home short-motion&quot;&gt;&lt;div class=&quot;home-title&quot;&gt;&lt;div class=&quot;hero-label&quot; data-trace-label&gt;Monthly balance&lt;/div&gt;&lt;div data-trace-amount class=&quot;hero-amount&quot;&gt;${heroAmount(stats.balance)}&lt;/div&gt;&lt;/div&gt;
+ ${traceMarkup(dayCount,month,stats.balance)}${periodControl(month,design.style)}
+ &lt;div class=&quot;pair&quot;&gt;${[true,false].map(inc=&gt;`&lt;div class=&quot;flow&quot;&gt;${direction(inc)}&lt;span&gt;&lt;span class=&quot;hint&quot;&gt;${inc?&#x27;Income&#x27;:&#x27;Expenses&#x27;}&lt;/span&gt;&lt;strong class=&quot;${inc?&#x27;plus&#x27;:&#x27;minus&#x27;}&quot;&gt;${signed(inc?stats.income:stats.expenses,inc)}&lt;/strong&gt;&lt;/span&gt;&lt;/div&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;
+ &lt;button class=&quot;budget&quot; data-budget&gt;&lt;span class=&quot;row&quot;&gt;&lt;strong&gt;Budget&lt;/strong&gt;&lt;span&gt;${remaining(stats.remaining)} ${arrow}&lt;/span&gt;&lt;/span&gt;${bar(stats.expenses/3000,stats.remaining&lt;0?&#x27;var(--error)&#x27;:&#x27;var(--ice)&#x27;)}&lt;/button&gt;
+ &lt;div class=&quot;recent&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;button data-screen=&quot;activity&quot;&gt;&lt;span class=&quot;cap&quot;&gt;Recent&lt;/span&gt;${arrow}&lt;/button&gt;${add}&lt;/div&gt;${rows.slice(0,2).map(txRow).join(&#x27;&#x27;)}&lt;/div&gt;&lt;/div&gt;`;
+}
+function activityView(rows,stats,expanded){
+ return `&lt;div class=&quot;view short-motion&quot;&gt;&lt;div class=&quot;summary row&quot;&gt;&lt;h3&gt;Activity&lt;/h3&gt;${add}&lt;/div&gt;${(expanded?rows:rows.slice(0,8)).map(txRow).join(&#x27;&#x27;)}${!expanded&amp;&amp;rows.length&gt;8?&#x27;&lt;button class=&quot;link&quot; data-more&gt;Earlier entries&lt;/button&gt;&#x27;:&#x27;&#x27;}&lt;/div&gt;`
+}
+function catRow(c,amount=money(c.value)){
+ return `&lt;button class=&quot;cat&quot; data-cat=&quot;${c.name}&quot;&gt;&lt;span class=&quot;stone&quot; style=&quot;--paint:${c.color}&quot;&gt;&lt;/span&gt;&lt;span&gt;${c.name}&lt;/span&gt;&lt;span class=&quot;amount&quot;&gt;${amount}&lt;/span&gt;${arrow}&lt;/button&gt;`
+}
+function ring(costs,total,caption=&#x27;Spent&#x27;,text=money(total)){
+ let a=0;
+ const gradient=&#x27;conic-gradient(&#x27;+costs.map(c=&gt;{
+  const b=a;a+=c.value*360/total;
+  const gap=costs.length===1?0:Math.min(1.15,(a-b)*.11);
+  return `#040713 ${b}deg ${b+gap}deg,${c.color} ${b+gap}deg ${a-gap}deg,#040713 ${a-gap}deg ${a}deg`
+ }).join(&#x27;,&#x27;)+&#x27;)&#x27;;
+ return `&lt;div class=&quot;holo&quot;&gt;&lt;div class=&quot;halo&quot; style=&quot;background:${gradient}&quot;&gt;&lt;/div&gt;&lt;div class=&quot;wheel&quot; ${caption===&#x27;Spent&#x27;?&#x27;data-wheel&#x27;:&#x27;&#x27;} style=&quot;background:${gradient}&quot;&gt;&lt;/div&gt;&lt;div class=&quot;core&quot;&gt;&lt;span class=&quot;hint&quot;&gt;${caption}&lt;/span&gt;&lt;div class=&quot;number&quot;&gt;${text}&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;`
+}
+function insightsView(stats,rows,model,design){
+ const {costs,expenses,remaining:rest}=stats;
+ const ranked=costs.filter(c=&gt;c.value).sort((a,b)=&gt;b.value-a.value);
+ const group=model.group;
+ const tabs=`&lt;div class=&quot;sub&quot; role=&quot;group&quot; aria-label=&quot;Insights view&quot;&gt;${[&#x27;Spending&#x27;,&#x27;Budgets&#x27;,&#x27;Goals&#x27;].map(name=&gt;`&lt;button data-group=&quot;${name}&quot; aria-pressed=&quot;${group===name}&quot;&gt;${name}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;`;
+ const back=`&lt;button class=&quot;back&quot; data-back&gt;${left} ${group}&lt;/button&gt;`;
+ const wrap=(body,head=tabs)=&gt;head+&#x27;&lt;div class=&quot;view short-motion&quot;&gt;&#x27;+body+&#x27;&lt;/div&gt;&#x27;;
+ if(model.cat){
+  const cat=costs.find(c=&gt;c.name===model.cat);
+  const txs=rows.filter(r=&gt;r.category===cat.name);
+  return wrap(`&lt;div class=&quot;detail&quot;&gt;&lt;span class=&quot;hint&quot;&gt;${cat.name}${expenses?&#x27; · &#x27;+Math.round(cat.value*100/expenses)+&#x27;% of spending&#x27;:&#x27;&#x27;}&lt;/span&gt;&lt;div class=&quot;number&quot;&gt;${money(cat.value)}&lt;/div&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;hint&quot;&gt;${money(cat.limit)} budget&lt;/span&gt;${remaining(cat.limit-cat.value)}&lt;/div&gt;${bar(100*cat.value/cat.limit,cat.value&gt;cat.limit?&#x27;var(--error)&#x27;:cat.color)}&lt;/div&gt;${txs.map(txRow).join(&#x27;&#x27;)||&#x27;&lt;span class=&quot;hint&quot;&gt;No entries in this category&lt;/span&gt;&#x27;}`,back)
+ }
+ if(group===&#x27;Goals&#x27;)return wrap(`&lt;div style=&quot;margin:auto 0&quot; class=&quot;center&quot;&gt;${ring([{value:60,color:&#x27;var(--ice)&#x27;},{value:40,color:&#x27;#283145&#x27;}],100,&#x27;Saved&#x27;,&#x27;60%&#x27;)}${periodControl(model.month,design.style)}&lt;div class=&quot;cap&quot; style=&quot;margin-top:22px&quot;&gt;Emergency fund&lt;/div&gt;&lt;div class=&quot;number&quot;&gt;$2,400&lt;/div&gt;&lt;div class=&quot;hint&quot;&gt;of $4,000&lt;/div&gt;&lt;/div&gt;`);
+ if(group===&#x27;Budgets&#x27;){
+
+  return wrap(`&lt;div class=&quot;summary&quot;&gt;&lt;span class=&quot;hint&quot;&gt;${money(expenses)} of $3,000&lt;/span&gt;&lt;div class=&quot;number&quot;&gt;${remaining(rest)}&lt;/div&gt;&lt;/div&gt;${periodControl(model.month,design.style)}&lt;div class=&quot;ranks&quot;&gt;${costs.map(c=&gt;`&lt;button class=&quot;rank&quot; data-cat=&quot;${c.name}&quot;&gt;&lt;span class=&quot;row&quot;&gt;&lt;span&gt;${c.name}&lt;/span&gt;&lt;span class=&quot;${c.value&gt;c.limit?&#x27;minus&#x27;:&#x27;hint&#x27;}&quot;&gt;${money(c.value)} / ${money(c.limit)}&lt;/span&gt;&lt;/span&gt;${bar(100*c.value/c.limit,c.value&gt;c.limit?&#x27;var(--error)&#x27;:c.color)}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;`,model.all?back:tabs)
+ }
+ if(!expenses)return wrap(&#x27;&lt;div class=&quot;state-view&quot;&gt;&lt;h3&gt;No expenses yet&lt;/h3&gt;&lt;button class=&quot;primary&quot; data-add&gt;Add entry&lt;/button&gt;&lt;/div&gt;&#x27;);
+ if(!model.ring)return wrap(worlds(stats,model,design,ranked));
+ return wrap(ring(ranked,expenses)+`&lt;div class=&quot;list&quot;&gt;${ranked.map(c=&gt;catRow(c)).join(&#x27;&#x27;)}&lt;/div&gt;`,model.ring?back:tabs);
+}
+
+const skies=new Map();
+function sky(id){
+ if(skies.has(id))return skies.get(id);
+ const canvas=document.createElement(&#x27;canvas&#x27;);
+ const W=canvas.width=708,H=canvas.height=880;
+ canvas.className=&#x27;sky&#x27;;canvas.setAttribute(&#x27;aria-hidden&#x27;,&#x27;true&#x27;);
+ const ctx=canvas.getContext(&#x27;2d&#x27;);
+ let seed=3157;const random=()=&gt;((seed=seed*16807%2147483647)/2147483647);
+ const glow=(x,y,w,h,c,a=1)=&gt;{
+ ctx.save();ctx.translate(x,y);ctx.scale(w,h);
+ const g=ctx.createRadialGradient(0,0,0,0,0,1);
+ g.addColorStop(0,c);g.addColorStop(1,&#x27;transparent&#x27;);
+ ctx.globalAlpha=a;ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+ };
+ ctx.scale(2,2);ctx.globalCompositeOperation=&#x27;lighter&#x27;;
+ if(id===&#x27;aurora&#x27;){
+  glow(270,248,280,172,&#x27;#1c587c&#x27;,.63);
+  for(let t=0;t&lt;2;t++){
+   ctx.save();ctx.transform(1,0,-.21,1,46,0);
+   for(let j=-80;j&lt;840;j++){
+    const x=j/2,u=x*.019+t*2.6,y=222+56*Math.sin(u)+19*Math.cos(u*1.65)+3*Math.sin(4*u)+t*20;
+    const g=ctx.createLinearGradient(0,y-174,0,y+38);
+    g.addColorStop(0,&#x27;transparent&#x27;);g.addColorStop(.5,t?&#x27;#6136f54f&#x27;:&#x27;#1775ed55&#x27;);g.addColorStop(.78,t?&#x27;#3494d8&#x27;:&#x27;#20f4ba&#x27;);g.addColorStop(.83,t?&#x27;#7268aa&#x27;:&#x27;#6fffd6&#x27;);g.addColorStop(1,&#x27;transparent&#x27;);
+    ctx.fillStyle=g;ctx.globalAlpha=(.15+.13*Math.sin(u*.8+.6)+.13*random())*(t?.58:1);
+    ctx.fillRect(x,y-174,.55,212)
+   }ctx.restore()
+  }
+ }else if(id===&#x27;nebula&#x27;){
+  glow(83,250,211,194,&#x27;#39205d&#x27;,.85);
+  glow(302,188,184,177,&#x27;#373ea6&#x27;,.54);
+  for(let i=0;i&lt;1100;i++){
+   const x=random()*420-25,y=295-.39*x+36*Math.sin(x*.018)+45*(random()+random()+random()-1.5);
+   const r=4+random()*37;
+   glow(x,y,r,r*.72,i%4===0?&#x27;#489af7&#x27;:&#x27;#854aef&#x27;,.038*random())
+  }
+ }else{
+  const warm=id===&#x27;mars&#x27;;
+  const cy=warm?350:306;
+  glow(260,cy-39,280,191,warm?&#x27;#ad390d&#x27;:&#x27;#064187&#x27;,.55);
+  glow(45,cy-75,215,180,warm?&#x27;#411e21&#x27;:&#x27;#132955&#x27;,.64);
+  ctx.save();ctx.translate(171,cy);ctx.rotate(warm?.12:-.18);
+  const planet=ctx.createRadialGradient(0,555,440,0,555,745);
+  [[0,&#x27;#010205&#x27;],[.31,&#x27;#02040a&#x27;],[.363,warm?&#x27;#521e0e&#x27;:&#x27;#06254e&#x27;],[.372,warm?&#x27;#bd5929&#x27;:&#x27;#107fb4&#x27;],[.377,warm?&#x27;#ffd7ad&#x27;:&#x27;#8dedff&#x27;],[.383,warm?&#x27;#d85519&#x27;:&#x27;#076bca&#x27;],[.425,warm?&#x27;#ae380c88&#x27;:&#x27;#224cff55&#x27;],[.61,warm?&#x27;#6b35091d&#x27;:&#x27;#031b621f&#x27;],[1,&#x27;transparent&#x27;]].forEach(([x,c])=&gt;planet.addColorStop(x,c));
+  ctx.globalCompositeOperation=&#x27;source-over&#x27;;ctx.fillStyle=planet;ctx.fillRect(-300,-215,600,384);ctx.globalCompositeOperation=&#x27;lighter&#x27;;
+  glow(95,9,45,26,warm?&#x27;#5dbfff&#x27;:&#x27;#55ddff&#x27;,.84);glow(95,9,8,8,&#x27;#fff&#x27;);glow(95,9,87,1.2,&#x27;#fff&#x27;,.72);
+  ctx.restore()
+ }
+ for(let i=0;i&lt;219;i++){
+  const x=random()*354,y=random()*310,r=.16+random()**5*.76;
+  ctx.globalAlpha=.18+random()*.52;ctx.fillStyle=i%2?&#x27;#dbf8ff&#x27;:&#x27;#8ba7dc&#x27;;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  if(i%36===0){glow(x,y,6,.6,&#x27;#bbecff&#x27;,.58);glow(x,y,.6,5,&#x27;#8edfff&#x27;,.6);glow(x,y,4,4,&#x27;#709eff&#x27;,.8)}
+ }
+ ctx.globalAlpha=1;ctx.globalCompositeOperation=&#x27;destination-in&#x27;;
+ const mask=ctx.createLinearGradient(0,0,0,440);mask.addColorStop(0,&#x27;#0009&#x27;);mask.addColorStop(.53,&#x27;#000&#x27;);mask.addColorStop(.77,&#x27;#000a&#x27;);mask.addColorStop(1,&#x27;transparent&#x27;);
+ ctx.fillStyle=mask;ctx.fillRect(0,0,354,440);
+ skies.set(id,canvas);return canvas
+}
+function background(device,id){
+ device.dataset.sky=id;
+ const plane=sky(id),copy=plane.cloneNode();
+ copy.getContext(&#x27;2d&#x27;).drawImage(plane,0,0);
+ device.prepend(copy)
+}
+
+const previews=[];
+      function setup(section,index) {
+        const device = section.querySelector(&#x27;.device&#x27;);
+        const design = designs[index];
+        const first=&#x27;Spending&#x27;;
+        const rowsForMonth = new Map([10,11,12].map(month=&gt;[month,sampleRows(month)]));
+        const preview = section.querySelector(&#x27;.preview-control&#x27;);
+        const announcement = section.querySelector(&#x27;.announce&#x27;);
+        const model = {active:&#x27;Housing&#x27;,screen:&#x27;insights&#x27;,group:first,ring:false,cat:null,all:false,spot:0,mode:&#x27;ready&#x27;,month:12,draft:null,confirmDelete:false,nextId:100,showMonths:false,expanded:false};
+        const previewId = `cosmic-state-${index}`;
+        preview.innerHTML = `&lt;select aria-label=&quot;Preview state&quot; class=&quot;form-select&quot; id=&quot;${previewId}&quot;&gt;&lt;option value=&quot;ready&quot;&gt;With data&lt;/option&gt;&lt;option value=&quot;empty&quot;&gt;Empty month&lt;/option&gt;&lt;option value=&quot;load-error&quot;&gt;Load error&lt;/option&gt;&lt;option value=&quot;save-error&quot;&gt;Save error&lt;/option&gt;&lt;/select&gt;`;
+        const modePicker = preview.querySelector(&#x27;select&#x27;);
+        let observer = null;
+        let redraw = null;
+
+const palette={value:&#x27;nebula&#x27;};
+function reset(){Object.assign(model,{cat:null,all:false,ring:false,expanded:false,spot:0})}
+function switchScreen(screen,focus){
+ reset();model.screen=screen;model.group=first;
+ render(focus?`.dock [data-screen=&quot;${screen}&quot;]`:null);
+}
+previews.push({switchScreen,model});
+function nav(){
+          const tabs = Object.entries(titles).map(([key,label])=&gt;`&lt;button class=&quot;cursor-interaction&quot; type=&quot;button&quot; data-screen=&quot;${key}&quot;${model.screen===key?&#x27; aria-current=&quot;page&quot;&#x27;:&#x27;&#x27;}&gt;&lt;span&gt;${label}&lt;/span&gt;&lt;/button&gt;`).join(&#x27;&#x27;);
+return `&lt;div class=&quot;dock&quot;&gt;&lt;nav aria-label=&quot;App navigation&quot;&gt;${tabs}&lt;/nav&gt;&lt;/div&gt;`;
+}
+function render(focusSelector){
+ observer?.disconnect();observer=null;redraw=null;
+ const rows=rowsForMonth.get(model.month).slice().sort((a,b)=&gt;b.date.localeCompare(a.date)||b.id-a.id);
+ const stats=summary(rows),values=dailyBalances(rows,model.month);
+ let panel;
+ if(model.draft)panel=editor(model.draft,model.month,model.mode===&#x27;save-error&#x27;,model.confirmDelete);
+ else{
+  if(!rows.length||model.mode!==&#x27;ready&#x27;)panel=unavailable(model.mode,model.screen,model.month,design.id);
+  else if(model.screen===&#x27;home&#x27;)panel=homeView(rows,stats,values.length,model.month,design);
+  else if(model.screen===&#x27;activity&#x27;)panel=activityView(rows,stats,model.expanded);
+  else panel=insightsView(stats,rows,model,design);
+  const placed=rows.length&amp;&amp;model.mode===&#x27;ready&#x27;&amp;&amp;(model.screen===&#x27;home&#x27;||(model.screen===&#x27;insights&#x27;&amp;&amp;!model.cat&amp;&amp;!model.ring&amp;&amp;(model.group!==&#x27;Spending&#x27;||stats.expenses)));
+  if(!placed)panel=periodControl(model.month,design.style)+panel
+ }
+ device.innerHTML=`${status}&lt;main class=&quot;content&quot;&gt;${panel}&lt;/main&gt;${model.draft?&#x27;&#x27;:nav()}&lt;div class=&quot;gesture&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;`;
+ background(device,palette.value);
+ device.style.setProperty(&#x27;--second&#x27;,&#x27;#ffc28a&#x27;);device.style.setProperty(&#x27;--third&#x27;,&#x27;#65b7ff&#x27;);device.style.setProperty(&#x27;--fourth&#x27;,&#x27;#bdd6ff&#x27;);
+ device.querySelectorAll(&#x27;canvas[data-world]&#x27;).forEach(drawWorld);
+ device.querySelector(&#x27;.feature,.vista,.centerpiece&#x27;)?.classList.add(&#x27;intro&#x27;);
+ const layer=device.querySelector(&#x27;.sky&#x27;);
+ if(model.screen===&#x27;home&#x27;) {layer.style.opacity=&#x27;calc(.47 * var(--starlight,1))&#x27;;layer.style.filter=&#x27;blur(3px)&#x27;}
+ else if(model.screen===&#x27;activity&#x27;||model.cat||model.mode!==&#x27;ready&#x27;)layer.style.opacity=&#x27;calc(.28 * var(--starlight,1))&#x27;;
+ else if(palette.value===&#x27;orbit&#x27;||palette.value===&#x27;mars&#x27;)layer.style.top=palette.value===&#x27;orbit&#x27;?&#x27;57px&#x27;:&#x27;39px&#x27;;
+ device.querySelectorAll(&#x27;button&#x27;).forEach(b=&gt;b.classList.add(&#x27;cursor-interaction&#x27;));
+ const wheel=device.querySelector(&#x27;[data-wheel]&#x27;);
+ if(wheel)wheel.addEventListener(&#x27;click&#x27;,event=&gt;{
+  const r=wheel.getBoundingClientRect(),dx=event.clientX-r.x-r.width/2,dy=event.clientY-r.y-r.height/2;
+  if(Math.hypot(dx,dy)&lt;r.width*.35)return;
+  let pos=((Math.atan2(dx,-dy)/(2*Math.PI)+1)%1)*stats.expenses;
+  const cat=stats.costs.filter(c=&gt;c.value).sort((a,b)=&gt;b.value-a.value).find(c=&gt;(pos-=c.value)&lt;0);
+  if(cat){if(design.id===&#x27;halo&#x27;&amp;&amp;!model.ring){model.active=cat.name;render()}else{model.cat=cat.name;render(&#x27;[data-back]&#x27;)}}
+ });
+          globalThis.lucide?.createIcons?.({attrs:{width:12,height:12}});
+          const canvas = device.querySelector(&#x27;.trace-chart canvas&#x27;);
+          if (canvas) wireTrace(canvas,values);
+          if (focusSelector) device.querySelector(focusSelector)?.focus({preventScroll:true});
+        }
+
+        function wireTrace(canvas,values) {
+          const range = device.querySelector(&#x27;.trace-control&#x27;);
+          const marker = device.querySelector(&#x27;.trace-marker&#x27;);
+          const dot = device.querySelector(&#x27;.trace-dot&#x27;);
+          const label = device.querySelector(&#x27;[data-trace-label]&#x27;);
+          const value = device.querySelector(&#x27;[data-trace-amount]&#x27;);
+          const last = values.length-1;
+          const month = monthNames[model.month].slice(0,3);
+          let pointer = null;
+          let selected = null;
+          let geometry = null;
+
+          function showPoint() {
+            if (!geometry) return;
+            const index = selected ?? last;
+            const point = geometry.points[index];
+            dot.hidden = false;
+            dot.style.left = `${100*point.x/geometry.width}%`;
+            dot.style.top = `${100*point.y/geometry.height}%`;
+            marker.hidden = selected===null;
+            marker.style.left = dot.style.left;
+            const date = `${month} ${index+1}`;
+            label.textContent = selected===null?&#x27;Monthly balance&#x27;:date;
+            value.innerHTML = heroAmount(values[index]);
+            range.value = String(index+1);
+            range.setAttribute(&#x27;aria-valuetext&#x27;,`${date}, ${values[index]&lt;0?&#x27;minus &#x27;:&#x27;&#x27;}${money(values[index])}`);
+          }
+
+          redraw = () =&gt; {
+            const accent = getComputedStyle(device).getPropertyValue(&#x27;--ice&#x27;).trim();
+            geometry = drawTrace(canvas,values,design,accent);
+            showPoint();
+          };
+          if (globalThis.ResizeObserver) {
+            observer = new ResizeObserver(redraw);
+            observer.observe(canvas);
+          }
+          redraw();
+
+          function inspect(event) {
+            if (!geometry) return;
+            const x = event.clientX-range.getBoundingClientRect().left;
+            const progress = Math.max(0,Math.min(1,(x-geometry.margin)/(geometry.width-2*geometry.margin)));
+            selected = Math.round(progress*last);
+            showPoint();
+          }
+          function release(event) {
+            if (event.pointerId!==pointer) return;
+            pointer = null;
+            selected = null;
+            showPoint();
+          }
+          range.addEventListener(&#x27;pointerdown&#x27;,event=&gt;{
+            if (event.button!==0) return;
+            event.preventDefault();
+            range.focus({preventScroll:true});
+            range.setPointerCapture(event.pointerId);
+            pointer = event.pointerId;
+            inspect(event);
+          });
+          range.addEventListener(&#x27;pointermove&#x27;,event=&gt;{if(event.pointerId===pointer) inspect(event);});
+          range.addEventListener(&#x27;pointerup&#x27;,release);
+          range.addEventListener(&#x27;pointercancel&#x27;,release);
+          range.addEventListener(&#x27;lostpointercapture&#x27;,release);
+          range.addEventListener(&#x27;input&#x27;,()=&gt;{
+            selected = Number(range.value)-1;
+            showPoint();
+          });
+          range.addEventListener(&#x27;blur&#x27;,()=&gt;{selected=null;showPoint();});
+          range.addEventListener(&#x27;keydown&#x27;,event=&gt;{
+            if(event.key===&#x27;Escape&#x27;){selected=null;showPoint();}
+          });
+        }
+
+        function captureDraft() {
+          const form = device.querySelector(&#x27;form&#x27;);
+          const fields = form.elements;
+          model.draft = {...model.draft,
+            name:fields.namedItem(&#x27;description&#x27;).value,
+            category:fields.namedItem(&#x27;category&#x27;).value,
+            cents: Math.round((fields.namedItem(&#x27;amount&#x27;).valueAsNumber || 0)*100),
+            date:fields.namedItem(&#x27;date&#x27;).value
+          };
+        }
+
+        function openEditor(row) {
+          model.confirmDelete = false;
+          model.draft = row ? {...row} : {name:&#x27;&#x27;,category:&#x27;Food&#x27;,cents:0,date:`2026-${model.month}-24`};
+          render(&#x27;[name=amount]&#x27;);
+        }
+
+        function closeEditor() {
+          const id = model.draft?.id;
+          model.draft = null;
+          if (model.mode === &#x27;save-error&#x27;) model.mode = modePicker.value = &#x27;ready&#x27;;
+          render(id ? `[data-tx=&quot;${id}&quot;]` : &#x27;[data-add]&#x27;);
+        }
+        modePicker.addEventListener(&#x27;change&#x27;,()=&gt;{
+          model.mode = modePicker.value;
+          reset();
+          model.showMonths = false;
+          model.expanded = false;
+          model.draft = null;
+          model.confirmDelete = false;
+          if (model.mode === &#x27;save-error&#x27;) {
+            model.draft = {...rowsForMonth.get(model.month)[0],name:&#x27;Groceries&#x27;,category:&#x27;Food&#x27;,cents:5020,date:`2026-${model.month}-24`};
+          }
+          render();
+        });
+        device.addEventListener(&#x27;click&#x27;,event=&gt;{
+          const button = event.target.closest(&#x27;button&#x27;);
+          if (!button) return;
+          const action = button.dataset;
+          if(&#x27;save&#x27; in action){
+            const form=device.querySelector(&#x27;form&#x27;);
+            if(form.reportValidity())form.dispatchEvent(new Event(&#x27;submit&#x27;,{bubbles:true,cancelable:true}));
+            return
+          }
+if(action.screen){
+ previews.forEach(p=&gt;{if(!p.model.draft)p.switchScreen(action.screen,p.model===model)});return
+}
+if(&#x27;budget&#x27; in action){reset();model.screen=&#x27;insights&#x27;;model.group=&#x27;Budgets&#x27;;render(&#x27;.sub [aria-pressed=true]&#x27;);return}
+if(action.group){reset();model.group=action.group;render(&#x27;.sub [aria-pressed=true]&#x27;);return}
+if(action.cat){model.cat=action.cat;render(&#x27;[data-back]&#x27;);return}
+if(&#x27;ring&#x27; in action||&#x27;all&#x27; in action){model.ring=&#x27;ring&#x27; in action;model.all=&#x27;all&#x27; in action;render(&#x27;[data-back]&#x27;);return}
+if(action.focus){model.active=action.focus;announcement.textContent=model.active+&#x27; selected&#x27;;render(&#x27;[data-focus=&quot;&#x27;+action.focus+&#x27;&quot;]&#x27;);return}
+if(&#x27;step&#x27; in action){const sorted=summary(rowsForMonth.get(model.month)).costs.filter(c=&gt;c.value).sort((a,b)=&gt;b.value-a.value);
+ const ix=Math.max(0,sorted.findIndex(c=&gt;c.name===model.active));model.active=sorted[(ix+Number(action.step)+sorted.length)%sorted.length].name;
+ render(&#x27;[data-step=&quot;&#x27;+action.step+&#x27;&quot;]&#x27;);return}
+if(&#x27;back&#x27; in action){
+ if(model.cat){const cat=model.cat;model.cat=null;render(`[data-cat=&quot;${cat}&quot;]`)}
+ else{reset();render(&#x27;.sub [aria-pressed=true]&#x27;)}return
+}
+if(&#x27;pickMonth&#x27; in action){
+ const next=Number(action.pickMonth);if(!rowsForMonth.has(next))return;
+ model.month=next;reset();
+ if(model.mode===&#x27;empty&#x27;)model.mode=modePicker.value=&#x27;ready&#x27;;
+ render(design.style===&#x27;rail&#x27;?&#x27;[data-pick-month=&quot;&#x27;+next+&#x27;&quot;]&#x27;:&#x27;.period button:not(:disabled)&#x27;);announcement.textContent=monthNames[next]+&#x27; selected&#x27;;
+          } else if (&#x27;more&#x27; in action) {
+            model.expanded = true;
+            render();
+          } else if (&#x27;add&#x27; in action) openEditor(null);
+          else if (&#x27;tx&#x27; in action) openEditor(rowsForMonth.get(model.month).find(row=&gt;row.id===Number(action.tx)));
+          else if (&#x27;close&#x27; in action) closeEditor();
+          else if (&#x27;retry&#x27; in action) {
+            model.mode = modePicker.value = &#x27;ready&#x27;;
+            render(&#x27;.period button:not(:disabled)&#x27;);
+            announcement.textContent = `${monthNames[model.month]} loaded`;
+          } else if (&#x27;askDelete&#x27; in action || &#x27;keep&#x27; in action) {
+            captureDraft();
+            model.confirmDelete = &#x27;askDelete&#x27; in action;
+            render(model.confirmDelete ? &#x27;[data-keep]&#x27; : &#x27;[data-ask-delete]&#x27;);
+          } else if (&#x27;delete&#x27; in action) {
+            rowsForMonth.set(model.month,rowsForMonth.get(model.month).filter(row=&gt;row.id!==model.draft.id));
+            model.draft = null;
+            model.mode = modePicker.value = &#x27;ready&#x27;;
+            render(&#x27;.dock [aria-current=&quot;page&quot;]&#x27;);
+            announcement.textContent = &#x27;Entry deleted&#x27;;
+          }
+        });
+        device.addEventListener(&#x27;submit&#x27;,event=&gt;{
+          event.preventDefault();
+          captureDraft();
+          const name = model.draft.name.trim();
+          if (!name) {
+            const input = device.querySelector(&#x27;[name=description]&#x27;);
+            input.setCustomValidity(&#x27;Enter a description.&#x27;);
+            input.reportValidity();
+            return;
+          }
+          const updated = {...model.draft,id:model.draft.id ?? model.nextId++,name};
+          const rows = model.mode===&#x27;empty&#x27; ? [] : rowsForMonth.get(model.month);
+          rowsForMonth.set(model.month,[...rows.filter(row=&gt;row.id!==updated.id),updated]);
+          model.mode = modePicker.value = &#x27;ready&#x27;;
+          model.draft = null;
+          render(&#x27;.dock [aria-current=&quot;page&quot;]&#x27;);
+          announcement.textContent = &#x27;Entry saved&#x27;;
+        });
+        device.addEventListener(&#x27;input&#x27;,event=&gt;{
+          if (event.target.name === &#x27;description&#x27;) event.target.setCustomValidity(&#x27;&#x27;);
+        });
+        device.addEventListener(&#x27;keydown&#x27;,event=&gt;{
+          if(event.key===&#x27;Enter&#x27;&amp;&amp;model.draft&amp;&amp;event.target.tagName===&#x27;INPUT&#x27;){
+            event.preventDefault();device.querySelector(&#x27;[data-save]&#x27;)?.click();return
+          }
+          if(event.key!==&#x27;Escape&#x27;) return;
+          if(model.draft) closeEditor();
+else device.querySelector(&#x27;[data-back]&#x27;)?.click();
+});
+render();
+if(globalThis.Tweak){
+ const controls={sky:100,glow:14,style:design.style};
+ const tweak=new Tweak({container:device,onChange:()=&gt;{
+  device.style.setProperty(&#x27;--starlight&#x27;,controls.sky/100);design.glow=controls.glow;if(controls.style!==design.style){design.style=controls.style;if(!model.draft)render()}redraw?.()
+ }});
+ tweak.addSelect(controls,&#x27;style&#x27;,{label:&#x27;Month control&#x27;,options:[{label:&#x27;Glass capsule&#x27;,value:&#x27;pill&#x27;},{label:&#x27;Inline arrows&#x27;,value:&#x27;strip&#x27;},{label:&#x27;Three months&#x27;,value:&#x27;rail&#x27;},{label:&#x27;Wide arrows&#x27;,value:&#x27;wide&#x27;}]});
+ tweak.addSlider(controls,&#x27;sky&#x27;,{label:&#x27;Sky brightness&#x27;,min:0,max:100,step:5,unit:&#x27;%&#x27;});
+ tweak.addSlider(controls,&#x27;glow&#x27;,{label:&#x27;Trace glow&#x27;,min:0,max:22,step:1});
+}
+}
+Array.from(root.querySelectorAll(&#x27;section[data-variant]&#x27;)).forEach(setup);
+})();
+&lt;/script&gt;
+
+&lt;script&gt;
+(() =&gt; {
+  let positioningReady = window.FloatingUIDOM
+    ? Promise.resolve(window.FloatingUIDOM)
+    : null;
+  const loadScript = (src) =&gt; new Promise((resolve, reject) =&gt; {
+    const script = document.createElement(&quot;script&quot;);
+    script.src = src;
+    script.onload = resolve;
+    script.onerror = () =&gt; {
+      script.remove();
+      reject(new Error(&quot;Could not load tooltip positioning&quot;));
+    };
+    document.head.appendChild(script);
+  });
+  const loadPositioning = async () =&gt; {
+    const domUrl = &quot;https://unpkg.com/@floating-ui/dom@1.7.4/dist/floating-ui.dom.umd.min.js&quot;;
+    const preload = document.createElement(&quot;link&quot;);
+    preload.rel = &quot;preload&quot;;
+    preload.as = &quot;script&quot;;
+    preload.href = domUrl;
+    document.head.appendChild(preload);
+    try {
+      if (window.FloatingUICore == null) {
+        await loadScript(&quot;https://unpkg.com/@floating-ui/core@1.7.3/dist/floating-ui.core.umd.min.js&quot;);
+      }
+      await loadScript(domUrl);
+      return window.FloatingUIDOM;
+    } finally {
+      preload.remove();
+    }
+  };
+  const getPositioning = () =&gt; positioningReady ??= loadPositioning().catch((error) =&gt; {
+    positioningReady = null;
+    throw error;
+  });
+  const tooltipPlacements = new Set([&quot;top&quot;, &quot;right&quot;, &quot;bottom&quot;, &quot;left&quot;]);
+  const tooltipId = `codex-visualization-tooltip-${
+    window.crypto?.randomUUID?.() ?? Date.now().toString(36)
+  }`;
+  const tooltipGap = 5;
+  let activeTrigger = null;
+  let tooltip = null;
+  let autoUpdateCleanup = null;
+  let positionRequest = 0;
+  let lastPointerWasTouch = false;
+  let pinnedByTouch = false;
+
+  const getTrigger = (event) =&gt; {
+    for (const target of event.composedPath()) {
+      if (target?.nodeType === Node.ELEMENT_NODE) {
+        const trigger = target.closest(&quot;[data-tooltip]&quot;);
+        if (trigger) return trigger;
+      }
+    }
+    return null;
+  };
+  const containsTarget = (trigger, target) =&gt;
+    target?.nodeType != null &amp;&amp; trigger.contains(target);
+  const getContent = (trigger) =&gt;
+    trigger.getAttribute(&quot;data-tooltip&quot;)?.trim() ?? &quot;&quot;;
+  const getPlacement = (trigger) =&gt; {
+    const placement = trigger.getAttribute(&quot;data-tooltip-placement&quot;);
+    return tooltipPlacements.has(placement) ? placement : &quot;top&quot;;
+  };
+  const getTooltip = () =&gt; {
+    if (tooltip == null) {
+      tooltip = document.createElement(&quot;div&quot;);
+      tooltip.id = tooltipId;
+      tooltip.className = &quot;tooltip&quot;;
+      tooltip.setAttribute(&quot;role&quot;, &quot;tooltip&quot;);
+    }
+    return tooltip;
+  };
+  const setDescribedBy = (trigger, described) =&gt; {
+    const ids = new Set(
+      (trigger.getAttribute(&quot;aria-describedby&quot;) ?? &quot;&quot;)
+        .split(/\s+/)
+        .filter(Boolean),
+    );
+    if (described) {
+      ids.add(tooltipId);
+    } else {
+      ids.delete(tooltipId);
+    }
+    if (ids.size === 0) {
+      trigger.removeAttribute(&quot;aria-describedby&quot;);
+    } else {
+      trigger.setAttribute(&quot;aria-describedby&quot;, [...ids].join(&quot; &quot;));
+    }
+  };
+  const closeTooltip = () =&gt; {
+    pinnedByTouch = false;
+    positionRequest += 1;
+    autoUpdateCleanup?.();
+    autoUpdateCleanup = null;
+    if (activeTrigger == null) {
+      return;
+    }
+    setDescribedBy(activeTrigger, false);
+    activeTrigger = null;
+    tooltip?.remove();
+  };
+  const updatePosition = (trigger, floating, { computePosition, flip, offset, shift, size }) =&gt; {
+    const request = ++positionRequest;
+    void computePosition(trigger, floating, {
+      middleware: [
+        offset(tooltipGap),
+        flip({ padding: tooltipGap }),
+        shift({ padding: tooltipGap }),
+        size({
+          padding: tooltipGap,
+          apply({ availableHeight, availableWidth, elements }) {
+            elements.floating.style.setProperty(
+              &quot;--tooltip-available-width&quot;,
+              `${Math.max(0, availableWidth)}px`,
+            );
+            elements.floating.style.setProperty(
+              &quot;--tooltip-available-height&quot;,
+              `${Math.max(0, availableHeight)}px`,
+            );
+          },
+        }),
+      ],
+      placement: getPlacement(trigger),
+      strategy: &quot;fixed&quot;,
+    })
+      .then(({ x, y }) =&gt; {
+        if (activeTrigger !== trigger || request !== positionRequest) {
+          return;
+        }
+        const scale = window.devicePixelRatio || 1;
+        floating.style.transform = `translate(${Math.round(x * scale) / scale}px, ${Math.round(y * scale) / scale}px)`;
+        floating.style.visibility = &quot;visible&quot;;
+      })
+      .catch(() =&gt; {
+        if (activeTrigger === trigger &amp;&amp; request === positionRequest) {
+          closeTooltip();
+        }
+      });
+  };
+  const openTooltip = (trigger) =&gt; {
+    const content = getContent(trigger);
+    if (!trigger.isConnected || content.length === 0) {
+      return;
+    }
+    if (activeTrigger === trigger) {
+      return;
+    }
+    closeTooltip();
+    const floating = getTooltip();
+    floating.textContent = content;
+    floating.style.visibility = &quot;hidden&quot;;
+    floating.style.transform = &quot;translate(0, 0)&quot;;
+    document.body.appendChild(floating);
+    activeTrigger = trigger;
+    setDescribedBy(trigger, true);
+    const request = positionRequest;
+    void getPositioning().then((positioning) =&gt; {
+      if (request !== positionRequest || !trigger.isConnected) return;
+      autoUpdateCleanup = positioning.autoUpdate(trigger, floating, () =&gt; {
+        updatePosition(trigger, floating, positioning);
+      });
+    }).catch(() =&gt; {
+      if (request === positionRequest) closeTooltip();
+    });
+  };
+  const handlePointerOpen = (event) =&gt; {
+    if (event.pointerType === &quot;touch&quot;) {
+      return;
+    }
+    const trigger = getTrigger(event);
+    if (trigger == null || containsTarget(trigger, event.relatedTarget)) {
+      return;
+    }
+    openTooltip(trigger);
+  };
+  const handlePointer = (event) =&gt; {
+    lastPointerWasTouch =
+      event.type === &quot;pointerdown&quot; &amp;&amp; event.pointerType === &quot;touch&quot;;
+  };
+  const handleTouchClick = (event) =&gt; {
+    const isTouch = event.pointerType === &quot;touch&quot; || lastPointerWasTouch;
+    lastPointerWasTouch = false;
+    if (!isTouch || event.detail === 0) {
+      return;
+    }
+    const trigger = getTrigger(event);
+    if (
+      trigger == null ||
+      !trigger.isConnected ||
+      getContent(trigger).length === 0 ||
+      (pinnedByTouch &amp;&amp; activeTrigger === trigger)
+    ) {
+      if (pinnedByTouch) {
+        closeTooltip();
+      }
+      return;
+    }
+    openTooltip(trigger);
+    pinnedByTouch = activeTrigger === trigger;
+    window.setTimeout(() =&gt; {
+      if (activeTrigger === trigger &amp;&amp; !trigger.isConnected) {
+        closeTooltip();
+      }
+    }, 0);
+  };
+  const handleLeave = (event) =&gt; {
+    if (pinnedByTouch) {
+      return;
+    }
+    const trigger = getTrigger(event);
+    if (trigger == null || containsTarget(trigger, event.relatedTarget)) {
+      return;
+    }
+    if (activeTrigger === trigger) {
+      closeTooltip();
+    }
+  };
+  const handleFocusIn = (event) =&gt; {
+    const trigger = getTrigger(event);
+    if (trigger?.matches(&quot;:focus-visible&quot;)) {
+      openTooltip(trigger);
+    }
+  };
+  const handleKeyDown = (event) =&gt; {
+    if (event.key === &quot;Escape&quot;) {
+      closeTooltip();
+    }
+  };
+  const handleContextMenu = (event) =&gt; {
+    lastPointerWasTouch = false;
+    const trigger = getTrigger(event);
+    if (activeTrigger === trigger) {
+      closeTooltip();
+    }
+  };
+  const handlers = {
+    pointerover: handlePointerOpen,
+    pointerdown: handlePointer,
+    pointercancel: handlePointer,
+    click: handleTouchClick,
+    pointerout: handleLeave,
+    focusin: handleFocusIn,
+    focusout: handleLeave,
+    keydown: handleKeyDown,
+    contextmenu: handleContextMenu,
+  };
+  const roots = new Map();
+  const handledEvents = new WeakSet();
+  const handleEvent = (event) =&gt; {
+    if (handledEvents.has(event)) return;
+    handledEvents.add(event);
+    handlers[event.type](event);
+  };
+  // Pinned Plot versions center plain text on dots, even when it covers
+  // the whole mark. Match by position because Plot sorts dots by radius.
+  const placePointLabels = (group) =&gt; {
+    const dots = group.previousElementSibling;
+    if (
+      !dots?.matches(&#x27;g[aria-label=&quot;dot&quot;]&#x27;) ||
+      group.getAttribute(&quot;transform&quot;) !== dots.getAttribute(&quot;transform&quot;) ||
+      getComputedStyle(group).textAnchor !== &quot;middle&quot;
+    ) return;
+
+    const radii = new Map();
+    for (const dot of dots.querySelectorAll(&quot;circle&quot;)) {
+      const center = `translate(${dot.getAttribute(&quot;cx&quot;)},${dot.getAttribute(&quot;cy&quot;)})`;
+      radii.set(center, Math.max(radii.get(center) ?? 0, dot.r.baseVal.value));
+    }
+    // Plot uses 0.32em for a single, vertically centered line. Keep other
+    // alignments and labels that fit, and measure all labels before moving any.
+    const offsets = [];
+    for (const label of group.querySelectorAll(&#x27;text[y=&quot;0.32em&quot;]:not([dy])&#x27;)) {
+      const r = radii.get(label.getAttribute(&quot;transform&quot;));
+      if (!r) continue;
+      const box = label.getBBox();
+      if (!box.width || Math.hypot(box.width, box.height) &lt;= 2 * r) continue;
+      const clearance = r + 3;
+      const y = label.transform.baseVal.getItem(0).matrix.f;
+      const top = y &gt;= clearance + box.height
+        ? -clearance - box.height
+        : clearance;
+      offsets.push([label, top - box.y]);
+    }
+    for (const [label, offset] of offsets) {
+      label.setAttribute(&quot;dy&quot;, offset);
+      label.classList.add(&quot;viz-point-label&quot;);
+    }
+  };
+  const discover = (element) =&gt; {
+    if (element.shadowRoot) listen(element.shadowRoot);
+    if (element.hasAttribute(&quot;data-plot-auto-ink&quot;)) placePointLabels(element);
+    // A guide alone identifies the selected value on a single trend line.
+    if (element.matches(&#x27;g[aria-label=&quot;line&quot;] &gt; path:only-child&#x27;)) {
+      const plot = element.parentElement.parentElement;
+      if (
+        plot?.querySelector(&#x27;:scope &gt; g[aria-label=&quot;dot&quot;]&#x27;) &amp;&amp;
+        plot.querySelectorAll(&#x27;:scope &gt; g:is([aria-label=&quot;line&quot;], [aria-label=&quot;area&quot;])&#x27;)
+          .length === 1
+      ) plot.classList.add(&quot;viz-scatter-trend&quot;);
+    }
+    if (element.matches(&#x27;.viz-scatter-trend &gt; g &gt; line[data-plot-highlight=&quot;guide&quot;]&#x27;)) {
+      // Paint the guide behind the dots so it doesn&#x27;t bisect them.
+      const group = element.parentElement;
+      const dots = group.parentElement.querySelector(&#x27;:scope &gt; g[aria-label=&quot;dot&quot;]&#x27;);
+      if (dots?.compareDocumentPosition(group) &amp; Node.DOCUMENT_POSITION_FOLLOWING) {
+        dots.before(group);
+      }
+    }
+    if (!positioningReady &amp;&amp; element.hasAttribute(&quot;data-tooltip&quot;)) {
+      // Start loading before the first hover. openTooltip retries on failure.
+      void getPositioning().catch(() =&gt; {});
+    }
+  };
+  const discoverRoots = (node) =&gt; {
+    if (node.nodeType === Node.ELEMENT_NODE) discover(node);
+    for (const element of node.querySelectorAll(&quot;*&quot;)) discover(element);
+  };
+  const listen = (root) =&gt; {
+    if (roots.has(root)) return;
+    for (const type of Object.keys(handlers)) root.addEventListener(type, handleEvent);
+    const observer = new window.MutationObserver((records) =&gt; {
+      for (const { type, target, addedNodes } of records) {
+        // A filter can change a metric while its Info button keeps focus.
+        if (type === &quot;attributes&quot; &amp;&amp; target === activeTrigger) {
+          const content = getContent(activeTrigger);
+          if (content) getTooltip().textContent = content;
+          else closeTooltip();
+        }
+        for (const node of addedNodes) {
+          if (node.nodeType === Node.ELEMENT_NODE) discoverRoots(node);
+        }
+      }
+      for (const [root, cleanup] of roots) {
+        if (root.host &amp;&amp; !root.host.isConnected) {
+          cleanup();
+          roots.delete(root);
+        }
+      }
+      if (activeTrigger &amp;&amp; !activeTrigger.isConnected) closeTooltip();
+    });
+    observer.observe(root, { childList: true, subtree: true, attributeFilter: [&quot;data-tooltip&quot;] });
+    roots.set(root, () =&gt; {
+      observer.disconnect();
+      for (const type of Object.keys(handlers)) root.removeEventListener(type, handleEvent);
+    });
+    discoverRoots(root);
+  };
+  const destroy = () =&gt; {
+    closeTooltip();
+    lastPointerWasTouch = false;
+    for (const cleanup of roots.values()) cleanup();
+    roots.clear();
+    tooltip = null;
+  };
+
+  // Events between children of one shadow root never reach the document.
+  listen(document);
+  // Back/forward cache restores this same document with its current listeners.
+  window.addEventListener(&quot;pagehide&quot;, (event) =&gt; {
+    if (!event.persisted) destroy();
+  });
+})();
+&lt;/script&gt;
+&lt;script id=&quot;codex-visualization-tabs&quot;&gt;
+(() =&gt; {
+  const selector = &#x27;.nav[role=&quot;tablist&quot;] [role=&quot;tab&quot;]&#x27;;
+  const disabled = &#x27;:disabled,[aria-disabled=&quot;true&quot;]&#x27;;
+  const selectTab = (selected) =&gt; {
+    const panelId = selected.getAttribute(&quot;aria-controls&quot;);
+    for (const tab of selected.closest(&#x27;[role=&quot;tablist&quot;]&#x27;).querySelectorAll(&#x27;[role=&quot;tab&quot;]&#x27;)) {
+      const active = tab === selected;
+      tab.classList.toggle(&quot;active&quot;, active);
+      tab.setAttribute(&quot;aria-selected&quot;, String(active));
+      const id = tab.getAttribute(&quot;aria-controls&quot;);
+      const panel = id &amp;&amp; document.getElementById(id);
+      if (panel != null) {
+        panel.hidden = id !== panelId;
+        if (!panel.hidden &amp;&amp; selected.id) {
+          panel.setAttribute(&quot;aria-labelledby&quot;, selected.id);
+        }
+      }
+    }
+  };
+  const interact = (event) =&gt; {
+    const tab = event.target?.closest?.(selector);
+    if (event.defaultPrevented || tab == null || tab.matches(disabled)) {
+      return;
+    }
+    if (event.type === &quot;click&quot;) {
+      selectTab(tab);
+      return;
+    }
+    const tabs = Array.from(
+      tab.closest(&#x27;[role=&quot;tablist&quot;]&#x27;).querySelectorAll(&#x27;[role=&quot;tab&quot;]&#x27;),
+    ).filter((candidate) =&gt; !candidate.matches(disabled));
+    const current = tabs.indexOf(tab);
+    let next;
+    if (event.key === &quot;ArrowRight&quot; || event.key === &quot;ArrowDown&quot;) {
+      next = (current + 1) % tabs.length;
+    } else if (event.key === &quot;ArrowLeft&quot; || event.key === &quot;ArrowUp&quot;) {
+      next = (current + tabs.length - 1) % tabs.length;
+    } else if (event.key === &quot;Home&quot;) {
+      next = 0;
+    } else if (event.key === &quot;End&quot;) {
+      next = tabs.length - 1;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    tabs[next].focus();
+    selectTab(tabs[next]);
+  };
+
+  for (const list of document.querySelectorAll(&#x27;.nav[role=&quot;tablist&quot;]&#x27;)) {
+    const selected =
+      list.querySelector(&#x27;[role=&quot;tab&quot;][aria-selected=&quot;true&quot;]&#x27;) ??
+      list.querySelector(&#x27;[role=&quot;tab&quot;].active&#x27;) ??
+      list.querySelector(&#x27;[role=&quot;tab&quot;]&#x27;);
+    if (selected != null) {
+      selectTab(selected);
+    }
+  }
+  document.addEventListener(&quot;click&quot;, interact);
+  document.addEventListener(&quot;keydown&quot;, interact);
+  window.addEventListener(&quot;pagehide&quot;, (event) =&gt; {
+    if (event.persisted) return;
+    document.removeEventListener(&quot;click&quot;, interact);
+    document.removeEventListener(&quot;keydown&quot;, interact);
+  });
+})();
+&lt;/script&gt;
+&lt;script id=&quot;codex-visualization-carousel&quot;&gt;
+  (() =&gt; {
+    for (const root of document.querySelectorAll(&quot;.viz-carousel&quot;)) {
+      const panels = Array.from(
+        root.querySelectorAll(&quot;:scope &gt; [data-variant]&quot;),
+      );
+      if (panels.length === 0) {
+        continue;
+      }
+      root.setAttribute(&quot;role&quot;, &quot;group&quot;);
+      panels.forEach((panel, index) =&gt; {
+        panel.hidden = index !== 0;
+        panel.setAttribute(&quot;role&quot;, &quot;group&quot;);
+        if (!panel.hasAttribute(&quot;aria-label&quot;)) {
+          panel.setAttribute(&quot;aria-label&quot;, panel.dataset.variant);
+        }
+      });
+      root.dataset.activeVariant = panels[0].dataset.variant;
+      if (panels.length === 1) {
+        continue;
+      }
+
+      const controls = document.createElement(&quot;div&quot;);
+      controls.className = &quot;viz-carousel-controls&quot;;
+      // Portable copy of the settings dropdown&#x27;s legacy glyph; no 14px icon-package preset matches it.
+      // https://github.com/openai/openai/blob/master/codex/codex-apps/webview/src/icons/chevron.svg
+      controls.innerHTML = `
+      &lt;button type=&quot;button&quot; class=&quot;viz-carousel-previous cursor-interaction&quot;&gt;&lt;i data-lucide=&quot;chevron-left&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;
+      &lt;details class=&quot;viz-carousel-picker&quot;&gt;
+        &lt;summary class=&quot;cursor-interaction&quot;&gt;
+          &lt;span class=&quot;viz-carousel-count tabular-nums&quot;&gt;&lt;/span&gt;
+          &lt;span class=&quot;viz-carousel-name&quot;&gt;&lt;/span&gt;
+          &lt;svg class=&quot;viz-carousel-caret&quot; width=&quot;14&quot; height=&quot;14&quot; viewBox=&quot;0 0 20 21&quot; fill=&quot;none&quot; aria-hidden=&quot;true&quot; focusable=&quot;false&quot;&gt;
+            &lt;path d=&quot;M15.2793 7.71101C15.539 7.45131 15.961 7.45131 16.2207 7.71101C16.4804 7.97071 16.4804 8.39272 16.2207 8.65242L10.4707 14.4024C10.211 14.6621 9.78902 14.6621 9.52932 14.4024L3.77932 8.65242L3.69436 8.54792C3.52385 8.28979 3.55205 7.93828 3.77932 7.71101C4.00659 7.48374 4.3581 7.45554 4.61623 7.62605L4.72073 7.71101L10 12.9903L15.2793 7.71101Z&quot; fill=&quot;currentColor&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;0.6&quot; /&gt;
+          &lt;/svg&gt;
+        &lt;/summary&gt;
+        &lt;div class=&quot;viz-carousel-options&quot;&gt;&lt;/div&gt;
+      &lt;/details&gt;
+      &lt;button type=&quot;button&quot; class=&quot;viz-carousel-next cursor-interaction&quot;&gt;&lt;i data-lucide=&quot;chevron-right&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;`;
+      const previous = controls.querySelector(&quot;.viz-carousel-previous&quot;);
+      const next = controls.querySelector(&quot;.viz-carousel-next&quot;);
+      const picker = controls.querySelector(&quot;.viz-carousel-picker&quot;);
+      const summary = picker.querySelector(&quot;summary&quot;);
+      const count = controls.querySelector(&quot;.viz-carousel-count&quot;);
+      const name = controls.querySelector(&quot;.viz-carousel-name&quot;);
+      const options = controls.querySelector(&quot;.viz-carousel-options&quot;);
+      const status = document.createElement(&quot;span&quot;);
+      status.className = &quot;sr-only&quot;;
+      status.setAttribute(&quot;role&quot;, &quot;status&quot;);
+      status.setAttribute(&quot;aria-live&quot;, &quot;polite&quot;);
+      status.setAttribute(&quot;aria-atomic&quot;, &quot;true&quot;);
+      previous.setAttribute(
+        &quot;aria-label&quot;,
+        root.dataset.previousLabel ?? &quot;Previous variant&quot;,
+      );
+      next.setAttribute(&quot;aria-label&quot;, root.dataset.nextLabel ?? &quot;Next variant&quot;);
+
+      let active = 0;
+      let mousePointerId = null;
+      let summaryPointerHandled = false;
+      summary.addEventListener(&quot;pointerdown&quot;, (event) =&gt; {
+        summaryPointerHandled =
+          event.pointerType === &quot;mouse&quot; &amp;&amp; event.button === 0 &amp;&amp; !event.ctrlKey;
+        if (!summaryPointerHandled) {
+          return;
+        }
+        event.preventDefault();
+        summary.focus({ preventScroll: true });
+        picker.open = !picker.open;
+        mousePointerId = picker.open ? event.pointerId : null;
+      });
+      summary.addEventListener(&quot;click&quot;, (event) =&gt; {
+        if (summaryPointerHandled &amp;&amp; event.detail &gt; 0) {
+          event.preventDefault();
+        }
+      });
+      const choices = panels.map((panel, index) =&gt; {
+        const choice = document.createElement(&quot;button&quot;);
+        choice.type = &quot;button&quot;;
+        choice.className = &quot;cursor-interaction&quot;;
+        choice.textContent = panel.dataset.variant;
+        choice.addEventListener(&quot;click&quot;, () =&gt; {
+          select(index);
+          summary.focus();
+        });
+        choice.addEventListener(&quot;pointerup&quot;, (event) =&gt; {
+          if (
+            picker.open &amp;&amp;
+            event.pointerType === &quot;mouse&quot; &amp;&amp;
+            event.button === 0 &amp;&amp;
+            event.pointerId === mousePointerId
+          ) {
+            choice.click();
+          }
+        });
+        options.appendChild(choice);
+        return choice;
+      });
+      const select = (index) =&gt; {
+        const changed = active !== index;
+        active = index;
+        panels.forEach((panel, position) =&gt; {
+          panel.hidden = position !== active;
+          choices[position].setAttribute(
+            &quot;aria-current&quot;,
+            String(position === active),
+          );
+        });
+        root.dataset.activeVariant = panels[active].dataset.variant;
+        count.textContent = `${active + 1} / ${panels.length}`;
+        name.textContent = panels[active].dataset.variant;
+        picker.open = false;
+        mousePointerId = null;
+        if (changed) {
+          status.textContent = `${count.textContent}: ${name.textContent}`;
+        }
+      };
+      previous.addEventListener(&quot;click&quot;, () =&gt;
+        select((active + panels.length - 1) % panels.length),
+      );
+      next.addEventListener(&quot;click&quot;, () =&gt;
+        select((active + 1) % panels.length),
+      );
+      picker.addEventListener(&quot;keydown&quot;, (event) =&gt; {
+        if (event.key === &quot;Escape&quot; &amp;&amp; picker.open) {
+          event.preventDefault();
+          picker.open = false;
+          mousePointerId = null;
+          summary.focus();
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey) {
+          return;
+        }
+        const index = choices.indexOf(document.activeElement);
+        let nextIndex;
+        if (event.key === &quot;ArrowDown&quot;) {
+          nextIndex = index &lt; 0 ? active : (index + 1) % choices.length;
+        } else if (event.key === &quot;ArrowUp&quot;) {
+          nextIndex = index &lt; 0 ? active : (index + choices.length - 1) % choices.length;
+        } else if (picker.open &amp;&amp; event.key === &quot;Home&quot;) {
+          nextIndex = 0;
+        } else if (picker.open &amp;&amp; event.key === &quot;End&quot;) {
+          nextIndex = choices.length - 1;
+        } else {
+          return;
+        }
+        event.preventDefault();
+        picker.open = true;
+        choices[nextIndex].focus();
+      });
+      picker.addEventListener(&quot;focusout&quot;, (event) =&gt; {
+        if (!picker.contains(event.relatedTarget)) {
+          picker.open = false;
+          mousePointerId = null;
+        }
+      });
+      const dismiss = (event) =&gt; {
+        if (!summary.contains(event.target)) {
+          mousePointerId = null;
+        }
+        if (!picker.contains(event.target)) {
+          picker.open = false;
+        }
+      };
+      const endPointerSelection = () =&gt; {
+        mousePointerId = null;
+      };
+      const sizePicker = () =&gt; {
+        root.style.setProperty(
+          &quot;--viz-carousel-picker-height&quot;,
+          `${picker.open ? options.offsetHeight : 0}px`,
+        );
+      };
+      picker.addEventListener(&quot;toggle&quot;, sizePicker);
+      window.addEventListener(&quot;resize&quot;, sizePicker);
+      document.addEventListener(&quot;pointerdown&quot;, dismiss);
+      document.addEventListener(&quot;pointerup&quot;, endPointerSelection);
+      document.addEventListener(&quot;pointercancel&quot;, endPointerSelection);
+      window.addEventListener(&quot;blur&quot;, endPointerSelection);
+      window.addEventListener(&quot;pagehide&quot;, (event) =&gt; {
+        if (event.persisted) return;
+        document.removeEventListener(&quot;pointerdown&quot;, dismiss);
+        document.removeEventListener(&quot;pointerup&quot;, endPointerSelection);
+        document.removeEventListener(&quot;pointercancel&quot;, endPointerSelection);
+        window.removeEventListener(&quot;blur&quot;, endPointerSelection);
+        window.removeEventListener(&quot;resize&quot;, sizePicker);
+      });
+      root.append(controls, status);
+      select(0);
+    }
+  })();
+&lt;/script&gt;
+&lt;script id=&quot;codex-visualization-lucide&quot; async src=&quot;https://unpkg.com/lucide@1.17.0/dist/umd/lucide.js&quot;&gt;&lt;/script&gt;
+&lt;script&gt;
+(() =&gt; {
+  const initialize = () =&gt; {
+    globalThis.lucide?.createIcons({ attrs: { width: 16, height: 16 } });
+  };
+  if (globalThis.lucide != null) {
+    initialize();
+    return;
+  }
+  document
+    .getElementById(&quot;codex-visualization-lucide&quot;)
+    ?.addEventListener(&quot;load&quot;, initialize, { once: true });
+})();
+&lt;/script&gt;
+
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+
+<script>(() => {
+  const frame = document.getElementById("codex-visualization");
+  if (!(frame instanceof HTMLIFrameElement)) {
+    return;
+  }
+  const isShare = document.documentElement.classList.contains(
+    "visualization-share-root",
+  );
+  let viewportHeight = globalThis.innerHeight;
+  let sizeFingerprint = null;
+  let sizeWriteTimeout;
+  let lastSize = null;
+  let pendingSize = null;
+  const storageKey = `codex:visualization-widget-state-v2:${JSON.stringify([
+    globalThis.location.pathname,
+    globalThis.location.search,
+  ])}`;
+  const sizeStorageKey = `${storageKey}:share-size-v1`;
+  const parseState = (serializedState) => {
+    if (
+      typeof serializedState !== "string" ||
+      new TextEncoder().encode(serializedState).length > 16 * 1024
+    ) {
+      throw new TypeError(
+        "Widget state must be a JSON object of at most 16 KiB",
+      );
+    }
+    /** @type {unknown} */
+    const state = JSON.parse(serializedState);
+    if (
+      state == null ||
+      typeof state !== "object" ||
+      Array.isArray(state) ||
+      ("imageIds" in state &&
+        (!Array.isArray(state.imageIds) || state.imageIds.length > 0))
+    ) {
+      throw new TypeError("Widget state must be a JSON object");
+    }
+    const storedState = { modelContent: null, privateContent: null, ...state };
+    const canonicalState = JSON.stringify(
+      storedState,
+      (_key, /** @type {unknown} */ value) => {
+        if (typeof value === "number" && !Number.isFinite(value)) {
+          throw new TypeError("Widget state must contain finite numbers");
+        }
+        return value;
+      },
+    );
+    if (new TextEncoder().encode(canonicalState).length > 16 * 1024) {
+      throw new TypeError(
+        "Widget state must be a JSON object of at most 16 KiB",
+      );
+    }
+    return storedState;
+  };
+  let storage = null;
+  let state = null;
+  try {
+    const localStorage = globalThis.localStorage;
+    const probeKey = `${storageKey}:probe`;
+    localStorage.setItem(probeKey, "1");
+    localStorage.removeItem(probeKey);
+    storage = localStorage;
+    const savedState = storage.getItem(storageKey);
+    if (savedState != null) {
+      try {
+        state = parseState(savedState);
+      } catch {
+        // Invalid saved state does not disable future writes.
+      }
+    }
+  } catch {
+    storage = null;
+  }
+  const persistSize = () => {
+    globalThis.clearTimeout(sizeWriteTimeout);
+    if (pendingSize == null) {
+      return;
+    }
+    try {
+      storage?.setItem(sizeStorageKey, pendingSize);
+    } catch {
+      // A denied or full cache must not affect the visualization.
+    }
+    pendingSize = null;
+  };
+  if (isShare) {
+    globalThis.addEventListener("pagehide", persistSize);
+  }
+  // The frame bootstrap removes this capability before running the fragment.
+  // A navigated frame or an ordinary message cannot authorize clipboard access.
+  const copyCapability = frame.hasAttribute("data-dashboard-copy")
+    ? globalThis.crypto?.randomUUID?.()
+    : undefined;
+  if (copyCapability) {
+    globalThis.addEventListener("message", async (event) => {
+      if (
+        event.source !== frame.contentWindow ||
+        event.origin !== "null" ||
+        event.data?.type !== "dashboard-copy-image" ||
+        event.data.capability !== copyCapability ||
+        event.ports.length !== 1
+      )
+        return;
+      const [reply] = event.ports;
+      const active = () =>
+        document.hasFocus() &&
+        document.activeElement === frame &&
+        globalThis.navigator.userActivation?.isActive;
+      let timeout;
+      let copied = false;
+      try {
+        if (!active()) throw new Error("Copy requires a click");
+        // Give write() the promise during the gesture. Bound the bytes just
+        // like the Page host. The browser decodes and sanitizes image/png.
+        const png = new Promise((resolve, reject) => {
+          timeout = globalThis.setTimeout(
+            () => reject(new Error("Copy expired")),
+            5000,
+          );
+          reply.onmessage = ({ data }) => {
+            if (
+              active() &&
+              data instanceof Blob &&
+              data.type === "image/png" &&
+              data.size > 0 &&
+              data.size <= 16 * 1024 * 1024
+            )
+              resolve(data);
+            else reject(new Error("Image unavailable"));
+          };
+        });
+        // Denied writes may never read the promise.
+        void png.catch(() => {});
+        await navigator.clipboard.write([
+          new ClipboardItem({ "image/png": png }),
+        ]);
+        copied = true;
+      } catch {
+        return;
+      } finally {
+        globalThis.clearTimeout(timeout);
+        reply.postMessage(copied);
+        reply.close();
+      }
+      // The guest supplies the picture. Report the write in trusted host UI.
+      const status = document.createElement("div");
+      status.setAttribute("role", "status");
+      status.style.cssText =
+        "position:fixed;bottom:16px;left:50%;transform:translateX(-50%);padding:8px 12px;border-radius:12px;background:CanvasText;color:Canvas;font:14px system-ui";
+      document.body.append(status);
+      status.textContent = "Chart image copied";
+      globalThis.setTimeout(() => status.remove(), 2400);
+    });
+  }
+  const initialGlobals = {
+    copyCapability,
+    widgetState: state,
+    statePersistence: storage == null ? "none" : "local",
+  };
+
+  const channel = new MessageChannel();
+  channel.port1.addEventListener("message", (event) => {
+    const data = event.data;
+    if (typeof data !== "object" || data == null) {
+      return;
+    }
+    if (data.type === "widget-state-write") {
+      if (!Number.isSafeInteger(data.id) || data.id <= 0) {
+        return;
+      }
+      let ok = false;
+      try {
+        if (storage != null) {
+          const state = parseState(data.state);
+          storage.setItem(storageKey, JSON.stringify(state));
+          ok = true;
+        }
+      } catch {
+        // Storage denial, quota limits, and invalid state return a failed receipt.
+      }
+      channel.port1.postMessage({
+        type: "widget-state-result",
+        id: data.id,
+        ok,
+      });
+      return;
+    }
+    if (data.type === "height") {
+      const height = data.height;
+      if (
+        typeof height !== "number" ||
+        !Number.isFinite(height) ||
+        height < 0
+      ) {
+        return;
+      }
+      if (height <= 10_000) {
+        const width = isShare && storage != null ? frame.clientWidth : null;
+        frame.style.height = Math.ceil(height) + "px";
+        if (isShare && storage != null) {
+          const size = JSON.stringify({
+            fingerprint: sizeFingerprint,
+            width,
+            viewportHeight: globalThis.innerHeight,
+            dark: globalThis.matchMedia("(prefers-color-scheme: dark)").matches,
+            scale: globalThis.devicePixelRatio,
+            height: Math.ceil(height),
+          });
+          if (size !== lastSize) {
+            lastSize = size;
+            pendingSize = size;
+            globalThis.clearTimeout(sizeWriteTimeout);
+            sizeWriteTimeout = globalThis.setTimeout(persistSize, 100);
+          }
+        }
+      }
+      if (isShare) {
+        // Keep unusually tall content accessible without accepting an unbounded height.
+        if (height > 10_000 && Number.parseFloat(frame.style.height) === 0) {
+          frame.style.removeProperty("height");
+        }
+        frame.scrolling = height > 10_000 ? "auto" : "no";
+        document.documentElement.classList.add("visualization-share-ready");
+      }
+      return;
+    }
+    if (data.type === "scroll-to") {
+      const top = data.top;
+      if (
+        typeof top === "number" &&
+        Number.isFinite(top) &&
+        top >= 0 &&
+        globalThis.navigator.userActivation?.isActive === true
+      ) {
+        globalThis.scrollTo({
+          top: Math.ceil(
+            globalThis.scrollY + frame.getBoundingClientRect().top + top,
+          ),
+        });
+      }
+      return;
+    }
+    if (data.type === "open-external") {
+      const rawHref = data.href;
+      if (typeof rawHref !== "string") {
+        return;
+      }
+      let href;
+      try {
+        const url = new URL(rawHref, document.baseURI);
+        if (url.protocol !== "https:") {
+          return;
+        }
+        href = url.href;
+      } catch {
+        return;
+      }
+      if (globalThis.navigator.userActivation?.isActive === true) {
+        const anchor = document.createElement("a");
+        anchor.href = href;
+        anchor.rel = "noopener noreferrer";
+        anchor.target = "_blank";
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+      }
+      return;
+    }
+    if (data.type === "follow-up") {
+      const prompt = data.prompt;
+      if (
+        typeof prompt !== "string" ||
+        globalThis.navigator.userActivation?.isActive !== true
+      ) {
+        return;
+      }
+      const title = data.title;
+      globalThis.prompt(typeof title === "string" ? title : prompt, prompt);
+    }
+  });
+  channel.port1.start();
+  const srcdoc = frame.dataset.srcdoc;
+  if (srcdoc == null) {
+    return;
+  }
+  globalThis.addEventListener("resize", () => {
+    const height = Number.parseFloat(frame.style.height);
+    if (!isShare && (!Number.isFinite(height) || height <= viewportHeight)) {
+      frame.style.removeProperty("height");
+    }
+    viewportHeight = globalThis.innerHeight;
+    channel.port1.postMessage({ type: "measure" });
+  });
+  frame.addEventListener(
+    "load",
+    () => {
+      frame.contentWindow?.postMessage(
+        { type: "codex-visualization-initialize" },
+        "*",
+        [channel.port2],
+      );
+    },
+    { once: true },
+  );
+  // Match the trusted bootstrap element, not the same text in an authored title.
+  const frameHtml = srcdoc.replace(
+    '<script type="application/json" id="codex-visualization-widget-state">__CODEX_VISUALIZATION_WIDGET_STATE__<\/script>',
+    () =>
+      '<script type="application/json" id="codex-visualization-widget-state">' +
+      JSON.stringify(initialGlobals).replaceAll("<", "\\u003c") +
+      "<\/script>",
+  );
+  if (isShare && storage != null) {
+    // Fingerprint the rendered document, including restored widget state, without
+    // storing its content. This is a layout cache, not a security identity.
+    let hash = 5381;
+    for (let index = 0; index < frameHtml.length; index += 1) {
+      hash = (hash * 33 + frameHtml.charCodeAt(index)) % 4_294_967_296;
+    }
+    sizeFingerprint = hash.toString(36);
+    try {
+      const size = JSON.parse(storage.getItem(sizeStorageKey) ?? "null");
+      if (
+        size?.fingerprint === sizeFingerprint &&
+        size.width === frame.clientWidth &&
+        size.viewportHeight === globalThis.innerHeight &&
+        size.dark ===
+          globalThis.matchMedia("(prefers-color-scheme: dark)").matches &&
+        size.scale === globalThis.devicePixelRatio &&
+        typeof size.height === "number" &&
+        Number.isFinite(size.height) &&
+        size.height >= 0 &&
+        size.height <= 10_000
+      ) {
+        frame.style.height = size.height + "px";
+      }
+    } catch {
+      // Ignore missing or invalid cache entries and measure the live frame.
+    }
+  }
+  frame.srcdoc = frameHtml;
+  delete frame.dataset.srcdoc;
+})();
+</script>
+</body>
+</html>

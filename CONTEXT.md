@@ -1,0 +1,100 @@
+# Monthly expense tracking
+
+This is the language of the personal Android companion and the expense records it shares with the website. The website handles imports and setup. The phone shows monthly results and handles individual entries.
+
+## Language
+
+### Money and time
+
+**Expense month**  
+The year and month to which a transaction belongs, even if the date printed on the transaction falls outside that month.
+
+**Transaction date**  
+The calendar date recorded on an individual transaction.
+
+**Budget month**  
+The calendar month of the transaction date, used to compare spending with category budgets.
+
+**Monthly balance**  
+Income minus expenses assigned to the selected expense month, with no balance carried over from a previous month.  
+_Avoid_ Account balance, available cash, budget left.
+
+**Daily balance**  
+The running total of income minus expenses assigned to the selected expense month. The first displayed day includes earlier entries, and the last displayed day includes later entries. The final daily balance always equals the monthly balance. Each transaction keeps its actual date.
+
+**Monthly budget**  
+The optional overall spending limit the user sets for a month.
+
+**Category budget**  
+A spending limit for one category, which can cover just part of the overall budget.
+
+**Budget left**  
+The sum of the user’s category budgets minus expenses in those budgeted categories for the period, matching the website’s Insights figure.
+
+**Spending split**  
+The breakdown of all expenses in the selected month by category, including a share for uncategorized expenses.
+
+**Selected category**  
+The part of the spending split being inspected, initially the largest by amount and then the user’s explicit choice across months.
+
+### Entries and imports
+
+**Transaction**  
+One dated record of an amount and description in an expense month, shown as an “entry” in the app.
+
+**Unassigned transaction**  
+A transaction whose direction has yet to be classified as income or expense.
+
+**Uncategorized expense**  
+An expense with no category that still counts toward the spending total.
+
+**Savings transfer**  
+An expense in a category designated for savings that can also count toward a savings goal.
+
+**Merchant rule**  
+A user-specific association between a normalized description and a category for future imports.
+
+**Possible duplicate**  
+Two or more transactions in one expense month with the same date, description, amount and account that may represent the same purchase.
+
+**Possible duplicate count**  
+The number of extra entries in groups still awaiting website review, counting three matching entries as two possible duplicates.
+
+### Access
+
+**App unlock**  
+The local identity check that protects financial details after five minutes away from the app.
+
+**Phone authorization**  
+Permission from the signed-in user for the phone to access that user’s expense records.
+
+## Relationships
+
+- Each **Transaction** belongs to one **Expense month** and has at most one category and one account.
+- **Expense month** determines Activity, **Monthly balance** and **Spending split**. **Budget month** determines which expenses reduce each **Category budget**.
+- A month can have many **Transactions**, including none classified as expenses.
+- An **Unassigned transaction** is visible in Activity and excluded from both **Monthly balance** and **Spending split** until classified.
+- An **Uncategorized expense** reduces **Monthly balance** and contributes to **Spending split**.
+- Spending outside categories with a **Category budget** leaves **Budget left** unchanged.
+- A **Selected category** can have zero spending in another month. An explicit choice remains selected when that happens.
+- Setting or changing the category on an existing **Transaction** teaches the user’s **Merchant rule** for that description. Earlier transactions retain their own categories.
+- Activity shows the **Possible duplicate count** only when it is positive. Review happens on the website. Each record counts toward its usual totals until the user changes it.
+- One **Phone authorization** can span many **App unlocks**.
+
+## Example dialogue
+
+> **Developer** “If I receive 1,000 and spend 230 this month, what should the main number show?”
+>
+> **Owner** “The monthly balance is 770. I want to see my budget separately.”
+>
+> **Developer** “If my monthly budget is 1,000, my category budgets add up to 600, and I spend 300 in those categories and 100 elsewhere, how much is left?”
+>
+> **Owner** “Show 300 left, the same as web Insights. All 400 still counts toward the monthly balance.”
+
+## Flagged ambiguities
+
+- “Balance” means the net of one expense month. The account names used on purchases do not establish how much cash is in those accounts.
+- “Unassigned” concerns the transaction’s direction. “Uncategorized” concerns its category.
+- A repeated save attempt represents one action. A later bank import is a separate record and may produce a **Possible duplicate**. The app never merges records automatically.
+- “Budget left” is resolved in favor of category allocations. The separate **Monthly budget** is not the starting amount for this calculation.
+- A January 1 expense of 45 assigned to December reduces the December closing balance from 500 to 455. It appears in December’s Activity and spending split. Inspecting the last point shows the January 1 date. If its category has a limit, it reduces January’s budget.
