@@ -1,10 +1,13 @@
 package ca.scorptech.nyx.designsystem
 
 import java.math.BigDecimal
+import java.text.DecimalFormatSymbols
+import java.text.FieldPosition
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.util.Currency
 import java.util.Locale
 
 internal class DisplayFormat(private val locale: Locale) {
@@ -16,9 +19,64 @@ internal class DisplayFormat(private val locale: Locale) {
     fun day(key: String) = LocalDate.parse(key).format(day)
     fun heading(key: String) = LocalDate.parse(key).format(weekday)
 
-    fun money(amount: Long, cents: Boolean = false): String {
-        val currency = NumberFormat.getCurrencyInstance(locale)
-        if (!cents && amount % 100 == 0L) currency.minimumFractionDigits = 0
-        return currency.format(BigDecimal.valueOf(amount, 2))
+    private val currency = try {
+        Currency.getInstance(locale)?.takeUnless { it.currencyCode == "XXX" }
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+    fun money(amount: Long, cents: Boolean = false): String = formattedMoney(amount, cents).text
+
+    fun formattedMoney(amount: Long, cents: Boolean): FormattedMoney {
+        val formatter = if (currency == null) NumberFormat.getNumberInstance(locale)
+            else NumberFormat.getCurrencyInstance(locale)
+        val digits = if (amount % 100 != 0L || (cents && currency?.defaultFractionDigits != 0)) 2 else 0
+        formatter.maximumFractionDigits = digits
+        formatter.minimumFractionDigits = digits
+        val fraction = FieldPosition(NumberFormat.FRACTION_FIELD)
+        val text = formatter.format(BigDecimal.valueOf(amount, 2), StringBuffer(), fraction).toString()
+        val range = if (fraction.endIndex > fraction.beginIndex && fraction.beginIndex > 0) {
+            (fraction.beginIndex - 1) until fraction.endIndex
+        } else null
+        return FormattedMoney(text, range)
+    }
+}
+
+internal data class FormattedMoney(val text: String, val fraction: IntRange?)
+
+internal class AmountFormat(private val locale: Locale) {
+    private val separator = DecimalFormatSymbols.getInstance(locale).decimalSeparator
+
+    fun input(amount: Long): String = NumberFormat.getNumberInstance(locale).apply {
+        isGroupingUsed = false
+        minimumFractionDigits = 2
+        maximumFractionDigits = 2
+    }.format(BigDecimal.valueOf(amount, 2))
+
+    // Editor input is ungrouped. Never let a permissive number parser consume just a prefix.
+    fun parse(raw: String): Long? {
+        var value = 0L
+        var fractionDigits = -1
+        for ((index, character) in raw.withIndex()) {
+            if (character == separator && index > 0 && fractionDigits == -1) {
+                fractionDigits = 0
+                continue
+            }
+            val digit = character.digitToIntOrNull() ?: return null
+            if (fractionDigits >= 0 && ++fractionDigits > 2) return null
+            value = value * 10 + digit
+            if (value > MAX_AMOUNT) return null
+        }
+        val hundredths = when (fractionDigits) {
+            -1 -> value * 100
+            0 -> return null
+            1 -> value * 10
+            else -> value
+        }
+        return hundredths.takeIf { it in 1L..MAX_AMOUNT }
+    }
+
+    private companion object {
+        const val MAX_AMOUNT = 9_999_999_999L
     }
 }

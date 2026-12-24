@@ -7,6 +7,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ca.scorptech.nyx.designsystem.PrivacyCover
 import ca.scorptech.nyx.month.MonthViewModel
+import java.util.Locale
 
 @Composable
 internal fun MainActivity.AppContent() {
@@ -26,6 +27,6 @@ internal fun MainActivity.AppContent() {
     val state by model.state.collectAsStateWithLifecycle()
     val active = state
     if (active == null) PrivacyCover() else {
-        NyxShell(active, Fixture.displayLocale, model.shell, model::step, model::refresh)
+        NyxShell(active, Locale.getDefault(Locale.Category.FORMAT), model.shell, model::step, model::refresh)
     }
 }

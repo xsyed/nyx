@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ca.scorptech.nyx.designsystem.*
@@ -30,7 +29,7 @@ import ca.scorptech.nyx.month.Month
 @Composable
 internal fun BalanceScreen(month: Month, format: DisplayFormat, period: @Composable () -> Unit, onRecent: () -> Unit) {
     val label = format.month(month.period)
-    val amount = format.money(month.summary.net, cents = true)
+    val amount = format.formattedMoney(month.summary.net, cents = true)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).fillMaxWidth(),
@@ -39,13 +38,16 @@ internal fun BalanceScreen(month: Month, format: DisplayFormat, period: @Composa
         ) {
             Text(
                 buildAnnotatedString {
-                    append(amount.dropLast(3))
-                    withStyle(SpanStyle(fontSize = 37.sp, color = Color(0xFFDDDAF1), letterSpacing = (-1.4).sp)) {
-                        append(amount.takeLast(3))
+                    append(amount.text)
+                    amount.fraction?.let { range ->
+                        addStyle(
+                            SpanStyle(fontSize = 37.sp, color = Color(0xFFDDDAF1), letterSpacing = (-1.4).sp),
+                            range.first, range.last + 1,
+                        )
                     }
                 },
                 Modifier.padding(top = 18.dp).clearAndSetSemantics {
-                    contentDescription = "Monthly balance, $label, $amount"
+                    contentDescription = "Monthly balance, $label, ${amount.text}"
                 },
                 fontFamily = Figures, fontSize = 60.sp, letterSpacing = (-3.1).sp,
             )

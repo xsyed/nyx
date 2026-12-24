@@ -39,7 +39,7 @@ internal fun NyxShell(
 ) {
     val nav = rememberNavController()
     val tab by shell.tab.collectAsStateWithLifecycle()
-    val format = remember(locale) { DisplayFormat(locale) }
+    val format by rememberUpdatedState(remember(locale) { DisplayFormat(locale) })
     Box(Modifier.fillMaxSize().starField()) {
         Column(Modifier.safeDrawingPadding()) {
             val month = state.snapshot
