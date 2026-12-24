@@ -2,6 +2,7 @@ package ca.scorptech.nyx.month
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** Read-only fields used by the shell. Totals and daily closing values come from the same read. */
 @Serializable
@@ -19,6 +20,8 @@ internal data class Month(
     @SerialName("month_id") val monthId: Long? = null,
     @SerialName("possible_duplicate_count") val possibleDuplicateCount: Int = 0,
     @SerialName("extra_budget_entries") val extraBudgetEntries: List<Entry> = emptyList(),
+    // Joined by the repository, separate from the month wire response.
+    @Transient val choices: Choices? = null,
 )
 
 @Serializable
@@ -58,10 +61,31 @@ internal data class Entry(
     @SerialName("amount_hundredths") val amount: Long,
     val category: Category?,
     @SerialName("assigned_period") val assignedPeriod: String? = null,
+    val account: Account? = null,
 )
 
 @Serializable
-internal data class Category(val id: Long, val name: String)
+internal data class Category(val id: Long, val name: String, val direction: String = "expense")
+
+@Serializable
+internal data class Account(val id: Long, val name: String)
+
+internal data class Choices(
+    val accounts: List<Account>,
+    val categories: List<Category>,
+    val recentCategoryIds: List<Long>,
+)
+
+internal fun Month.editorChoices(): Choices {
+    choices?.let { return it }
+    val rows = entries + extraBudgetEntries
+    val recent = rows.sortedByDescending { it.date }.mapNotNull { it.category }
+    return Choices(
+        rows.mapNotNull { it.account }.distinctBy { it.id },
+        (spending.categories + recent).distinctBy { it.id },
+        recent.map { it.id }.distinct(),
+    )
+}
 
 @Serializable
 internal data class Spending(

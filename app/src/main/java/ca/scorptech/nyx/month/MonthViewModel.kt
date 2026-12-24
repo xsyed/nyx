@@ -114,7 +114,9 @@ internal class MonthViewModel(
             }
             if (isActive && generation == token) {
                 if (result.status == LoadStatus.Ready) {
-                    shell.insights.accept(requireNotNull(result.snapshot).spending)
+                    val month = requireNotNull(result.snapshot)
+                    shell.insights.accept(month.spending)
+                    shell.editor.refreshChoices(month)
                 }
                 current.value = result
             }

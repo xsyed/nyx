@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -53,12 +54,20 @@ internal fun NyxShell(
             }
         }
     }
+    val draft by shell.editor.draft.collectAsStateWithLifecycle()
+    val activeDraft = draft?.takeIf { it.ownerId == state.ownerId }
     // Discard saved tab scroll positions when the account or period changes.
     key(state.ownerId, state.period) {
-        MonthTabs(state, locale, shell, step, refresh, profile, review)
+        Box(if (activeDraft != null) Modifier.blur(7.dp) else Modifier) {
+            MonthTabs(state, locale, shell, step, refresh, profile, review)
+        }
     }
-    val draft by shell.editor.draft.collectAsStateWithLifecycle()
-    draft?.let { EntrySheet(it, shell.editor) }
+    activeDraft?.let {
+        LaunchedEffect(locale, it.amountLocale, it.rawAmount.isEmpty(), it.amount != null) {
+            if (it.amountLocale != locale) shell.editor.localize(locale)
+        }
+        EntrySheet(it, shell.editor, online = state.status == LoadStatus.Ready)
+    }
     if (accountOpen) {
         ModalBottomSheet(
             onDismissRequest = { accountOpen = false },

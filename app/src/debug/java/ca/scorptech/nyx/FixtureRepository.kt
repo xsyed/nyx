@@ -22,7 +22,13 @@ internal class FixtureRepository(private val assets: AssetManager, private val f
             val catalog = snapshot.spending.categories + extra.mapIndexed { index, name ->
                 Category(26L + index, name)
             }
-            val base = snapshot.copy(spending = snapshot.spending.copy(categories = catalog))
+            // Synthetic owner catalog and prior usage survive empty months.
+            val choices = Choices(
+                accounts = listOf(Account(11, "Checking"), Account(12, "Credit card"), Account(13, "Cash")),
+                categories = catalog + Category(35, "Salary", "income"),
+                recentCategoryIds = listOf(16L, 24L, 19L, 25L, 12L, 20L, 35L),
+            )
+            val base = snapshot.copy(spending = snapshot.spending.copy(categories = catalog), choices = choices)
             require(ownerId == base.ownerId && today.toString() == base.today)
             val month = when {
                 period.toString() != base.period -> historicalMonth(base, period, source("stream.json"))
@@ -54,6 +60,7 @@ internal fun historicalMonth(base: Month, period: YearMonth, source: String): Mo
     val rows = stream.getValue("months").jsonObject.getValue(period.toString()).jsonObject
         .getValue("rows").jsonArray
     val categories = base.spending.buckets.mapNotNull { it.category }.associateBy { it.name }
+    val accounts = base.editorChoices().accounts.associateBy { it.name }
     val entries = rows.map { element ->
         val row = element.jsonObject
         fun field(key: String) = row.getValue(key).jsonPrimitive
@@ -61,6 +68,8 @@ internal fun historicalMonth(base: Month, period: YearMonth, source: String): Mo
             field("id").long, "synthetic", field("date").content, field("description").content,
             field("direction").content, field("amount_hundredths").long,
             field("category").contentOrNull?.let(categories::getValue),
+            assignedPeriod = period.toString(),
+            account = field("account").contentOrNull?.let(accounts::getValue),
         )
     }.sortedWith(compareByDescending<Entry> { it.date }.thenByDescending { it.id })
     val expenses = entries.filter { it.direction == "expense" }

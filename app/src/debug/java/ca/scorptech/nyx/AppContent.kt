@@ -1,6 +1,15 @@
 package ca.scorptech.nyx
 
+import android.os.SystemClock
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -18,6 +27,8 @@ import java.util.Locale
 
 private class SyntheticSession(val repository: FixtureRepository) : ViewModel() {
     var browserUrl by mutableStateOf<String?>(null)
+    var openedFixture = false
+    var pausedAt by mutableStateOf<Long?>(null)
 }
 
 @Composable
@@ -40,14 +51,40 @@ internal fun MainActivity.AppContent() {
             if (fixture == "all") shell.insights.panel = Panel.Categories
         }
     }
-    LifecycleResumeEffect(model) {
-        model.foreground()
-        onPauseOrDispose { }
+    // Debug only. The idle fixture simulates five minutes away without a device clock change.
+    val locked = session.pausedAt?.let { fixture == "idle" || SystemClock.elapsedRealtime() - it >= 300_000 } == true
+    LifecycleResumeEffect(model, locked) {
+        if (!locked) {
+            session.pausedAt = null
+            model.foreground()
+        }
+        onPauseOrDispose {
+            if (!locked && !isChangingConfigurations) session.pausedAt = SystemClock.elapsedRealtime()
+        }
     }
     val state by model.state.collectAsStateWithLifecycle()
     val active = state
-    if (active == null) PrivacyCover() else {
-        NyxShell(active, Locale.getDefault(Locale.Category.FORMAT), model.shell, model::step, model::refresh,
+    if (active == null) PrivacyCover() else if (locked) {
+        Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+            PrivacyCover()
+            TextButton(onClick = { session.pausedAt = null },
+                modifier = Modifier.align(Alignment.BottomCenter).padding(32.dp)) {
+                Text("Simulate unlock")
+            }
+        }
+    } else {
+        val locale = Locale.getDefault(Locale.Category.FORMAT)
+        LaunchedEffect(active.snapshot) {
+            val month = active.snapshot ?: return@LaunchedEffect
+            if (!session.openedFixture) {
+                session.openedFixture = true
+                when (fixture) {
+                    "add" -> model.shell.editor.add(month, locale)
+                    "edit" -> model.shell.editor.open(month, 12001L, locale)
+                }
+            }
+        }
+        NyxShell(active, locale, model.shell, model::step, model::refresh,
             review = { session.browserUrl = it }) {
             session.browserUrl = null
             model.changeOwner(null)
