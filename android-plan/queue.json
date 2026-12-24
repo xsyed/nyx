@@ -1,11 +1,74 @@
 {
-  "approved": true,
+  "approved": false,
   "avd": "Pixel-9",
   "component": "ca.scorptech.nyx.debug/ca.scorptech.nyx.MainActivity",
   "gradleRoot": ".",
   "module": "app",
   "variant": "debug",
   "tasks": [
+    {
+      "id": "11-month-state",
+      "unit": "latestOwnerAndPeriodWin",
+      "device": null,
+      "screens": []
+    },
+    {
+      "id": "12-money-format",
+      "unit": "localeSwitchPreservesHundredths",
+      "device": null,
+      "screens": []
+    },
+    {
+      "id": "13-shell-navigation",
+      "unit": "backStackRetainsMonth",
+      "device": "tabsAndProfileRespectNavigation",
+      "screens": [
+        {
+          "reference": "design/references/balance.png",
+          "fixture": "balance",
+          "steps": [],
+          "wait": 2
+        }
+      ]
+    },
+    {
+      "id": "14-balance-trace",
+      "unit": "traceGeometryPreservesExtrema",
+      "device": "scrubPinAndResetBalance",
+      "screens": [
+        {
+          "reference": "design/references/balance.png",
+          "fixture": "balance",
+          "steps": [],
+          "wait": 2
+        }
+      ]
+    },
+    {
+      "id": "15-activity",
+      "unit": "activityGroupsByActualDate",
+      "device": "recentToActivityAndReview",
+      "screens": [
+        {
+          "reference": "design/references/activity.png",
+          "fixture": "activity",
+          "steps": [],
+          "wait": 2
+        },
+        {
+          "reference": "design/references/empty.png",
+          "fixture": "empty",
+          "steps": [],
+          "wait": 2
+        },
+        {
+          "reference": "design/references/load-error.png",
+          "fixture": "load-error",
+          "steps": [],
+          "wait": 2
+        }
+      ]
+    },
     {
       "id": "16-insights-picker",
       "unit": "selectionSurvivesZeroSpend",
@@ -77,6 +140,82 @@
         {
           "reference": "design/references/goals.png",
           "fixture": "goals",
+          "steps": [],
+          "wait": 2
+        }
+      ]
+    },
+    {
+      "id": "24-editor",
+      "unit": "editorValidatesOnlyChangedDate",
+      "device": "openValidateAndProtectDraft",
+      "screens": [
+        {
+          "reference": "design/references/add.png",
+          "fixture": "add",
+          "steps": [],
+          "wait": 2
+        },
+        {
+          "reference": "design/references/edit.png",
+          "fixture": "edit",
+          "steps": [],
+          "wait": 2
+        }
+      ]
+    },
+    {
+      "id": "25-save",
+      "unit": "unconfirmedSaveReusesOriginalKey",
+      "device": "saveRetryAndRefreshAllTabs",
+      "screens": [
+        {
+          "reference": "design/references/edit.png",
+          "fixture": "edit",
+          "steps": [],
+          "wait": 2
+        },
+        {
+          "reference": "design/references/save-error.png",
+          "fixture": "save-error",
+          "steps": [],
+          "wait": 2
+        }
+      ]
+    },
+    {
+      "id": "26-confirm-delete",
+      "unit": "deleteUsesSavedVersion",
+      "device": "keepThenConfirmDelete",
+      "screens": [
+        {
+          "reference": "design/references/delete.png",
+          "fixture": "delete",
+          "steps": [],
+          "wait": 2
+        }
+      ]
+    },
+    {
+      "id": "27-regression",
+      "unit": "fullMonthRegressionMatchesFixture",
+      "device": "pixelExpenseJourney",
+      "screens": [
+        {
+          "reference": "design/references/balance.png",
+          "fixture": "balance",
+          "steps": [],
+          "wait": 2
+        },
+        {
+          "reference": "design/references/activity.png",
+          "fixture": "activity",
+          "steps": [],
+          "wait": 2
+        },
+        {
+          "reference": "design/references/housing.png",
+          "fixture": "housing",
           "steps": [],
           "wait": 2
         }
