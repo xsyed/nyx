@@ -12,6 +12,9 @@ The year and month to which a transaction belongs, even if the date printed on t
 **Transaction date**  
 The calendar date recorded on an individual transaction.
 
+**Today**
+The phone’s local calendar date, used to open the current expense month and suggest a date for new entries.
+
 **Budget month**  
 The calendar month of the transaction date, used to compare spending with category budgets.
 
@@ -71,9 +74,14 @@ Permission from the signed-in user for the phone to access that user’s expense
 **Draft**
 An unsaved entry or edit that stays available during a connection loss while the app process lives.
 
+**Unconfirmed change**
+A save or deletion sent to the website whose outcome the phone has yet to receive.
+
 ## Relationships
 
 - Each **Transaction** belongs to one **Expense month** and has at most one category and one account.
+- Travel changes **Today**. Saved **Transaction dates** and assigned **Expense months** stay fixed.
+- New or deliberately changed **Transaction dates** must fall in the assigned **Expense month**. An existing exception survives unrelated edits. Suggest **Today** this month, the last day for past months and the first day for future months.
 - **Expense month** determines Activity, **Monthly balance** and **Spending split**. **Budget month** determines which expenses reduce each **Category budget**.
 - A month can have many **Transactions**, including none classified as expenses.
 - Month navigation includes gaps between the earliest relevant period, the current month and the latest relevant period. Viewing a missing **Expense month** creates nothing. Saving the first entry creates the month and **Transaction** together.
@@ -81,12 +89,13 @@ An unsaved entry or edit that stays available during a connection loss while the
 - An **Uncategorized expense** reduces **Monthly balance** and contributes to **Spending split**.
 - Spending outside categories with a **Category budget** leaves **Budget left** unchanged.
 - A **Selected category** can have zero spending in another month. An explicit choice remains selected when that happens.
-- Setting or changing the category on an existing **Transaction** teaches the user’s **Merchant rule** for that description. Earlier transactions retain their own categories.
+- Setting or changing the category on an existing **Transaction** teaches the user’s **Merchant rule** for the final saved description, including when the description changes in the same save. Earlier transactions retain their own categories. Adding, clearing a category, changing only the description or amount, and deleting leave rules alone.
 - Activity shows the **Possible duplicate count** only when it is positive. Review happens on the website. Each record counts toward its usual totals until the user changes it.
 - One **Phone authorization** can span many **App unlocks**.
 - Each new **Phone authorization** requires a fresh authenticator or recovery code, even in a remembered browser. Regular use renews access until sign-out, revocation or 30 days of inactivity.
 - A saved **Phone authorization** requires **App unlock** after a process restart. Fresh browser verification opens Balance directly.
 - While offline, the unlocked app can show the last loaded month as out of date and keep a **Draft** for the same user. A save needs a connection.
+- Retry repeats the same **Unconfirmed change** once per tap without creating a second entry or deletion. A new launch never sends it again. Check Activity before re-entering it.
 
 ## Example dialogue
 
