@@ -47,6 +47,7 @@ internal data class Entry(
     val direction: String,
     @SerialName("amount_hundredths") val amount: Long,
     val category: Category?,
+    @SerialName("assigned_period") val assignedPeriod: String? = null,
 )
 
 @Serializable

@@ -33,6 +33,8 @@ internal fun MainActivity.AppContent() {
     val model = viewModel<MonthViewModel> {
         MonthViewModel(1L, Fixture.fixedClock, session.repository, start = start).apply {
             if (fixture == "travel" || fixture == "all") shell.insights.choose(25L)
+            if (fixture == "split" || fixture == "detail") shell.insights.split = true
+            if (fixture == "detail") shell.insights.detail = 25L
             if (fixture == "all") shell.insights.panel = Panel.Categories
         }
     }

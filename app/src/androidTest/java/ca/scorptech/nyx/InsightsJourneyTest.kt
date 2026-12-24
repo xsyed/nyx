@@ -105,4 +105,85 @@ class InsightsJourneyTest {
             compose.onNodeWithContentDescription("Close").performClick()
         }
     }
+
+    @Test
+    fun splitAndPlanetOpenSameEntries() {
+        val fixtures = FixtureRepository(InstrumentationRegistry.getInstrumentation().targetContext.assets)
+        val repository = MonthRepository { owner, period, today ->
+            val month = fixtures.read(owner, period, today)
+            val catalog = month.spending.categories
+            when (period.monthValue) {
+                11 -> {
+                    val cash = month.entries.first { it.direction == "expense" }
+                        .copy(description = "Cash purchase", category = null, amount = 900)
+                    month.copy(entries = listOf(cash), summary = Summary(0, 900, -900, emptyList()),
+                        spending = Spending(900, listOf(Bucket(null, 900)), catalog))
+                }
+                10 -> month.copy(entries = emptyList(), summary = Summary(0, 0, 0, emptyList()),
+                    spending = Spending(0, emptyList(), catalog))
+                else -> month
+            }
+        }
+        val model = MonthViewModel(1L, Fixture.fixedClock, repository, start = Tab.Insights)
+        compose.setContent {
+            val state = model.state.collectAsState().value!!
+            NyxTheme { NyxShell(state, Locale.US, model.shell, model::step, model::refresh, signOut = {}) }
+        }
+        compose.runOnIdle { model.foreground() }
+        fun travel(origin: String) {
+            awaitText("8% of spending")
+            compose.onNodeWithTag("spendingBack").assertTextEquals(origin)
+            compose.onNodeWithText("$205").assertIsDisplayed()
+            compose.onNodeWithText("Flight to Lisbon").assertIsDisplayed().assert(hasText("−$205.00"))
+            compose.onNodeWithText("Metro pass").assertDoesNotExist()
+            compose.onNodeWithText("Cashback").assertDoesNotExist()
+        }
+        awaitText("43%")
+        planet("Travel").performClick()
+        awaitText("8%")
+        compose.onNodeWithText("View entries").performClick()
+        travel("Insights")
+        compose.onNodeWithText("Flight to Lisbon").performClick()
+        awaitText("Edit entry")
+        compose.onNodeWithText("Close").performScrollTo().performClick()
+        travel("Insights")
+        compose.onNodeWithTag("spendingBack").performClick()
+        awaitText("8%")
+        planet("Travel").assertIsSelected()
+        compose.onNodeWithText("Spending split").performScrollTo().performClick()
+        val chart = compose.onNodeWithTag("spendingDonut")
+        chart.assertIsDisplayed().performTouchInput {
+            // Travel is the fourth clockwise segment in the December snapshot.
+            click(androidx.compose.ui.geometry.Offset(width * .10f, height * .335f))
+        }
+        travel("Spending")
+        compose.onNodeWithTag("spendingBack").performClick()
+        val list = compose.onNodeWithTag("spendingList")
+        list.performScrollToNode(hasText("Coffee"))
+        val bottom = compose.onNodeWithText("Coffee").assertIsDisplayed().getUnclippedBoundsInRoot().bottom
+        assertTrue(bottom <= compose.onNode(hasText("Insights") and isSelected()).getUnclippedBoundsInRoot().top)
+        list.performScrollToNode(hasText("Travel"))
+        compose.onNodeWithText("Travel").performClick()
+        travel("Spending")
+        compose.onNodeWithContentDescription("Previous month").performClick()
+        awaitText("0% of spending")
+        compose.onNodeWithText("$0").assertIsDisplayed()
+        compose.onNodeWithText("No spending").assertIsDisplayed()
+        compose.onNodeWithText("Flight to Lisbon").assertDoesNotExist()
+        compose.onNodeWithText("Cash purchase").assertDoesNotExist()
+        compose.onNodeWithTag("spendingBack").performClick()
+        compose.onNodeWithText("Uncategorized").performClick()
+        awaitText("Cash purchase")
+        compose.onNodeWithText("100% of spending").assertIsDisplayed()
+        compose.onNodeWithTag("spendingBack").performClick()
+        compose.onNodeWithContentDescription("Previous month").performClick()
+        awaitText("No spending")
+        chart.assertDoesNotExist()
+        compose.onNodeWithText("Uncategorized").assertDoesNotExist()
+        compose.onNodeWithTag("spendingBack").performClick()
+        planet("Travel").assertIsSelected()
+        compose.onNodeWithText("0%").assertDoesNotExist()
+        compose.onNodeWithText("Budgets").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Goals").performScrollTo().assertIsDisplayed()
+    }
 }

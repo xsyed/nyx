@@ -43,4 +43,30 @@ class InsightsTest {
         state.clear()
         assertNull(state.choice)
     }
+
+    @Test
+    fun spendingUsesAssignedRowsOnly() {
+        val source = checkNotNull(javaClass.getResourceAsStream("/" + Fixture.ASSET))
+            .bufferedReader().use { it.readText() }
+        val month = Fixture.load("split", source).month
+        val flight = month.spendingEntries(25L).single()
+        assertEquals("Flight to Lisbon", flight.description)
+        val later = flight.copy(id = 50, date = "2027-01-01")
+        val earlier = flight.copy(id = 51, date = "2026-11-30")
+        val unknown = flight.copy(id = 52, category = null)
+        val mixed = month.copy(entries = listOf(
+            earlier, flight, later, unknown,
+            flight.copy(id = 53, direction = "income"),
+            flight.copy(id = 54, direction = "unassigned"),
+            flight.copy(id = 55, assignedPeriod = "2027-01"),
+            unknown.copy(id = 56, direction = "income"),
+            flight.copy(id = 57, category = Category(99, "Travel")),
+        ))
+        assertEquals(listOf(later, flight, earlier), mixed.spendingEntries(25))
+        assertEquals(listOf(unknown), mixed.spendingEntries(0))
+        assertTrue(mixed.spendingEntries(19).isEmpty())
+        assertEquals(listOf("Housing", "Food", "Transport", "Travel"),
+            month.spending.buckets.sortedWith(spendingRank).take(4).map { it.label })
+        assertEquals(Bucket(null, 0), Spending(0, emptyList()).focus(0L))
+    }
 }

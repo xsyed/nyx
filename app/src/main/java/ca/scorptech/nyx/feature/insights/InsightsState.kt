@@ -13,11 +13,17 @@ internal fun Spending.options(): List<Bucket> {
     return categories.map { Bucket(it, amounts[it.id]?.amount ?: 0L) } + listOfNotNull(amounts[0L])
 }
 
+internal val spendingRank = compareByDescending<Bucket> { it.amount }.thenBy { it.label }.thenBy { it.key }
+
+internal fun Month.spendingEntries(key: Long) = entries.filter {
+    it.direction == "expense" && (it.category?.id ?: 0L) == key &&
+        (it.assignedPeriod == null || it.assignedPeriod == period)
+}.sortedWith(compareByDescending<Entry> { it.date }.thenByDescending { it.id })
+
 internal fun Spending.focus(choice: Long?): Bucket? {
+    if (choice == 0L) return buckets.find { it.key == choice } ?: Bucket(null, 0)
     val rows = options()
-    return rows.firstOrNull { it.key == choice } ?: rows.filter { it.amount > 0 }.minWithOrNull(
-        compareByDescending<Bucket> { it.amount }.thenBy { it.label }.thenBy { it.key },
-    )
+    return rows.firstOrNull { it.key == choice } ?: rows.filter { it.amount > 0 }.minWithOrNull(spendingRank)
 }
 
 internal fun Spending.share(amount: Long): String? = when {
@@ -34,6 +40,13 @@ internal class InsightsState {
     var selectionVersion by mutableIntStateOf(0)
         private set
     var panel by mutableStateOf<Panel?>(null)
+    var split by mutableStateOf(false)
+    var detail by mutableStateOf<Long?>(null)
+
+    fun back() {
+        if (detail != null) detail = null else split = false
+    }
+
     private val worlds = mutableMapOf<Long, World>()
 
     fun choose(key: Long) {
@@ -45,6 +58,7 @@ internal class InsightsState {
     // Only successful, current reads are authoritative about category deletion.
     fun accept(spending: Spending) {
         if (choice != 0L && spending.categories.none { it.id == choice }) choice = null
+        if (detail != 0L && spending.categories.none { it.id == detail }) detail = null
         spending.categories.forEach { category ->
             worlds.getOrPut(category.id) {
                 val match = studies.find { it.name == category.name }
@@ -61,6 +75,8 @@ internal class InsightsState {
         selectionVersion = 0
         choice = null
         panel = null
+        split = false
+        detail = null
         worlds.clear()
     }
 }

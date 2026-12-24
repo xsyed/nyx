@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -34,10 +35,30 @@ import ca.scorptech.nyx.month.*
 @Composable
 internal fun InsightsScreen(
     month: Month, format: DisplayFormat, period: @Composable () -> Unit, state: InsightsState, direction: Int,
+    open: (Long) -> Unit,
+) {
+    val pages = rememberSaveableStateHolder()
+    val detail = state.detail
+    when {
+        detail != null -> SpendingDetail(month, detail, state.split, format, period, state::back, open)
+        state.split -> pages.SaveableStateProvider("split") { SpendingSplit(month.spending, format, period, state) }
+        else -> pages.SaveableStateProvider("planets") { Planets(month, format, period, state, direction) }
+    }
+}
+
+@Composable
+private fun Planets(
+    month: Month, format: DisplayFormat, period: @Composable () -> Unit, state: InsightsState, direction: Int,
 ) {
     val spending = month.spending
-    val options = remember(spending) { spending.options().sortedWith(compareBy({ it.label }, { it.key })) }
     val selected = spending.focus(state.choice)
+    val options = remember(spending, selected?.key) {
+        val rows = spending.options()
+        val choices = if (selected != null && selected.key == 0L && rows.none { it.key == 0L }) {
+            rows + selected
+        } else rows
+        choices.sortedWith(compareBy({ it.label }, { it.key }))
+    }
     val panel = state.panel
     BoxWithConstraints(Modifier.fillMaxSize().then(if (panel != null) Modifier.blur(6.dp) else Modifier)) {
         val width = maxWidth
@@ -62,7 +83,8 @@ internal fun InsightsScreen(
                         fontFamily = Figures, letterSpacing = if (share == null) 0.sp else (-2.7).sp)
                     if (selected != null) {
                         Text(format.money(selected.amount), fontFamily = Figures, fontSize = 28.sp, color = Snow.copy(.86f))
-                        LabelWithIcon("View entries", Icons.Outlined.ChevronRight, trailing = true)
+                        LabelWithIcon("View entries", Icons.Outlined.ChevronRight,
+                            Modifier.clickable(role = Role.Button) { state.detail = selected.key }, trailing = true)
                     }
                 }
             }
@@ -70,7 +92,8 @@ internal fun InsightsScreen(
                 period()
                 CategoryRail(options, selected?.key, state)
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = Edge), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { state.split = true }
+                .padding(horizontal = Edge), verticalAlignment = Alignment.CenterVertically) {
                 LabelWithIcon("Spending split", Icons.Outlined.PieChartOutline)
                 Spacer(Modifier.weight(1f))
                 Text(format.money(spending.total), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -132,7 +155,7 @@ private fun CategoryRail(options: List<Bucket>, selected: Long?, state: Insights
 
 // Thin outlines on a 24-unit grid. Reserve the grid symbol for the fixed All button.
 @Composable
-private fun InsightIcon(name: String) {
+internal fun InsightIcon(name: String) {
     val (outline, tint) = when (name) {
         "Housing" -> "M3 10 L12 3 L21 10 V21 H15 V14 H9 V21 H3 Z" to Ice
         "Travel" -> "M3 7 L5 6 L13 9 L18 4 Q22 1 21 6 L16 11 L19 19 L17 21 L12 14 L8 18 L8 21 L6 22 L5 19 L2 18 L3 16 H6 L10 12 Z" to Color(0xFF51F9DE)

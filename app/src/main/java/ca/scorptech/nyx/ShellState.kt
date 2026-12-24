@@ -19,7 +19,9 @@ internal class ShellState(start: Tab) {
     }
 
     fun back() {
-        select(Tab.Balance)
+        if (tab.value == Tab.Insights && (insights.detail != null || insights.split)) {
+            insights.back()
+        } else select(Tab.Balance)
     }
 
     fun clear() {
