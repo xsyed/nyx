@@ -4,7 +4,7 @@ Read the [brief](brief.md), [contract](contract.md), [test strategy](testing.md)
 
 **Android** means supervised client work. **Django** runs in its own checkout. **Joint** covers both sides and device or operator evidence. **Loop** means a source-only Android task eligible for a reviewed local batch. Only Loop tasks appear in the disabled [queue](queue.json).
 
-Tasks 01 and 02 passed. Task 03 is partial. Tasks 11–19 passed in [two synthetic batches](brief.md#completed-synthetic-android-batches) before the live proof. The disabled queue retains their verification definitions. Exclude those completed tasks when preparing the next batch. Complete the staging proof at 10 before further feature batches. Verify server work 20–23 separately before the editor batch 24–27. Never treat task order as approval. Use the launch limit and exact reviewed queue subset described in the workflow.
+Tasks 01 and 02 passed. Task 03 is partial. Tasks 11–19 and 24–27 passed in [three synthetic Android batches](brief.md#completed-synthetic-android-batches). Tasks 24–27 used simulated writes. The disabled queue retains their verification definitions. Tasks 03–10 and 20–23 still require separate work before the joint staging rehearsal at 28. Never treat task order as approval. Use the launch limit and exact reviewed queue subset described in the workflow.
 
 ## D0 · Contract
 

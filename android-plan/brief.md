@@ -4,15 +4,9 @@ The official app name is **Nyx**. Use this exact spelling for the Android launch
 
 The approved launcher icon is [H · Violet Veil](../design/nyx-icons/violet-veil.svg) for both debug and release. Keep the dark sky separate from the ringed violet planet, moon and glint. The privacy cover uses the same foreground. The [adaptive icon](../app/src/main/res/mipmap-anydpi/nyx.xml) supplies a distinct monochrome silhouette for themed launchers.
 
-## Approved synthetic Android batch 24–27
-
-The owner approved tasks 24, 25, 26 and 27 in order on the reviewed app at `9b10739`. This exception to the staging sequence uses simulated server writes only. Tasks 03–10 and 20–23 remain open. Use the existing contract and deterministic in-memory debug service in place of live dependencies. Keep all simulated data, sessions, failures and server calculations in debug or tests. Leave the release entry point covered. No real accounts, Django, production scripts or staging access.
-
-Task 24 owns the editor, validation and protected draft. Save must be reachable, with submission wired in 25. Task 25 owns simulated Add, Edit and recovery. Task 26 owns trash, confirmation and deletion recovery. Task 27 verifies the combined journey. Preserve previous tests and use the real controls in each journey. The screenshot fixtures follow the reference guide, including the native keyboard for Add. Use the contract's unconfirmed wording for a lost response.
-
 ## Completed synthetic Android batches
 
-The owner approved tasks 11–15 on the reviewed baseline at `9f59c0c` and tasks 16–19 on `08ec084`. Both batches passed independent review and Pixel-9 replay using synthetic data. These exceptions to the staging sequence are complete. Tasks 03–10 remain open. The live proof and separate review are required for further batches. Keep the release entry point covered and simulated sessions, browser returns and failures confined to debug or tests.
+The owner approved tasks 11–15 on the reviewed baseline at `9f59c0c` and tasks 16–19 on `08ec084`. Tasks 24–27 used simulated server writes on the reviewed baseline at `9b10739`. All three batches passed independent review and Pixel-9 replay with synthetic data. Tasks 03–10 and 20–23 remain open. Live integration requires the staging proof and separate server verification. Keep the release entry point covered and simulated sessions, browser returns and failures confined to debug or tests.
 
 ## Agreed scope
 
