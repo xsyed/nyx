@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,12 +33,16 @@ internal fun AccentLine(modifier: Modifier) {
 }
 
 @Composable
-internal fun Period(label: String) {
+internal fun Period(label: String, previous: Boolean, next: Boolean, step: (Int) -> Unit) {
     Box(Modifier.fillMaxWidth().heightIn(min = 56.dp), contentAlignment = Alignment.Center) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.ChevronLeft, null, Modifier.size(48.dp).padding(15.dp))
+            IconButton(onClick = { step(-1) }, enabled = previous) {
+                Icon(Icons.Outlined.ChevronLeft, "Previous month", Modifier.size(18.dp))
+            }
             Text(label, Modifier.padding(horizontal = 14.dp), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Icon(Icons.Outlined.ChevronRight, null, Modifier.size(48.dp).padding(15.dp), tint = Mist.copy(.7f))
+            IconButton(onClick = { step(1) }, enabled = next) {
+                Icon(Icons.Outlined.ChevronRight, "Next month", Modifier.size(18.dp))
+            }
         }
         AccentLine(Modifier.align(Alignment.BottomCenter).padding(bottom = 9.dp))
     }

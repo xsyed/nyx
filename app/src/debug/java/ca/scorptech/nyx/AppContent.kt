@@ -2,23 +2,30 @@ package ca.scorptech.nyx
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import ca.scorptech.nyx.designsystem.PrivacyCover
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import ca.scorptech.nyx.month.MonthViewModel
 
 @Composable
 internal fun MainActivity.AppContent() {
-    val name = intent.getStringExtra("fixture")
-    val fixture by produceState<Fixture?>(null, name) {
-        value = withContext(Dispatchers.IO) {
-            assets.open(Fixture.ASSET).bufferedReader().use { Fixture.load(name, it.readText()) }
-        }
-    }
-    val state = fixture
-    if (state?.start == null) {
+    val start = Fixture.startTab(intent.getStringExtra("fixture"))
+    if (start == null) {
         PrivacyCover()
-    } else {
-        NyxShell(state.month, state.locale, state.start)
+        return
+    }
+    val assets = applicationContext.assets
+    val model = viewModel<MonthViewModel> {
+        MonthViewModel(1L, Fixture.fixedClock, FixtureRepository(assets), start = start)
+    }
+    LifecycleResumeEffect(model) {
+        model.foreground()
+        onPauseOrDispose { }
+    }
+    val state by model.state.collectAsStateWithLifecycle()
+    val active = state
+    if (active == null) PrivacyCover() else {
+        NyxShell(active, Fixture.displayLocale, model.shell, model::step, model::refresh)
     }
 }

@@ -21,9 +21,16 @@ import ca.scorptech.nyx.month.Month
 import kotlin.math.roundToInt
 
 @Composable
-internal fun InsightsScreen(month: Month, format: DisplayFormat) {
+internal fun InsightsScreen(month: Month, format: DisplayFormat, period: @Composable () -> Unit) {
     val spending = month.spending
-    val lead = spending.buckets.maxByOrNull { it.amount } ?: return
+    val lead = spending.buckets.maxByOrNull { it.amount }
+    if (lead == null) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            period()
+            Text("No spending")
+        }
+        return
+    }
     val name = lead.category?.name ?: "Uncategorized"
     val share = if (spending.total > 0) (lead.amount * 100.0 / spending.total).roundToInt() else 0
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -48,7 +55,7 @@ internal fun InsightsScreen(month: Month, format: DisplayFormat) {
                 }
             }
             Column(Modifier.padding(top = 32.dp)) {
-                Period(format.month(month.period))
+                period()
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,

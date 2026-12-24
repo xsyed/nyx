@@ -16,7 +16,7 @@ import ca.scorptech.nyx.designsystem.*
 import ca.scorptech.nyx.month.Month
 
 @Composable
-internal fun ActivityScreen(month: Month, format: DisplayFormat) {
+internal fun ActivityScreen(month: Month, format: DisplayFormat, period: @Composable () -> Unit) {
     val dates = remember(month) { month.entries.groupBy { it.date } }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().height(119.dp)) {
@@ -30,7 +30,7 @@ internal fun ActivityScreen(month: Month, format: DisplayFormat) {
                 Orb(Icons.Outlined.Add, Snow, 38.dp)
             }
         }
-        Period(format.month(month.period))
+        period()
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Edge, vertical = 10.dp)) {
             dates.forEach { (date, entries) ->
                 item(key = date) {

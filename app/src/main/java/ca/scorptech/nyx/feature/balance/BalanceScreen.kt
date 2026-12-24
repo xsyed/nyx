@@ -28,7 +28,7 @@ import ca.scorptech.nyx.month.Day
 import ca.scorptech.nyx.month.Month
 
 @Composable
-internal fun BalanceScreen(month: Month, format: DisplayFormat, onRecent: () -> Unit) {
+internal fun BalanceScreen(month: Month, format: DisplayFormat, period: @Composable () -> Unit, onRecent: () -> Unit) {
     val label = format.month(month.period)
     val amount = format.money(month.summary.net, cents = true)
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -50,7 +50,7 @@ internal fun BalanceScreen(month: Month, format: DisplayFormat, onRecent: () -> 
                 fontFamily = Figures, fontSize = 60.sp, letterSpacing = (-3.1).sp,
             )
             Trace(month.summary.daily, format)
-            Period(label)
+            period()
             Row(Modifier.fillMaxWidth().padding(horizontal = Edge), horizontalArrangement = Arrangement.SpaceBetween) {
                 Flow("Income", "+" + format.money(month.summary.income), income = true)
                 Flow("Expenses", "−" + format.money(month.summary.expenses), income = false)

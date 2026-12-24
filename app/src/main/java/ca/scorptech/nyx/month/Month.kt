@@ -9,6 +9,8 @@ internal data class Month(
     @SerialName("owner_id") val ownerId: Long,
     val period: String,
     val today: String,
+    @SerialName("earliest_period") val earliestPeriod: String,
+    @SerialName("latest_period") val latestPeriod: String,
     val summary: Summary,
     val entries: List<Entry>,
     val spending: Spending,

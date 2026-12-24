@@ -1,5 +1,6 @@
 package ca.scorptech.nyx
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
@@ -7,8 +8,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,42 +28,76 @@ import ca.scorptech.nyx.designsystem.*
 import ca.scorptech.nyx.feature.activity.ActivityScreen
 import ca.scorptech.nyx.feature.balance.BalanceScreen
 import ca.scorptech.nyx.feature.insights.InsightsScreen
-import ca.scorptech.nyx.month.Month
+import ca.scorptech.nyx.month.MonthState
+import ca.scorptech.nyx.month.LoadStatus
 import java.util.Locale
 
-internal enum class Tab { Balance, Activity, Insights }
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun NyxShell(month: Month, locale: Locale, start: Tab) {
+internal fun NyxShell(
+    state: MonthState, locale: Locale, shell: ShellState, step: (Int) -> Unit, refresh: () -> Unit,
+) {
     val nav = rememberNavController()
-    val current by nav.currentBackStackEntryAsState()
+    val tab by shell.tab.collectAsStateWithLifecycle()
     val format = remember(locale) { DisplayFormat(locale) }
-    fun select(tab: Tab) {
-        if (current?.destination?.route == tab.name) return
-        nav.navigate(tab.name) {
-            popUpTo(Tab.Balance.name) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
-        }
-    }
-
     Box(Modifier.fillMaxSize().starField()) {
         Column(Modifier.safeDrawingPadding()) {
-            NavHost(
-                nav, startDestination = Tab.Balance.name, modifier = Modifier.weight(1f),
-                enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None },
-            ) {
-                composable(Tab.Balance.name) {
-                    BalanceScreen(month, format) { select(Tab.Activity) }
-                }
-                composable(Tab.Activity.name) { ActivityScreen(month, format) }
-                composable(Tab.Insights.name) { InsightsScreen(month, format) }
+            val month = state.snapshot
+            val period: @Composable () -> Unit = {
+                Period(
+                    format.month(state.period.toString()),
+                    state.period > state.earliest, state.period < state.latest, step,
+                )
             }
-            Dock(current?.destination?.route ?: Tab.Balance.name, ::select)
+            // Keep the navigation graph stable while its destinations observe new reads.
+            val snapshot by rememberUpdatedState(month)
+            val controls by rememberUpdatedState(period)
+            if (state.status == LoadStatus.Stale || state.status == LoadStatus.Retrying ||
+                state.status == LoadStatus.Failed
+            ) {
+                Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (month == null) "Month unavailable" else "Offline · Out of date")
+                    TextButton(onClick = refresh, enabled = state.status != LoadStatus.Retrying) { Text("Retry") }
+                }
+            }
+            PullToRefreshBox(
+                isRefreshing = (state.status == LoadStatus.Loading && month != null) ||
+                    state.status == LoadStatus.Retrying,
+                onRefresh = refresh, modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) {
+                if (month == null) {
+                    Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                        period()
+                        Text(if (state.status == LoadStatus.Loading) "Loading…" else "—")
+                    }
+                }
+                NavHost(
+                    nav, startDestination = Tab.Balance.name, modifier = Modifier.fillMaxSize(),
+                    enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None },
+                ) {
+                    composable(Tab.Balance.name) {
+                        snapshot?.let { BalanceScreen(it, format, controls) { shell.select(Tab.Activity) } }
+                    }
+                    composable(Tab.Activity.name) {
+                        snapshot?.let { ActivityScreen(it, format, controls) }
+                    }
+                    composable(Tab.Insights.name) {
+                        snapshot?.let { InsightsScreen(it, format, controls) }
+                    }
+                }
+            }
+            Dock(tab.name, shell::select)
         }
     }
-    LaunchedEffect(start) {
-        if (start != Tab.Balance) select(start)
+    BackHandler(enabled = tab != Tab.Balance) { shell.select(Tab.Balance) }
+    LaunchedEffect(tab) {
+        if (nav.currentDestination?.route != tab.name) {
+            nav.navigate(tab.name) {
+                popUpTo(Tab.Balance.name) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
     }
 }
 
