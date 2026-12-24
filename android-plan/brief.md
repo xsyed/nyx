@@ -2,7 +2,7 @@
 
 The official app name is **Nyx**. Use this exact spelling for the Android launcher label and wherever the app names itself. Stream and Flyby remain the names of the design references.
 
-Interview in progress. Implementation and automation runs await explicit approval.
+Planning decisions recorded. Implementation and automation runs await explicit approval.
 
 ## Agreed scope
 
@@ -17,3 +17,42 @@ Interview in progress. Implementation and automation runs await explicit approva
 - A profile button at the upper right of Balance opens an Account sheet with Sign out. Reserve a full 48 dp target beside or above the amount. The three destinations stay unchanged.
 - Default Add to local today, the final calendar day in a past month or day one in a future month. Validate new and changed dates against the entry's assignment. Keep legacy dates on unrelated edits, even from budget detail.
 - When changing both description and category on an existing entry, learn the final saved description. For an unconfirmed save or deletion, retry exactly the same intent and key. Never auto-replay on launch. Check Activity first after process loss.
+- One Android Gradle module with feature packages. Prove a real browser grant and exact Balance read on an isolated HTTPS staging host after the synthetic baseline. Give staging its own database, OAuth client, link association and signed test build. Stop the delivery sequence if this proof fails.
+
+## Application structure
+
+The following engineering defaults complete the design for review. Exact toolchain versions depend on the first authorized build. The minimum API reflects the dedicated emulator and personal device scope.
+
+| Part | Design |
+| --- | --- |
+| Build | Kotlin, Gradle Kotlin DSL, one :app module, version catalog, pinned compatible stable toolchain and Compose BOM. Start with JDK 17, minSdk 36 for Pixel-9, compileSdk and targetSdk 37 for [Android 17](https://developer.android.com/about/versions/17/setup-sdk). Verify the combination before pinning in the baseline. |
+| Shell | One MainActivity, Jetpack Compose, Navigation Compose and lifecycle-aware collection. Constructor injection from a small app container. |
+| Packages | feature.balance, feature.activity, feature.insights, feature.editor and feature.access own rendering and events. Shared month, data, access and designsystem packages own state, transport, identity and reusable visuals. No feature imports another feature's data implementation. |
+| Month | An account-scoped MonthViewModel exposes one immutable StateFlow. A MonthRepository interface isolates coroutines, Retrofit, OkHttp, Kotlin serialization and DTO mapping. Inject clock, auth session, dispatchers and repository for tests. Editor owns the draft and pending change separately. |
+| Rendering | Custom dark theme over accessible Compose primitives. LazyColumn and LazyRow, Canvas charts and cached layered artwork. Bundle licensed fonts and icons. Follow the [visual and motion table](../design/detailed-design.md#3-visual-and-motion-specifications), including timing targets, 24 planet studies, reduced motion and a high-contrast option. |
+| Server | Existing Django and SQLite, small versioned JSON views with shared Python calculations and validation, compatible proxy methods and owner-scoped access. Use the [contract](contract.md) and [recovery policy](../design/architecture.md). Keep all business calculations on the server. |
+
+## Journey and boundaries
+
+1. Signed out → browser → verified return → current Balance. Saved grant → local unlock → Balance on a cold launch. Warm return retains the tab, period, scroll and draft after any required unlock. Show a privacy cover first. Cancel stays covered or signed out.
+2. Balance holds the trace, income, expenses, budget when configured, two recent entries and Add. Recent opens Activity. Budget opens Budgets with Back to Balance. A row opens the editor over its origin. The account sheet owns Sign out.
+3. Activity groups by full actual date with newest ID first for ties. A positive duplicate notice opens the authenticated website at the fixed host and /expense-tracker/months/{month_id}/, without credentials in the URL. Refresh on return. Display no banner at zero.
+4. Insights → category entries, All search sheet, Spending split → category entries, Budgets → dated category entries, Goals. Recompute the largest share until explicit choice, tie by name then ID. Preserve the selected ID across periods including zero spend, reset if deleted or on a fresh session.
+5. Back dismisses the keyboard, nested prompt or picker, editor or sheet, then detail to its origin. Confirm a changed draft before dismissal by Back, close, swipe or outside tap. Root Activity and Insights return to Balance. Back at Balance exits. Tab switches retain the month and per-tab scroll. Switching month resets incompatible scroll and pinned inspection.
+6. Refresh on launch, period change, foreground return and pull. Reuse on tab switches. Distinguish loading, stale, failed, confirmed empty, no spending, no limits and no goals. Keep navigation, Budgets and Goals available independently. Preserve amount precision and the value of an open draft across regional changes.
+7. Keep [Stream's editor and Flyby behavior](../design/detailed-design.md#2-the-experience-on-the-phone), including the six compatible shortcuts, full picker, localized amount, actual date, optional account, original-value deletion prompt and Keep. Use the native decimal keyboard. Historical spending and budget drill-downs use their own predicates.
+
+The MVP excludes CSV imports, duplicate resolution, bulk changes, setup of categories, budgets, accounts or goals, forecasts, AI, multi-device synchronization, month transfers, offline mutations and Play distribution. The website continues to own setup and imports. The phone needs internet and supported system biometric access. No storage, contacts, location or notification permissions are needed.
+
+## Access and release
+
+Use AppAuth and Django OAuth Toolkit with a public client, external browser, authorization code, PKCE S256, validated state and exact registered HTTPS redirect. Apply [native OAuth guidance](https://www.rfc-editor.org/rfc/rfc8252.html) and [token security guidance](https://www.rfc-editor.org/rfc/rfc9700.html). Bind fresh 2FA to the grant once. Preserve web CAPTCHA, CSRF and attempt limits. Verify the [App Link association](https://developer.android.com/training/app-links/configure-assetlinks) at the host root with no redirect. Register only the staging certificate on staging and the release certificate on production. Use separate staging and production registrations. Never embed a client secret.
+
+Use a 15-minute access token in memory, rotating refresh credentials protected by Android Keystore, one coordinated refresh and explicit server-side idle enforcement. No background keep-alive. Reject revoked grants, invalidate on password or 2FA reset and keep browser logout independent. On uncertain rotation require sign-in. Clear all local state on sign-out even when offline. Tell the user when server revocation is unconfirmed and point to the web disconnect action. Hide Recents and logs. Measure elapsed time including sleep, excluding configuration changes and prompt transitions. Accept strong biometrics or screen lock only.
+
+Keep debug fixtures isolated from staging. Only synthetic test accounts in staging. Hostname, DNS, signing key location and actual runtime are setup inputs for authorized work. No production change, public hosting, key creation or release installation is authorized by this plan.
+
+## How to review
+
+- [Delivery phases and tasks](plan.md) · [Data and API](contract.md) · [Testing](testing.md) · [Pixel-9 setup](automation.md)
+- [Screen references](../design/references/README.md) · [Synthetic data](fixtures/stream.json) · [Runner queue](queue.json)

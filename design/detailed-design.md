@@ -1,5 +1,7 @@
 # Nyx · Detailed design and delivery plan
 
+See the [interview decisions](../android-plan/brief.md) and [numbered tasks](../android-plan/plan.md) for the current plan. The original acceptance examples and visual measurements below remain the reference.
+
 **Planning draft for a personal Pixel 9 running Android 17**  
 [Stream · combined preview](stream-v1/Stream.html)  ·  [Flyby · Insights reference](flyby-v1/Flyby.html)  ·  [Architecture and recovery](architecture.md)  ·  [Domain glossary](../CONTEXT.md)
 

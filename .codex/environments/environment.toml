@@ -1,0 +1,29 @@
+version = 1
+name = "Android Loop"
+
+[setup]
+script = ""
+
+[[actions]]
+name = "Check Android setup"
+icon = "run"
+command = "python3 android-loop.py --check --start-emulator --limit 3"
+platform = "darwin"
+
+[[actions]]
+name = "Build next task"
+icon = "run"
+command = "caffeinate -i python3 android-loop.py --start-emulator --limit 1"
+platform = "darwin"
+
+[[actions]]
+name = "Build next three"
+icon = "run"
+command = "caffeinate -i python3 android-loop.py --start-emulator --limit 3"
+platform = "darwin"
+
+[[actions]]
+name = "Replay Android tests"
+icon = "run"
+command = "caffeinate -i python3 android-loop.py --start-emulator --verify-only"
+platform = "darwin"

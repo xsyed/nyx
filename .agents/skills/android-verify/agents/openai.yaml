@@ -1,0 +1,4 @@
+interface:
+  display_name: "Android Verification"
+  short_description: "Audit Android test evidence and mockup fidelity"
+  default_prompt: "Use $android-verify to review the specified Android task against fresh evidence."

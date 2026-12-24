@@ -1,0 +1,225 @@
+{
+  "approved": false,
+  "avd": "Pixel-9",
+  "component": "ca.scorptech.expense.debug/ca.scorptech.expense.MainActivity",
+  "gradleRoot": ".",
+  "module": "app",
+  "variant": "debug",
+  "tasks": [
+    {
+      "id": "11-month-state",
+      "unit": "latestOwnerAndPeriodWin",
+      "device": null,
+      "screens": []
+    },
+    {
+      "id": "12-money-format",
+      "unit": "localeSwitchPreservesHundredths",
+      "device": null,
+      "screens": []
+    },
+    {
+      "id": "13-shell-navigation",
+      "unit": "backStackRetainsMonth",
+      "device": "tabsAndProfileRespectNavigation",
+      "screens": [
+        {
+          "reference": "design/references/balance.png",
+          "fixture": "balance",
+          "steps": [],
+          "wait": 2
+        }
+      ]
+    },
+    {
+      "id": "14-balance-trace",
+      "unit": "traceGeometryPreservesExtrema",
+      "device": "scrubPinAndResetBalance",
+      "screens": [
+        {
+          "reference": "design/references/balance.png",
+          "fixture": "balance",
+          "steps": [],
+          "wait": 2
+        }
+      ]
+    },
+    {
+      "id": "15-activity",
+      "unit": "activityGroupsByActualDate",
+      "device": "recentToActivityAndReview",
+      "screens": [
+        {
+          "reference": "design/references/activity.png",
+          "fixture": "activity",
+          "steps": [],
+          "wait": 2
+        },
+        {
+          "reference": "design/references/empty.png",
+          "fixture": "empty",
+          "steps": [],
+          "wait": 2
+        },
+        {
+          "reference": "design/references/load-error.png",
+          "fixture": "load-error",
+          "steps": [],
+          "wait": 2
+        }
+      ]
+    },
+    {
+      "id": "16-insights-picker",
+      "unit": "selectionSurvivesZeroSpend",
+      "device": "selectSearchAndRetainPlanet",
+      "screens": [
+        {
+          "reference": "design/references/housing.png",
+          "fixture": "housing",
+          "steps": [],
+          "wait": 2
+        },
+        {
+          "reference": "design/references/travel.png",
+          "fixture": "travel",
+          "steps": [],
+          "wait": 2
+        },
+        {
+          "reference": "design/references/all.png",
+          "fixture": "all",
+          "steps": [],
+          "wait": 2
+        }
+      ]
+    },
+    {
+      "id": "17-spending-detail",
+      "unit": "spendingUsesAssignedRowsOnly",
+      "device": "splitAndPlanetOpenSameEntries",
+      "screens": [
+        {
+          "reference": "design/references/split.png",
+          "fixture": "split",
+          "steps": [],
+          "wait": 2
+        },
+        {
+          "reference": "design/references/detail.png",
+          "fixture": "detail",
+          "steps": [],
+          "wait": 2
+        }
+      ]
+    },
+    {
+      "id": "18-budget-detail",
+      "unit": "budgetResolvesExternalEntries",
+      "device": "budgetDrillDownUsesActualDate",
+      "screens": [
+        {
+          "reference": "design/references/balance.png",
+          "fixture": "balance",
+          "steps": [],
+          "wait": 2
+        },
+        {
+          "reference": "design/references/budgets.png",
+          "fixture": "budgets",
+          "steps": [],
+          "wait": 2
+        }
+      ]
+    },
+    {
+      "id": "19-goals",
+      "unit": "goalsOrderAndLabelPeriods",
+      "device": "goalProgressFollowsItsBasis",
+      "screens": [
+        {
+          "reference": "design/references/goals.png",
+          "fixture": "goals",
+          "steps": [],
+          "wait": 2
+        }
+      ]
+    },
+    {
+      "id": "24-editor",
+      "unit": "editorValidatesOnlyChangedDate",
+      "device": "openValidateAndProtectDraft",
+      "screens": [
+        {
+          "reference": "design/references/add.png",
+          "fixture": "add",
+          "steps": [],
+          "wait": 2
+        },
+        {
+          "reference": "design/references/edit.png",
+          "fixture": "edit",
+          "steps": [],
+          "wait": 2
+        }
+      ]
+    },
+    {
+      "id": "25-save",
+      "unit": "unconfirmedSaveReusesOriginalKey",
+      "device": "saveRetryAndRefreshAllTabs",
+      "screens": [
+        {
+          "reference": "design/references/edit.png",
+          "fixture": "edit",
+          "steps": [],
+          "wait": 2
+        },
+        {
+          "reference": "design/references/save-error.png",
+          "fixture": "save-error",
+          "steps": [],
+          "wait": 2
+        }
+      ]
+    },
+    {
+      "id": "26-confirm-delete",
+      "unit": "deleteUsesSavedVersion",
+      "device": "keepThenConfirmDelete",
+      "screens": [
+        {
+          "reference": "design/references/delete.png",
+          "fixture": "delete",
+          "steps": [],
+          "wait": 2
+        }
+      ]
+    },
+    {
+      "id": "27-regression",
+      "unit": "fullMonthRegressionMatchesFixture",
+      "device": "pixelExpenseJourney",
+      "screens": [
+        {
+          "reference": "design/references/balance.png",
+          "fixture": "balance",
+          "steps": [],
+          "wait": 2
+        },
+        {
+          "reference": "design/references/activity.png",
+          "fixture": "activity",
+          "steps": [],
+          "wait": 2
+        },
+        {
+          "reference": "design/references/housing.png",
+          "fixture": "housing",
+          "steps": [],
+          "wait": 2
+        }
+      ]
+    }
+  ]
+}

@@ -22,13 +22,13 @@ Wire fields use snake_case. IDs are positive Long values. Dates are ISO calendar
 
 | Record | Required content |
 | --- | --- |
-| MonthSnapshot | owner_id, period, month_id?, label?, today, earliest_period, latest_period, summary, entries, possible_duplicate_count, spending, budgets, extra_budget_entries, goals |
+| MonthSnapshot | owner_id, period, month_id?, label?, today, earliest_period, latest_period, summary, entries[], possible_duplicate_count, spending, budgets, extra_budget_entries[], goals[] |
 | Summary | income_hundredths, expenses_hundredths, net_hundredths, daily[] |
 | Day | date, closing_hundredths, adjusted_entry_ids[] referencing rows with original dates outside the expense month |
 | Entry | id, version, assigned_period, date, description, direction (income, expense, unassigned), amount_hundredths, category?, account? |
 | Category / Account | id and name. Category also carries direction and optional expense subtype, including savings_transfer. |
 | Choices | accounts[], categories[]. Refresh for the editor and on stale selections. Retain compatible zero-spend expense categories for the Insights picker. |
-| Spending | total_hundredths, buckets[] of category?, amount_hundredths. A null category represents Uncategorized. Include the expense category catalog for the selected owner. |
+| Spending | total_hundredths, categories[] for the selected owner's expense catalog, buckets[] of category?, amount_hundredths. A null category represents Uncategorized. |
 | Budgets | allocated_hundredths, covered_hundredths, left_hundredths, lines[] of category, limit_hundredths, spent_hundredths, remaining_hundredths and entry_ids[] |
 | Goal | id, name, kind (savings, spending, debt), target_hundredths, progress_hundredths, basis (month, to_date), period?, deadline? |
 | Draft | In-memory only. Owner, origin route and scroll anchor, assigned period, original entry?, raw input and locale, parsed magnitude?, fields, touched fields, errors and pending operation? |

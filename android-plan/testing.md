@@ -1,0 +1,21 @@
+# Test strategy
+
+Use [the acceptance examples](../design/detailed-design.md#6-milestones-and-evidence) and [the contract](contract.md). Each numbered task owns its checklist. Test names in the tasks are future acceptance targets. A name in the plan does not count as a passing test.
+
+| Layer | Execution and evidence |
+| --- | --- |
+| Contract | Share synthetic inputs and expected values by versioned fixture. Django verifies response semantics, Android decodes the same examples. Check missing, null, malformed, stale and foreign data. |
+| Django | Isolated test DB with SQLite transaction and concurrency tests. Run the named cases, full Django tests and make check in the Django repository. Cover rollback, access boundaries, existing web sign-in, imports, 2FA, forms, proxy prefix, query counts and migration continuity. |
+| Android JVM | JUnit, coroutine test dispatchers, fake clock and repositories, MockWebServer for HTTP exchanges. Verify immutable state sequences, cancellation and stale replies, amount parsing, auth renewal and write recovery. |
+| Pixel-9 | Debug assembly, lint, fresh unit XML and connected instrumentation XML using AndroidX Test and Compose semantics. Exercise real gestures, navigation, keyboard, failure and retry. Match named passing methods to the current run. Reject skipped target tests, missing files and stale reports. |
+| Visual | Use [the capture guide](../design/references/README.md). Pair each automated UI task with the stated reference and a fresh AVD screenshot. Check hierarchy, typography, artwork framing, chart geometry, states and insets. Use assertions for arithmetic. Human review covers new screens lacking references. |
+| Integration | Separate signed staging build and synthetic users on a physical Pixel 9. Verify a fresh grant, browser cancellation, authenticated return, owner isolation and exact read before feature work. Run end-to-end writes with server checks before release. No real personal data in captured reports. |
+| Release | On Android 17 verify accessibility, in-place update, grant loss, app links, frame timing, memory and recovery. Require separate approval for signing, real infrastructure and production checks. Roll back by disabling writes first and preserving post-release data. |
+
+## Deterministic scenarios
+
+1. [Stream fixture](fixtures/stream.json) has 30 entries per period, October–December 2026. IDs use month × 1000 plus preview ID. Income is a direction. Clock is local 2026-12-24. Account names and category names are synthetic. Seed stable choice IDs, owner, versions and goals separately in the baseline. Production never reads expected values. December ID 12001 changes from 4520 to 5020. Net 166000 becomes 165500, covered spend 198900 becomes 199400, budget left 101100 becomes 100600. An unbudgeted +500 leaves the budget unchanged.
+2. Five rows in hundredths give 100000 income, Food 12525, savings transfer 10000, uncategorized 475 and unassigned 5000. Net 77000, expenses 23000. Food limit 20000 leaves 7475. The unassigned entry remains visible. Test no limits separately from fully spent.
+3. A January 1 expense of 4500 assigned to December reduces a 50000 closing balance to 45500. The January Food budget includes it even with an empty January ledger. Mirror the earlier-date case, both ends together and a one-point chart. Check the actual date in Activity and chart inspection.
+4. Simulate rapid changes to month, category and owner, idle return at 4:59 and 5:00, sleep, rotation, cold start, cancellation, a lost refresh, a dropped response after commit, delete retry, successful mutation followed by read failure, stale web changes and a web import. Verify database counts, rules and displayed totals.
+5. Test US, German and zero-fraction locales, Unicode, 500-character names, negative balances, large values, leap days, year rollover and UTC/local date disagreement. Exercise 100 categories, empty selections, large fonts, TalkBack, high contrast, animations disabled and repeated interruptions. Measure representative and largest synthetic months, record payload bytes, query count, time to usable balance and high-percentile frame overruns against a static baseline. Investigate regressions before acceptance.

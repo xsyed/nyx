@@ -1,5 +1,7 @@
 # Nyx · Proposed Android architecture
 
+The [delivery brief](../android-plan/brief.md) and [mobile contract](../android-plan/contract.md) supersede proposals below. The phone now requests its local calendar month directly.
+
 [Detailed design, milestones and acceptance checks](detailed-design.md) · [Domain terms](../CONTEXT.md)
 
 **Visual direction is settled.** [Stream](stream-v1/Stream.html) is the combined reference. [Flyby](flyby-v1/Flyby.html) preserves the Insights framing. The user chose Kotlin, Jetpack Compose, live data, a signed local APK and the Pixel 9 running Android 17. The details below are proposals for review unless marked confirmed. No backend or app changes have been made.
