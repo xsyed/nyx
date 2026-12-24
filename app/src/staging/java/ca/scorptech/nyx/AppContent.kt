@@ -52,16 +52,23 @@ internal fun MainActivity.SessionScreen(
             if (!isChangingConfigurations) model.pause()
         }
     }
-    if (covered || !checked) return
+    val visible = !covered && checked
     val open = model.phase == Phase.Open
     val active = model.state
-    if (open && active != null && model.shellAllowed) {
-        NyxShell(
-            active, LocalConfiguration.current.locales[0], model.shell, model::step, model::refresh,
-            readOnly = true, signOut = { model.signOut() },
-        )
-        return
+    if (active != null && model.shellAllowed) {
+        // Keep the holder across a warm lock. A denial can arrive and clear while stopped.
+        val shell = model.shell
+        key(shell, active.ownerId, active.period, model.denials) {
+            InMemoryShell(visible = visible && open) {
+                NyxShell(
+                    active, LocalConfiguration.current.locales[0], shell, model::step, model::refresh,
+                    readOnly = true, signOut = { model.signOut() },
+                )
+            }
+        }
+        if (open) return
     }
+    if (!visible) return
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp),

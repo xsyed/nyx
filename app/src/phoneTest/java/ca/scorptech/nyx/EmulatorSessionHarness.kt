@@ -35,6 +35,7 @@ internal abstract class EmulatorSessionHarness {
     protected var allowUnlock = false
     protected var prompts = 0
     protected var canceledReturns = 0
+    protected var browserReturn: Intent? = null
     protected var website: Intent? = null
     protected lateinit var format: DisplayFormat
     protected val reads = mutableListOf<Long?>()
@@ -48,6 +49,12 @@ internal abstract class EmulatorSessionHarness {
         override var hasGrant = true
         override fun signIn(launch: (Intent) -> Unit) = launch(Intent())
         override suspend fun complete(data: Intent?): Boolean {
+            if (data != null) {
+                assertSame(browserReturn, data)
+                browserReturn = null
+                hasGrant = true
+                return true
+            }
             assertNull(data)
             canceledReturns++
             return false
@@ -126,7 +133,7 @@ internal abstract class EmulatorSessionHarness {
                     NyxTheme {
                         activity.SessionScreen(
                             model,
-                            launchBrowser = { model.complete(null) },
+                            launchBrowser = { model.complete(browserReturn) },
                             requestUnlock = { result -> prompts++; result(allowUnlock) },
                             openWebsite = { website = it },
                         )

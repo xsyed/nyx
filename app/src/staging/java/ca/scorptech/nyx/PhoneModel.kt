@@ -55,6 +55,9 @@ internal class PhoneModel(
     // A missing snapshot during navigation still has a verified owner and usable bounds.
     var shellAllowed by mutableStateOf(false)
         private set
+    // A denial and recovery may both occur while the UI is covered. Invalidate old scroll either way.
+    var denials by mutableIntStateOf(0)
+        private set
     val month get() = state?.snapshot
     var notice by mutableStateOf<String?>(null)
         private set
@@ -83,7 +86,8 @@ internal class PhoneModel(
             if (session.complete(data)) {
                 unconfirmed = false
                 phase = if (lockOnReturn) Phase.Locked else Phase.Open
-                refresh()
+                // If verification finished in the background, resume must check the lock first.
+                if (!away.started) refresh()
             } else {
                 phase = Phase.SignedOut
                 notice = "Sign-in didn’t finish. Try again."
@@ -174,21 +178,26 @@ internal class PhoneModel(
                 signOut(expired = true)
             } catch (_: BalanceDenied) {
                 ensureActive()
-                shellAllowed = false
-                state = loading?.copy(snapshot = null, status = LoadStatus.Failed)
-                notice = "Access to Balance was denied."
+                hideShell(loading, "Access to Balance was denied.")
             } catch (_: IOException) {
                 ensureActive()
                 state = loading?.copy(status = if (month == null) LoadStatus.Failed else LoadStatus.Stale)
                 notice = if (month == null) "Balance unavailable." else "Out of date. Check your connection."
             } catch (_: Exception) {
                 ensureActive()
-                state = loading?.copy(snapshot = null, status = LoadStatus.Failed)
-                notice = "Balance unavailable."
+                // Includes invalid wire responses such as a mismatched owner.
+                hideShell(loading, "Balance unavailable.")
             } finally {
                 if (isActive) busy = false
             }
         }
+    }
+
+    private fun hideShell(loading: MonthState?, message: String) {
+        shellAllowed = false
+        denials++
+        state = loading?.copy(snapshot = null, status = LoadStatus.Failed)
+        notice = message
     }
 
     fun signOut(expired: Boolean = false) {

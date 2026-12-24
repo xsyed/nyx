@@ -6,8 +6,12 @@ import androidx.fragment.app.FragmentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import ca.scorptech.nyx.designsystem.NyxTheme
 import ca.scorptech.nyx.designsystem.PrivacyCover
@@ -25,12 +29,9 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         setContent {
             NyxTheme {
-                val shell = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
                 // Keep the browser result launcher registered while the financial UI is covered.
-                if (staging) {
-                    AppContent()
-                    if (covered) PrivacyCover()
-                } else if (covered) PrivacyCover() else shell.SaveableStateProvider("shell") { AppContent() }
+                if (staging) AppContent() else InMemoryShell(visible = !covered) { AppContent() }
+                if (covered) PrivacyCover()
             }
         }
     }
@@ -43,5 +44,15 @@ class MainActivity : FragmentActivity() {
     override fun onPause() {
         covered = true
         super.onPause()
+    }
+}
+
+@Composable
+internal fun InMemoryShell(visible: Boolean, content: @Composable () -> Unit) {
+    // Remove the shell and its dialog windows under the cover. Only this composition
+    // retains the tabs' scroll positions, never the Activity's saved instance state.
+    CompositionLocalProvider(LocalSaveableStateRegistry provides null) {
+        val holder = rememberSaveableStateHolder()
+        if (visible) holder.SaveableStateProvider("shell", content)
     }
 }

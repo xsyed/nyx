@@ -35,7 +35,10 @@ class PhoneModelTest {
     private class Read(
         val owner: Long?, val requested: YearMonth, val date: LocalDate, val reply: Continuation<Month>,
     ) {
-        fun respond(net: Long = 77000L, first: YearMonth = requested, last: YearMonth = requested) {
+        fun respond(
+            net: Long = 77000L, first: YearMonth = requested, last: YearMonth = requested,
+            ownerId: Long = 7L, categories: List<Category> = emptyList(),
+        ) {
             val period = requested.toString()
             val day = requested.atDay(1).toString()
             val rows = if (net == 0L) emptyList() else listOf(
@@ -43,9 +46,9 @@ class PhoneModelTest {
             )
             val days = if (requested == YearMonth.from(date)) date.dayOfMonth else requested.lengthOfMonth()
             reply.resume(Month(
-                7L, period, date.toString(), first.toString(), last.toString(),
+                ownerId, period, date.toString(), first.toString(), last.toString(),
                 Summary(net, 0, net, List(days) { Day(requested.atDay(it + 1).toString(), net) }),
-                rows, Spending(0, emptyList()), Budgets(0, 0, 0),
+                rows, Spending(0, emptyList(), categories), Budgets(0, 0, 0),
                 monthId = if (rows.isEmpty()) null else 1L,
             ))
         }
@@ -65,6 +68,83 @@ class PhoneModelTest {
 
     @Before fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
+
+    @Test fun readOnlySessionIsolation() = runTest {
+        val account = Account()
+        val phone = model(account)
+        val current = YearMonth.from(today)
+        val previous = current.minusMonths(1)
+        val catalog = listOf(Category(13L, "Travel"))
+        phone.unlocked(true)
+        runCurrent()
+        reads.single().respond(first = previous, categories = catalog)
+        runCurrent()
+        val original = phone.shell
+        original.select(Tab.Insights)
+        original.insights.choose(13L)
+        original.insights.detail = 13L
+        phone.step(-1)
+        runCurrent()
+        reads.last().respond(last = current, categories = catalog)
+        runCurrent()
+        assertEquals(previous, phone.state!!.period)
+        assertEquals(13L, original.insights.choice)
+        val retained = phone.month!!
+
+        phone.refresh()
+        runCurrent()
+        reads.last().reply.resumeWithException(IOException())
+        runCurrent()
+        assertEquals(LoadStatus.Stale, phone.state!!.status)
+        phone.refresh()
+        runCurrent()
+        val lateSuccess = reads.last()
+        assertSame(retained, phone.month)
+        assertEquals(LoadStatus.Retrying, phone.state!!.status)
+        phone.refresh()
+        runCurrent()
+        val lateExpiry = reads.last()
+        phone.refresh()
+        runCurrent()
+        reads.last().reply.resumeWithException(SignInRequired())
+        runCurrent()
+        assertEquals(Phase.SignedOut, phone.phase)
+        assertEquals("Access ended. Sign in again.", phone.notice)
+        assertEquals(1, account.signOuts)
+        assertNull(phone.state)
+        assertFalse(phone.shellAllowed)
+        assertEquals(Tab.Balance, original.tab.value)
+        assertNull(original.insights.choice)
+        assertNull(original.insights.detail)
+
+        phone.begin {}
+        account.verification.complete(true)
+        phone.complete(null)
+        runCurrent()
+        val fresh = reads.last()
+        assertNull(fresh.owner)
+        assertEquals(current, fresh.requested)
+        assertNotSame(original, phone.shell)
+        assertEquals(Tab.Balance, phone.shell.tab.value)
+        assertNull(phone.shell.insights.choice)
+        lateSuccess.respond(last = current, categories = catalog)
+        runCurrent()
+        assertTrue(phone.busy)
+        assertNull(phone.state)
+        assertFalse(phone.shellAllowed)
+        fresh.respond(net = 81000L, ownerId = 8L, categories = catalog)
+        runCurrent()
+        phone.shell.select(Tab.Activity)
+        lateExpiry.reply.resumeWithException(SignInRequired())
+        runCurrent()
+        assertEquals(Phase.Open, phone.phase)
+        assertEquals(1, account.signOuts)
+        assertEquals(Tab.Activity, phone.shell.tab.value)
+        assertEquals(8L, phone.month!!.ownerId)
+        assertEquals(81000L, phone.month!!.summary.net)
+        assertNull(phone.notice)
+        assertFalse(phone.busy)
+    }
 
     @Test fun readOnlyPeriodNavigation() = runTest {
         val phone = model()
@@ -266,6 +346,60 @@ class PhoneModelTest {
         assertEquals(Phase.Open, phone.phase)
     }
 
+    @Test fun backgroundVerificationWaitsForReturnBeforeReading() = runTest {
+        val account = Account(hasGrant = false)
+        val phone = model(account)
+        phone.begin {}
+        phone.complete(null)
+        phone.pause()
+        elapsed += 300_000L
+        account.verification.complete(true)
+        runCurrent()
+        assertTrue(reads.isEmpty())
+        phone.resume()
+        runCurrent()
+        assertEquals(Phase.Locked, phone.phase)
+        assertTrue(reads.isEmpty())
+        phone.unlocked(true)
+        runCurrent()
+        reads.single().respond()
+        runCurrent()
+        assertEquals(Phase.Open, phone.phase)
+        assertTrue(phone.shellAllowed)
+    }
+
+    @Test fun lockCancelsRefreshAndOnlyUnlockCanRetry() = runTest {
+        val phone = model()
+        phone.unlocked(true)
+        runCurrent()
+        reads.single().respond()
+        runCurrent()
+        val original = phone.month!!
+        phone.shell.select(Tab.Activity)
+        phone.refresh()
+        runCurrent()
+        phone.pause()
+        elapsed += 300_000L
+        phone.resume()
+        phone.unlocked(false)
+        phone.refresh()
+        reads.last().respond(92000L)
+        runCurrent()
+        assertEquals(2, reads.size)
+        assertEquals(Phase.Locked, phone.phase)
+        assertFalse(phone.busy)
+        phone.unlocked(true)
+        runCurrent()
+        assertEquals(3, reads.size)
+        assertSame(original, phone.month)
+        assertEquals(Tab.Activity, phone.shell.tab.value)
+        assertEquals(7L, reads.last().owner)
+        reads.last().reply.resumeWithException(IOException())
+        runCurrent()
+        assertEquals(LoadStatus.Stale, phone.state!!.status)
+        assertSame(original, phone.month)
+    }
+
     @Test fun canceledBrowserDoesNotReadOrAcceptAnotherReturn() = runTest {
         val account = Account(hasGrant = false)
         val phone = model(account)
@@ -371,6 +505,7 @@ class PhoneModelTest {
         assertFalse(phone.shellAllowed)
         assertEquals(Phase.Open, phone.phase)
         assertEquals(0, account.signOuts)
+        assertEquals(1, phone.denials)
         phone.refresh()
         runCurrent()
         assertFalse(phone.shellAllowed)
@@ -380,5 +515,38 @@ class PhoneModelTest {
         assertTrue(phone.shellAllowed)
         assertNull(phone.notice)
         assertEquals(7L, phone.month!!.ownerId)
+    }
+
+    @Test fun foreignRefreshHidesAllTabsUntilOwnerMatches() = runTest {
+        val phone = model()
+        phone.unlocked(true)
+        runCurrent()
+        reads.single().respond()
+        runCurrent()
+        phone.shell.select(Tab.Insights)
+        phone.refresh()
+        runCurrent()
+        reads.last().respond(ownerId = 8L)
+        runCurrent()
+        assertFalse(phone.shellAllowed)
+        assertNull(phone.month)
+        assertEquals(1, phone.denials)
+        assertEquals(7L, phone.state!!.ownerId)
+        assertEquals(LoadStatus.Failed, phone.state!!.status)
+        phone.refresh()
+        runCurrent()
+        reads.last().reply.resumeWithException(IOException())
+        runCurrent()
+        assertFalse(phone.shellAllowed)
+        assertNull(phone.month)
+        phone.refresh()
+        runCurrent()
+        assertEquals(7L, reads.last().owner)
+        reads.last().respond()
+        runCurrent()
+        assertTrue(phone.shellAllowed)
+        assertNull(phone.notice)
+        assertEquals(7L, phone.month!!.ownerId)
+        assertEquals(Tab.Insights, phone.shell.tab.value)
     }
 }
