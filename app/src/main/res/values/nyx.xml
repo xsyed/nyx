@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Nyx</string>
+    <color name="night">#010205</color>
+    <style name="Theme.Nyx" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:windowSplashScreenBackground">@color/night</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

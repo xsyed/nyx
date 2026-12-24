@@ -2,7 +2,7 @@
 
 The official app name is **Nyx**. Use this exact spelling for the Android launcher label and wherever the app names itself. Stream and Flyby remain the names of the design references.
 
-Planning decisions recorded. Implementation and automation runs await explicit approval.
+Supervised implementation has started. Automated feature batches require the live proof and separate review.
 
 ## Agreed scope
 

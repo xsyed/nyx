@@ -1,21 +1,21 @@
 # Pixel-9 review workflow
 
-## Planning state
+## Supervised baseline
 
 Run `python3 android-loop.py --validate-plan` to inspect queue files without executing the runner. Run `python3 android-plan/checks/test_workflow.py -v` from the project root for task, fixture and isolated Git checks. Neither command requires an Android build.
 
-The queue is disabled. No Gradle project existed at intake. The skill's setup dry run requires a real wrapper and application source tree. The runner, project actions and worker/reviewer instructions are staged from the bundled Android Loop templates. Keep the local runner's commit and fixture adaptations during setup. No substitute module or wrapper is needed for planning.
+The queue is disabled. Use the [baseline checks](../README.md#run-the-debug-app) outside the queue. The setup dry run and installation preserve the project runner, actions and worker/reviewer instructions. The numbered delivery plan includes prerequisites outside this queue.
 
 | Setting | Value |
 | --- | --- |
-| Git | Local main. No origin. Separate Django checkout. |
+| Git | Nyx implementation branches start from master. Django has a separate checkout and deployment policy. |
 | Gradle | Root `.`, module `:app`, variant `debug` |
 | Launcher | `ca.scorptech.nyx.debug/ca.scorptech.nyx.MainActivity` |
 | Only AVD | Pixel-9, API 36, 1080 × 2424 pixels, 420 dpi, font scale 1.0 confirmed by ADB |
 | Screenshot setup | Portrait, dark theme, en-US, normal display size, no decorative motion, gestures, synthetic clock 2026-12-24 |
 | Release check | Physical Pixel 9 on Android 17, separate staging identity and a private upgrade test. Emulator results alone cannot clear this gate. |
 
-## After explicit baseline approval
+## Reproducing setup and preparing the first batch
 
 1. Create the real module and wrapper in the baseline task. Install SDK 37 and compatible tools. The inspected SDK has platforms 35 and 36. Keep Pixel-9 intact. Check JDK compatibility, Codex CLI authentication, licenses, dependency pins and the dedicated test profile.
 2. Run the bundled setup from this Git root, first with `--dry-run`, then without it. Preserve the customized runner, queue, task files, AGENTS.md and actions. Review any new file before committing.

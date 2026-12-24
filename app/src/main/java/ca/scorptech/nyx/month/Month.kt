@@ -1,0 +1,60 @@
+package ca.scorptech.nyx.month
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** Read-only fields used by the shell. Totals and daily closing values come from the same read. */
+@Serializable
+internal data class Month(
+    @SerialName("owner_id") val ownerId: Long,
+    val period: String,
+    val today: String,
+    val summary: Summary,
+    val entries: List<Entry>,
+    val spending: Spending,
+    val budgets: Budgets,
+)
+
+@Serializable
+internal data class Summary(
+    @SerialName("income_hundredths") val income: Long,
+    @SerialName("expenses_hundredths") val expenses: Long,
+    @SerialName("net_hundredths") val net: Long,
+    val daily: List<Day>,
+)
+
+@Serializable
+internal data class Day(val date: String, @SerialName("closing_hundredths") val closing: Long)
+
+@Serializable
+internal data class Entry(
+    val id: Long,
+    val version: String,
+    val date: String,
+    val description: String,
+    val direction: String,
+    @SerialName("amount_hundredths") val amount: Long,
+    val category: Category?,
+)
+
+@Serializable
+internal data class Category(val id: Long, val name: String)
+
+@Serializable
+internal data class Spending(
+    @SerialName("total_hundredths") val total: Long,
+    val buckets: List<Bucket>,
+)
+
+@Serializable
+internal data class Bucket(
+    val category: Category?,
+    @SerialName("amount_hundredths") val amount: Long,
+)
+
+@Serializable
+internal data class Budgets(
+    @SerialName("allocated_hundredths") val allocated: Long,
+    @SerialName("covered_hundredths") val covered: Long,
+    @SerialName("left_hundredths") val left: Long,
+)

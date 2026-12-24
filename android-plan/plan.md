@@ -1,6 +1,6 @@
 # Delivery plan
 
-Implementation awaits approval. Read the [brief](brief.md), [contract](contract.md), [test strategy](testing.md) and [Pixel-9 workflow](automation.md) before using the tasks. The numbered sequence refines the [original milestones](../design/detailed-design.md#6-milestones-and-evidence). Each checklist owns one deliverable. Dependencies identify the minimum prior work for independent testing.
+Read the [brief](brief.md), [contract](contract.md), [test strategy](testing.md) and [Pixel-9 workflow](automation.md) before using the tasks. The numbered sequence refines the [original milestones](../design/detailed-design.md#6-milestones-and-evidence). Each checklist owns one deliverable. Dependencies identify the minimum prior work for independent testing.
 
 **Android** means supervised client work. **Django** runs in its own checkout. **Joint** covers both sides and device or operator evidence. **Loop** means a source-only Android task eligible for a reviewed local batch. Only Loop tasks appear in the disabled [queue](queue.json).
 
