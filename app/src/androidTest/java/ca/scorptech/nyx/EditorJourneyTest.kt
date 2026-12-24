@@ -3,6 +3,7 @@ package ca.scorptech.nyx
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.WindowInsets
 import android.view.inspector.WindowInspector
@@ -39,6 +40,22 @@ class EditorJourneyTest {
                 }
             }
         }
+    }
+
+    // IME visibility can change before the sheet finishes moving, even with reduced motion.
+    private fun SemanticsNodeInteraction.awaitStableBounds(): SemanticsNodeInteraction {
+        var previous = fetchSemanticsNode().boundsInRoot
+        var since = SystemClock.uptimeMillis()
+        compose.waitUntil(10_000) {
+            val bounds = fetchSemanticsNode().boundsInRoot
+            val now = SystemClock.uptimeMillis()
+            if (bounds != previous || bounds.isEmpty) {
+                previous = bounds
+                since = now
+            }
+            now - since >= 150
+        }
+        return assertIsDisplayed()
     }
 
     private fun back() {
@@ -87,16 +104,21 @@ class EditorJourneyTest {
             awaitText("Add entry")
             keyboard(true)
             control("Amount").assertIsFocused().performTextReplacement("1.234")
-            compose.onNodeWithText("Save entry").assertIsDisplayed().assertIsEnabled()
+            compose.onNodeWithText("Save entry").awaitStableBounds().assertIsEnabled()
             back()
             keyboard(false)
             compose.onNodeWithText("Discard changes?").assertDoesNotExist()
-            action("Save entry").performClick()
+            action("Save entry").awaitStableBounds().performClick()
             compose.onNodeWithText("Enter a positive amount", substring = true).assertIsDisplayed()
             awaitText("Enter a description of 1–500 characters.")
-            control("Amount").performTextReplacement("50.20")
-            control("Description").performTextReplacement("Weekend wages")
-            action("Income").performClick().assertIsSelected()
+            control("Amount").performClick().assertIsFocused().performTextReplacement("50.20")
+            keyboard(true)
+            control("Description").performScrollTo().awaitStableBounds().performClick()
+                .assertIsFocused().performTextReplacement("Weekend wages")
+            keyboard(true)
+            control("Description").awaitStableBounds().performImeAction()
+            keyboard(false)
+            action("Income").performScrollTo().awaitStableBounds().performClick().assertIsSelected()
             control("Category").performScrollTo().performClick()
             awaitText("Category")
             compose.onNodeWithText("Food").assertDoesNotExist()
