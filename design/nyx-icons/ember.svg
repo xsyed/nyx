@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="1080" height="1080">
+  <title>Nyx · Ember</title>
+  <defs>
+    <radialGradient id="sky" cx=".37" cy=".33" r=".42">
+      <stop offset="0" stop-color="#8b291d"/>
+      <stop offset=".5" stop-color="#101425"/>
+      <stop offset=".88" stop-color="#050613"/>
+      <stop offset="1" stop-color="#03040b"/>
+    </radialGradient>
+    <radialGradient id="globe" cx=".25" cy=".12" r=".9">
+      <stop offset="0" stop-color="#ffdb9a"/>
+      <stop offset=".1" stop-color="#ff863e"/>
+      <stop offset=".25" stop-color="#b73d26"/>
+      <stop offset=".43" stop-color="#5a2031"/>
+      <stop offset=".7" stop-color="#240f23"/>
+      <stop offset="1" stop-color="#0e0b20"/>
+    </radialGradient>
+    <radialGradient id="limb" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ff863e" stop-opacity="0"/>
+      <stop offset=".88" stop-color="#ff863e" stop-opacity="0"/>
+      <stop offset=".965" stop-color="#ff863e" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#ff863e" stop-opacity=".68"/>
+    </radialGradient>
+    <radialGradient id="moon" cx=".25" cy=".12" r=".9">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".18" stop-color="#ff863e"/>
+      <stop offset=".44" stop-color="#8b291d"/>
+      <stop offset=".72" stop-color="#080b1b"/>
+      <stop offset=".9" stop-color="#080918"/>
+      <stop offset="1" stop-color="#8b291d"/>
+    </radialGradient>
+    <clipPath id="disc"><circle cx="0" cy="0" r="22.7" fill="white"/></clipPath>
+    <linearGradient id="magma">
+      <stop offset="0" stop-color="#ffe8a0"/>
+      <stop offset=".2" stop-color="#ffac53"/>
+      <stop offset=".4" stop-color="#ffeb91"/>
+      <stop offset=".66" stop-color="#ff8e2c"/>
+      <stop offset="1" stop-color="#ef442c"/>
+    </linearGradient>
+    <mask id="carve" maskUnits="userSpaceOnUse" x="-33" y="-33" width="66" height="66">
+      <circle cx="0" cy="0" r="22.7" fill="white"/>
+      <path d="M-26-5L-12-3-6-8 1-6 7-13 19-16M1-6L-1 0 7 6 4 12 8 17 6 26" fill="none" stroke="black" stroke-width="4.8"/>
+    </mask>
+  </defs>
+  <style>
+    #themed, #themed:target ~ g {display:none}
+    #themed:target {display:inline}
+  </style>
+  <g id="themed">
+    <path fill="#c7e7dc" d="M0 0H108V108H0Z"/>
+    <g transform="translate(54 54)" color="#103e38" fill="currentColor">
+      <circle r="22.7" mask="url(#carve)"/>
+      <circle cx="12" cy="-25" r="3" fill="currentColor"/>
+    </g>
+  </g>
+  <g id="background"><path d="M0 0H108V108H0Z" fill="url(#sky)"/></g>
+  <g id="foreground" transform="translate(54 54)">
+    <circle cx="0" cy="0" r="22.7" fill="url(#globe)"/>
+    <g clip-path="url(#disc)">
+      <path d="M-7-13L-15-16-16-23 15-26 15-15 7-13 1-6-6-8Z" fill="#1c1021" opacity="0.32"/>
+      <path d="M-1 0L7 6 4 12-4 13-6 17-12 17-16 22-21 15-13 10-14 7-10 4-12-3-6-8 1-6Z" fill="#180d1c" opacity="0.6"/>
+      <path d="M-25-5L-12-3-6-8 1-6 7-13 15-15 17-23M-6-8L-7-13-15-16-16-23M1-6L-1 0 7 6 4 12 8 17 6 26M7 6L15 5 20 0 26 1" fill="none" opacity="0.18" stroke="#ff5214" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M7-13L13-7 12-3 17 0M4 12L-4 13-6 17-12 17-15 21M-12-3L-10 4-14 7-13 10-21 15M15 5L19 9 26 12" fill="none" opacity="0.28" stroke="#ff5214" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M-25-5L-12-3-6-8 1-6 7-13 15-15 17-23M-6-8L-7-13-15-16-16-23M1-6L-1 0 7 6 4 12 8 17 6 26M7 6L15 5 20 0 26 1" fill="none" opacity="0.37" stroke="#ff5214" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M7-13L13-7 12-3 17 0M4 12L-4 13-6 17-12 17-15 21M-12-3L-10 4-14 7-13 10-21 15M15 5L19 9 26 12" fill="none" opacity="0.88" stroke="#ff5214" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M-25-5L-12-3-6-8 1-6 7-13 15-15 17-23M-6-8L-7-13-15-16-16-23M1-6L-1 0 7 6 4 12 8 17 6 26M7 6L15 5 20 0 26 1" fill="none" stroke="url(#magma)" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M7-13L13-7 12-3 17 0M4 12L-4 13-6 17-12 17-15 21M-12-3L-10 4-14 7-13 10-21 15M15 5L19 9 26 12" fill="none" opacity="0.9" stroke="#ffab50" stroke-width="0.8"/>
+      <circle cx="1" cy="-6" r="1.4" fill="#fff1a5"/>
+      <circle cx="7" cy="6" r="1.1" fill="#ffdd79"/>
+    </g>
+    <circle cx="0" cy="0" r="22.7" fill="url(#limb)"/>
+    <circle cx="12" cy="-25" r="4.2" fill="url(#moon)"/>
+  </g>
+</svg>

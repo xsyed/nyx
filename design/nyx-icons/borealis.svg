@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="1080" height="1080">
+  <title>Nyx · Borealis</title>
+  <defs>
+    <radialGradient id="sky" cx=".37" cy=".33" r=".42">
+      <stop offset="0" stop-color="#166054"/>
+      <stop offset=".5" stop-color="#101425"/>
+      <stop offset=".88" stop-color="#050613"/>
+      <stop offset="1" stop-color="#03040b"/>
+    </radialGradient>
+    <radialGradient id="globe" cx=".25" cy=".12" r=".9">
+      <stop offset="0" stop-color="#e0fff9"/>
+      <stop offset=".08" stop-color="#70ffba"/>
+      <stop offset=".25" stop-color="#22967f"/>
+      <stop offset=".53" stop-color="#084745"/>
+      <stop offset=".8" stop-color="#041229"/>
+      <stop offset="1" stop-color="#0c2734"/>
+    </radialGradient>
+    <radialGradient id="limb" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#70ffba" stop-opacity="0"/>
+      <stop offset=".88" stop-color="#70ffba" stop-opacity="0"/>
+      <stop offset=".965" stop-color="#70ffba" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#70ffba" stop-opacity=".68"/>
+    </radialGradient>
+    <radialGradient id="moon" cx=".25" cy=".12" r=".9">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".18" stop-color="#70ffba"/>
+      <stop offset=".44" stop-color="#166054"/>
+      <stop offset=".72" stop-color="#080b1b"/>
+      <stop offset=".9" stop-color="#080918"/>
+      <stop offset="1" stop-color="#166054"/>
+    </radialGradient>
+    <clipPath id="disc"><circle cx="0" cy="0" r="23.4" fill="white"/></clipPath>
+    <linearGradient id="lights">
+      <stop offset="0" stop-color="#dafff9"/>
+      <stop offset=".26" stop-color="#70ffba"/>
+      <stop offset=".52" stop-color="#acffd6"/>
+      <stop offset=".8" stop-color="#49dfae"/>
+      <stop offset="1" stop-color="#56abf6"/>
+    </linearGradient>
+    <linearGradient id="veil" x1="0" y1="1" x2=".12" y2=".12">
+      <stop offset="0" stop-color="#70ffba" stop-opacity=".9"/>
+      <stop offset=".65" stop-color="#38efa3" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#11e59a" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="carve" maskUnits="userSpaceOnUse" x="-33" y="-33" width="66" height="66">
+      <circle cx="0" cy="0" r="23.4" fill="white"/>
+      <g transform="rotate(25)">
+      <path d="M-25-7C-14-22-9 2 3-6S18 6 27 1" fill="none" stroke="black" stroke-width="5.4"/>
+      </g>
+    </mask>
+  </defs>
+  <style>
+    #themed, #themed:target ~ g {display:none}
+    #themed:target {display:inline}
+  </style>
+  <g id="themed">
+    <path fill="#c7e7dc" d="M0 0H108V108H0Z"/>
+    <g transform="translate(54 54)" color="#103e38" fill="currentColor">
+      <circle r="23.4" mask="url(#carve)"/>
+      <circle cx="19" cy="-21" r="3" fill="currentColor"/>
+    </g>
+  </g>
+  <g id="background"><path d="M0 0H108V108H0Z" fill="url(#sky)"/></g>
+  <g id="foreground" transform="translate(54 54)">
+    <circle cx="0" cy="0" r="23.4" fill="url(#globe)"/>
+    <g clip-path="url(#disc)">
+      <g transform="rotate(25)">
+      <path d="M-25-7C-14-22-9 2 3-6S18 6 27 1L27-17Q6-27-29-24Z" fill="url(#veil)"/>
+      <path d="M-25-7C-14-22-9 2 3-6S18 6 27 1" fill="none" opacity="0.19" stroke="#56ffbb" stroke-width="6"/>
+      <path d="M-25-7C-14-22-9 2 3-6S18 6 27 1" fill="none" stroke="url(#lights)" stroke-width="2.1"/>
+      <path d="M-26-5C-13-18-9 8 5-3S19 10 27 4C15 13 13-4 5 0S-7 8-15-2T-26-5Z" fill="#7effbb" opacity="0.55"/>
+      <path d="M-24 6C-10-10-9 14 5 7S16 12 24 9C15 16 10 7 5 9S-6 14-11 9T-24 6Z" fill="#24938b" opacity="0.36"/>
+      <path d="M-19 14Q-6 22 10 15" fill="none" opacity="0.25" stroke="#4baca3" stroke-width="0.6"/>
+      </g>
+    </g>
+    <circle cx="0" cy="0" r="23.4" fill="url(#limb)"/>
+    <circle cx="19" cy="-21" r="3.8" fill="url(#moon)"/>
+  </g>
+</svg>

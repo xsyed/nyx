@@ -7,33 +7,39 @@
 *{box-sizing:border-box}
 body{margin:0;background:#e9e8f1;color:#181722;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;--hint:#636376;--line:#2321382a;--round:50%;--size:48px}
 body.dark{background:#232333;color:#fbfbff;--hint:#bebcd2;--line:#eeeaff38}
-main{width:min(1140px,91%);margin:auto;padding:45px 0}
+main{width:min(1140px,91%);margin:auto;padding:30px 0}
 header,footer,fieldset{display:flex;align-items:center}
 header,footer{justify-content:space-between;gap:14px;flex-wrap:wrap}
 h1{margin:0;font-size:40px;letter-spacing:-2px;font-weight:630}
-small,.letter,legend{font:550 12px/1.4 'SFMono-Regular',Menlo,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--hint)}
-section{display:grid;grid-template-columns:repeat(4,1fr);margin:28px 0 22px;padding:48px 0 34px;border-block:1px solid var(--line);gap:30px 0}
+small,legend{font:550 12px/1.4 'SFMono-Regular',Menlo,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--hint)}
+section{display:grid;grid-template-columns:repeat(4,1fr);margin:22px 0;padding:30px 0;border-block:1px solid var(--line);gap:38px 0}
 article{text-align:center;min-width:0}
 article+article{border-left:1px solid var(--line)}
 .icon{margin:auto;position:relative;overflow:hidden;border-radius:var(--round);width:72%;max-width:186px;aspect-ratio:1}
 .icon img{position:absolute;left:-25%;top:-25%;width:150%;height:150%}
-.letter{margin-top:28px}
-h2{font-weight:550;letter-spacing:-.5px;font-size:21px;margin:5px 0 24px}
-.mini{width:var(--size);border-radius:50%}
-.label{font-size:13px;margin:7px 0 0}
+h2{font-weight:550;letter-spacing:-.5px;font-size:19px;margin:3px 0 0}
+.mini{width:var(--size)}
 a{color:inherit;text-decoration:none;display:block}
 a:hover h2{text-decoration:underline;text-underline-offset:.2em}
-fieldset{border:0;gap:4px;padding:0;margin:0}
+fieldset{flex-wrap:wrap;min-width:0;border:0;gap:4px;padding:0;margin:0}
 legend{float:left;margin-right:10px}
 button{color:inherit;font:inherit;font-size:14px;background:transparent;padding:8px 14px;border-radius:30px;border:1px solid transparent;cursor:pointer}
 button:hover{border-color:var(--line)}
 button[aria-pressed=true]{background:#181722;color:#fff}
 .dark button[aria-pressed=true]{background:#e9e8f1;color:#181722}
-@media(max-width:760px){section{grid-template-columns:repeat(2,1fr);padding:28px 0}article:nth-child(3){border:0}header small{font-size:10px}main{padding:24px 0}h2{font-size:18px}.letter{margin-top:16px}footer{flex-direction:column;align-items:start}button{padding:8px}}
+.identity,.caption{display:flex;align-items:center;gap:12px}
+.identity{gap:26px}
+.caption{justify-content:center;margin-top:20px;text-align:left}
+.caption .mini{margin:0;flex-shrink:0}
+.caption small{font-size:11px;letter-spacing:.06em}
+article:nth-child(4n+1){border-left:0}
+@media(max-width:900px){section{grid-template-columns:repeat(2,1fr);padding:24px 0}article:nth-child(odd){border:0}main{padding:24px 0}footer{flex-direction:column;align-items:start}button{padding:8px}}
+@media(max-width:480px){.caption{flex-direction:column;text-align:center;margin-top:14px}.caption h2{font-size:17px}.identity{gap:12px;flex-wrap:wrap}.caption small{font-size:10px}}
 </style>
 <main>
-<header><h1>Nyx</h1><fieldset id="theme"><legend>Android icons</legend><button aria-pressed="true" value="">Color</button><button value="#themed">Themed</button></fieldset></header>
-<section aria-label="Four icon concepts"></section>
+<header><div class="identity"><h1>Nyx</h1><fieldset id="collection" aria-label="Collection"><button aria-pressed="true" value="planets">Insights planets</button><button aria-pressed="false" value="original">Original four</button></fieldset></div>
+<fieldset id="theme"><legend>Android icons</legend><button aria-pressed="true" value="">Color</button><button aria-pressed="false" value="#themed">Themed</button></fieldset></header>
+<section aria-label="Icon concepts"></section>
 <footer>
 <fieldset id="shape"><legend>Mask</legend><button aria-pressed="true" value="50%">Circle</button><button value="24%">Rounded</button><button value="0%">Square</button></fieldset>
 <fieldset id="size"><legend>Preview</legend><button value="32px">32 px</button><button aria-pressed="true" value="48px">48 px</button><button value="64px">64 px</button></fieldset>
@@ -41,25 +47,32 @@ button[aria-pressed=true]{background:#181722;color:#fff}
 </footer>
 </main>
 <script>
-const names=['Jade Flyby','Mint Orbit','Nightfall','Twin Worlds'];
-for(const [i,name] of names.entries()){
-  const src=name.toLowerCase().replace(' ','-')+'.svg';
-  const icon='<img src="'+src+'" alt="">';
-  document.querySelector('section').insertAdjacentHTML('beforeend',
-    '<article><a href="'+src+'" title="Open '+name+' SVG"><div class="icon">'+icon+
-    '</div><div class="letter">'+('ABCD'[i])+'</div><h2>'+name+'</h2></a>'+
-    '<div class="icon mini">'+icon+'</div><p class="label">Nyx</p></article>');
+const collections={
+  planets:[
+    ['A','Jade Flyby','Original'], ['E','Sea Glass','Travel'],
+    ['F','Borealis','Health'], ['G','Ice Crown','Clothes'],
+    ['H','Violet Veil','Housing'], ['I','Solar Storm','Food'],
+    ['J','Blue Tide','Internet'], ['K','Ember','Electricity']
+  ],
+  original:[['A','Jade Flyby'],['B','Mint Orbit'],['C','Nightfall'],['D','Twin Worlds']]
+};
+function render(){
+  const selection=id=>document.querySelector('#'+id+' [aria-pressed=true]').value;
+  document.querySelector('section').innerHTML=collections[selection('collection')].map(([letter,name,source])=>{
+    const src=name.toLowerCase().replace(' ','-')+'.svg'+selection('theme');
+    const icon='<img src="'+src+'" alt="">';
+    return '<article><a href="'+src+'" title="Open '+name+' SVG"><div class="icon">'+icon+
+      '</div><div class="caption"><div class="icon mini">'+icon+'</div><div><small>'+
+      letter+(source?' · '+source:'')+'</small><h2>'+name+'</h2></div></div></a></article>';
+  }).join('');
 }
+render();
 for(const group of document.querySelectorAll('fieldset')){
+  for(const b of group.querySelectorAll('button:not([aria-pressed])'))b.setAttribute('aria-pressed','false');
   group.onclick=({target})=>{
     if(target.tagName!=='BUTTON')return;
     for(const b of group.querySelectorAll('button'))b.setAttribute('aria-pressed',b===target);
-    if(group.id==='theme'){
-      for(const link of document.querySelectorAll('article a')){
-        link.hash=target.value;
-        for(const img of link.parentElement.querySelectorAll('img'))img.src=link.href;
-      }
-    }
+    if(group.id==='theme'||group.id==='collection')render();
     else if(group.id==='wall')document.body.classList.toggle('dark',target.value==='dark');
     else document.body.style.setProperty(group.id==='shape'?'--round':'--size',target.value);
   };

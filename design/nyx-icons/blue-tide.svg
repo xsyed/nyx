@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="1080" height="1080">
+  <title>Nyx · Blue Tide</title>
+  <defs>
+    <radialGradient id="sky" cx=".37" cy=".33" r=".42">
+      <stop offset="0" stop-color="#1446ac"/>
+      <stop offset=".5" stop-color="#101425"/>
+      <stop offset=".88" stop-color="#050613"/>
+      <stop offset="1" stop-color="#03040b"/>
+    </radialGradient>
+    <radialGradient id="globe" cx=".25" cy=".12" r=".9">
+      <stop offset="0" stop-color="#e7ffff"/>
+      <stop offset=".14" stop-color="#8cdfff"/>
+      <stop offset=".29" stop-color="#438bff"/>
+      <stop offset=".46" stop-color="#2453dc"/>
+      <stop offset=".68" stop-color="#191d83"/>
+      <stop offset=".92" stop-color="#070d31"/>
+      <stop offset="1" stop-color="#0b1535"/>
+    </radialGradient>
+    <radialGradient id="limb" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#a3f6ff" stop-opacity="0"/>
+      <stop offset=".88" stop-color="#a3f6ff" stop-opacity="0"/>
+      <stop offset=".965" stop-color="#a3f6ff" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#a3f6ff" stop-opacity=".68"/>
+    </radialGradient>
+    <radialGradient id="moon" cx=".25" cy=".12" r=".9">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".18" stop-color="#a3f6ff"/>
+      <stop offset=".44" stop-color="#1446ac"/>
+      <stop offset=".72" stop-color="#080b1b"/>
+      <stop offset=".9" stop-color="#080918"/>
+      <stop offset="1" stop-color="#1446ac"/>
+    </radialGradient>
+    <clipPath id="disc"><circle cx="0" cy="0" r="22.4" fill="white"/></clipPath>
+    <linearGradient id="foam">
+      <stop offset="0" stop-color="#6ca8ff"/>
+      <stop offset=".22" stop-color="#a3f6ff"/>
+      <stop offset=".46" stop-color="#e4ffff"/>
+      <stop offset=".62" stop-color="#56f4ff"/>
+      <stop offset="1" stop-color="#5b6cfa"/>
+    </linearGradient>
+    <mask id="carve" maskUnits="userSpaceOnUse" x="-33" y="-33" width="66" height="66">
+      <circle cx="0" cy="0" r="22.4" fill="white"/>
+      <g transform="rotate(-35)">
+      <path d="M-25 0C-11 15-5-17 9-5Q17 3 26-2" fill="none" stroke="black" stroke-width="5"/>
+      <path d="M-26 10C-11 22-5 1 6 6Q18 12 25 9" fill="none" stroke="black" stroke-width="3"/>
+      </g>
+    </mask>
+  </defs>
+  <style>
+    #themed, #themed:target ~ g {display:none}
+    #themed:target {display:inline}
+  </style>
+  <g id="themed">
+    <path fill="#c7e7dc" d="M0 0H108V108H0Z"/>
+    <g transform="translate(54 54)" color="#103e38" fill="currentColor">
+      <circle r="22.4" mask="url(#carve)"/>
+      <circle cx="-25" cy="-13" r="3" fill="currentColor"/>
+      <circle cx="-17" cy="-23" r="2.6" fill="currentColor"/>
+    </g>
+  </g>
+  <g id="background"><path d="M0 0H108V108H0Z" fill="url(#sky)"/></g>
+  <g id="foreground" transform="translate(54 54)">
+    <circle cx="0" cy="0" r="22.4" fill="url(#globe)"/>
+    <g clip-path="url(#disc)">
+      <g transform="rotate(-35)">
+      <path d="M-27-10Q-5-5-2-10Q11-19 26-9L26-7C7-16 1 1-27-5Z" fill="#a3f6ff" opacity="0.44"/>
+      <path d="M-25 0C-11 15-5-17 9-5Q17 3 26-2V6C12 9 10-1 4 0S-14 20-25 3Z" fill="url(#foam)" opacity="0.76"/>
+      <path d="M-25 0C-11 15-5-17 9-5Q17 3 26-2" fill="none" stroke="url(#foam)" stroke-width="1.8"/>
+      <path d="M-26-4C-9 10-6-15 10-8S23-6 27-6" fill="none" opacity="0.67" stroke="#c3ffff" stroke-width="1"/>
+      <path d="M-25 8C-8 19-6-3 9 4Q16 8 27 8V13C9 12 12 5 5 6Q0 7-5 12T-24 14Z" fill="#2877ff" opacity="0.76"/>
+      <path d="M-25 14Q-10 19 0 12T24 14" fill="none" opacity="0.46" stroke="#749cfc" stroke-width="1"/>
+      <path d="M-24-16Q-9-10 6-16T24-13" fill="none" opacity="0.46" stroke="#e5fdff" stroke-width="1.1"/>
+      </g>
+    </g>
+    <circle cx="0" cy="0" r="22.4" fill="url(#limb)"/>
+    <circle cx="-25" cy="-13" r="3.8" fill="url(#moon)"/>
+    <circle cx="-17" cy="-23" r="2.6" fill="url(#moon)"/>
+  </g>
+</svg>
