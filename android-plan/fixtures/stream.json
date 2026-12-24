@@ -1,0 +1,905 @@
+{
+  "businessDate": "2026-12-24",
+  "formatLocale": "en-US",
+  "limits": {
+    "Housing": 120000,
+    "Other": 90000,
+    "Food": 60000,
+    "Transport": 30000
+  },
+  "months": {
+    "2026-10": {
+      "rows": [
+        {
+          "id": 10001,
+          "date": "2026-10-24",
+          "description": "Groceries",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 5334,
+          "account": "Checking"
+        },
+        {
+          "id": 10002,
+          "date": "2026-10-24",
+          "description": "Cashback",
+          "direction": "income",
+          "category": null,
+          "amount_hundredths": 2550,
+          "account": "Checking"
+        },
+        {
+          "id": 10003,
+          "date": "2026-10-24",
+          "description": "Metro pass",
+          "direction": "expense",
+          "category": "Transport",
+          "amount_hundredths": 2072,
+          "account": "Credit card"
+        },
+        {
+          "id": 10004,
+          "date": "2026-10-23",
+          "description": "Bookstore",
+          "direction": "expense",
+          "category": "Gifts",
+          "amount_hundredths": 8610,
+          "account": "Checking"
+        },
+        {
+          "id": 10005,
+          "date": "2026-10-23",
+          "description": "Farmers market",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 11375,
+          "account": "Credit card"
+        },
+        {
+          "id": 10006,
+          "date": "2026-10-22",
+          "description": "Airport express",
+          "direction": "expense",
+          "category": "Transport",
+          "amount_hundredths": 1628,
+          "account": "Credit card"
+        },
+        {
+          "id": 10007,
+          "date": "2026-10-22",
+          "description": "Household essentials",
+          "direction": "expense",
+          "category": "Other",
+          "amount_hundredths": 798,
+          "account": "Checking"
+        },
+        {
+          "id": 10008,
+          "date": "2026-10-21",
+          "description": "Building fee",
+          "direction": "expense",
+          "category": "Housing",
+          "amount_hundredths": 4650,
+          "account": "Credit card"
+        },
+        {
+          "id": 10009,
+          "date": "2026-10-21",
+          "description": "Noodle bar",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 6301,
+          "account": "Credit card"
+        },
+        {
+          "id": 10010,
+          "date": "2026-10-20",
+          "description": "Flight to Lisbon",
+          "direction": "expense",
+          "category": "Travel",
+          "amount_hundredths": 25215,
+          "account": "Checking"
+        },
+        {
+          "id": 10011,
+          "date": "2026-10-15",
+          "description": "Paycheck",
+          "direction": "income",
+          "category": null,
+          "amount_hundredths": 211650,
+          "account": "Checking"
+        },
+        {
+          "id": 10012,
+          "date": "2026-10-14",
+          "description": "Farmers market",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 9204,
+          "account": "Credit card"
+        },
+        {
+          "id": 10013,
+          "date": "2026-10-12",
+          "description": "Car service",
+          "direction": "expense",
+          "category": "Transport",
+          "amount_hundredths": 14060,
+          "account": "Checking"
+        },
+        {
+          "id": 10014,
+          "date": "2026-10-11",
+          "description": "Concert",
+          "direction": "expense",
+          "category": "Concerts",
+          "amount_hundredths": 9225,
+          "account": "Credit card"
+        },
+        {
+          "id": 10015,
+          "date": "2026-10-10",
+          "description": "Groceries",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 9617,
+          "account": "Credit card"
+        },
+        {
+          "id": 10016,
+          "date": "2026-10-09",
+          "description": "Pharmacy",
+          "direction": "expense",
+          "category": "Health",
+          "amount_hundredths": 5535,
+          "account": "Checking"
+        },
+        {
+          "id": 10017,
+          "date": "2026-10-08",
+          "description": "Fuel",
+          "direction": "expense",
+          "category": "Transport",
+          "amount_hundredths": 3848,
+          "account": "Credit card"
+        },
+        {
+          "id": 10018,
+          "date": "2026-10-07",
+          "description": "Bakery and market",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 4661,
+          "account": "Credit card"
+        },
+        {
+          "id": 10019,
+          "date": "2026-10-05",
+          "description": "Household essentials",
+          "direction": "expense",
+          "category": "Other",
+          "amount_hundredths": 2767,
+          "account": "Checking"
+        },
+        {
+          "id": 10020,
+          "date": "2026-10-04",
+          "description": "Metro pass",
+          "direction": "expense",
+          "category": "Transport",
+          "amount_hundredths": 3552,
+          "account": "Credit card"
+        },
+        {
+          "id": 10021,
+          "date": "2026-10-03",
+          "description": "Farmers market",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 14868,
+          "account": "Credit card"
+        },
+        {
+          "id": 10022,
+          "date": "2026-10-02",
+          "description": "Rent",
+          "direction": "expense",
+          "category": "Housing",
+          "amount_hundredths": 97650,
+          "account": "Checking"
+        },
+        {
+          "id": 10023,
+          "date": "2026-10-01",
+          "description": "Paycheck",
+          "direction": "income",
+          "category": null,
+          "amount_hundredths": 214200,
+          "account": "Checking"
+        },
+        {
+          "id": 10024,
+          "date": "2026-10-19",
+          "description": "Hydro bill",
+          "direction": "expense",
+          "category": "Electricity",
+          "amount_hundredths": 5966,
+          "account": "Credit card"
+        },
+        {
+          "id": 10025,
+          "date": "2026-10-19",
+          "description": "Paperbacks",
+          "direction": "expense",
+          "category": "Books",
+          "amount_hundredths": 1722,
+          "account": "Checking"
+        },
+        {
+          "id": 10026,
+          "date": "2026-10-19",
+          "description": "Pet shop",
+          "direction": "expense",
+          "category": "Pets",
+          "amount_hundredths": 2768,
+          "account": "Credit card"
+        },
+        {
+          "id": 10027,
+          "date": "2026-10-05",
+          "description": "Gym membership",
+          "direction": "expense",
+          "category": "Fitness",
+          "amount_hundredths": 3690,
+          "account": "Credit card"
+        },
+        {
+          "id": 10028,
+          "date": "2026-10-05",
+          "description": "Mobile plan",
+          "direction": "expense",
+          "category": "Phone",
+          "amount_hundredths": 2460,
+          "account": "Checking"
+        },
+        {
+          "id": 10029,
+          "date": "2026-10-19",
+          "description": "Café Luna",
+          "direction": "expense",
+          "category": "Coffee",
+          "amount_hundredths": 1046,
+          "account": "Credit card"
+        },
+        {
+          "id": 10030,
+          "date": "2026-10-05",
+          "description": "Cloud storage",
+          "direction": "expense",
+          "category": "Subscriptions",
+          "amount_hundredths": 1538,
+          "account": "Credit card"
+        }
+      ],
+      "expected": {
+        "income": 428400,
+        "expenses": 260160,
+        "net": 168240,
+        "covered": 192385,
+        "left": 107615,
+        "amounts": {
+          "Food": 61360,
+          "Transport": 25160,
+          "Gifts": 8610,
+          "Other": 3565,
+          "Housing": 102300,
+          "Travel": 25215,
+          "Concerts": 9225,
+          "Health": 5535,
+          "Electricity": 5966,
+          "Books": 1722,
+          "Pets": 2768,
+          "Fitness": 3690,
+          "Phone": 2460,
+          "Coffee": 1046,
+          "Subscriptions": 1538
+        }
+      }
+    },
+    "2026-11": {
+      "rows": [
+        {
+          "id": 11001,
+          "date": "2026-11-24",
+          "description": "Groceries",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 5198,
+          "account": "Checking"
+        },
+        {
+          "id": 11002,
+          "date": "2026-11-24",
+          "description": "Cashback",
+          "direction": "income",
+          "category": null,
+          "amount_hundredths": 2425,
+          "account": "Checking"
+        },
+        {
+          "id": 11003,
+          "date": "2026-11-24",
+          "description": "Metro pass",
+          "direction": "expense",
+          "category": "Transport",
+          "amount_hundredths": 1736,
+          "account": "Credit card"
+        },
+        {
+          "id": 11004,
+          "date": "2026-11-23",
+          "description": "Bookstore",
+          "direction": "expense",
+          "category": "Gifts",
+          "amount_hundredths": 4340,
+          "account": "Checking"
+        },
+        {
+          "id": 11005,
+          "date": "2026-11-23",
+          "description": "Farmers market",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 11086,
+          "account": "Credit card"
+        },
+        {
+          "id": 11006,
+          "date": "2026-11-22",
+          "description": "Airport express",
+          "direction": "expense",
+          "category": "Transport",
+          "amount_hundredths": 1364,
+          "account": "Credit card"
+        },
+        {
+          "id": 11007,
+          "date": "2026-11-22",
+          "description": "Household essentials",
+          "direction": "expense",
+          "category": "Other",
+          "amount_hundredths": 403,
+          "account": "Checking"
+        },
+        {
+          "id": 11008,
+          "date": "2026-11-21",
+          "description": "Building fee",
+          "direction": "expense",
+          "category": "Housing",
+          "amount_hundredths": 4900,
+          "account": "Credit card"
+        },
+        {
+          "id": 11009,
+          "date": "2026-11-21",
+          "description": "Noodle bar",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 6141,
+          "account": "Credit card"
+        },
+        {
+          "id": 11010,
+          "date": "2026-11-20",
+          "description": "Flight to Lisbon",
+          "direction": "expense",
+          "category": "Other",
+          "amount_hundredths": 12710,
+          "account": "Checking"
+        },
+        {
+          "id": 11011,
+          "date": "2026-11-15",
+          "description": "Paycheck",
+          "direction": "income",
+          "category": null,
+          "amount_hundredths": 201275,
+          "account": "Checking"
+        },
+        {
+          "id": 11012,
+          "date": "2026-11-14",
+          "description": "Farmers market",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 8970,
+          "account": "Credit card"
+        },
+        {
+          "id": 11013,
+          "date": "2026-11-12",
+          "description": "Car service",
+          "direction": "expense",
+          "category": "Transport",
+          "amount_hundredths": 11780,
+          "account": "Checking"
+        },
+        {
+          "id": 11014,
+          "date": "2026-11-11",
+          "description": "Concert",
+          "direction": "expense",
+          "category": "Concerts",
+          "amount_hundredths": 4650,
+          "account": "Credit card"
+        },
+        {
+          "id": 11015,
+          "date": "2026-11-10",
+          "description": "Groceries",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 9373,
+          "account": "Credit card"
+        },
+        {
+          "id": 11016,
+          "date": "2026-11-09",
+          "description": "Pharmacy",
+          "direction": "expense",
+          "category": "Health",
+          "amount_hundredths": 2790,
+          "account": "Checking"
+        },
+        {
+          "id": 11017,
+          "date": "2026-11-08",
+          "description": "Fuel",
+          "direction": "expense",
+          "category": "Transport",
+          "amount_hundredths": 3224,
+          "account": "Credit card"
+        },
+        {
+          "id": 11018,
+          "date": "2026-11-07",
+          "description": "Bakery and market",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 4543,
+          "account": "Credit card"
+        },
+        {
+          "id": 11019,
+          "date": "2026-11-05",
+          "description": "Household essentials",
+          "direction": "expense",
+          "category": "Other",
+          "amount_hundredths": 1395,
+          "account": "Checking"
+        },
+        {
+          "id": 11020,
+          "date": "2026-11-04",
+          "description": "Metro pass",
+          "direction": "expense",
+          "category": "Transport",
+          "amount_hundredths": 2976,
+          "account": "Credit card"
+        },
+        {
+          "id": 11021,
+          "date": "2026-11-03",
+          "description": "Farmers market",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 14490,
+          "account": "Credit card"
+        },
+        {
+          "id": 11022,
+          "date": "2026-11-02",
+          "description": "Rent",
+          "direction": "expense",
+          "category": "Housing",
+          "amount_hundredths": 102900,
+          "account": "Checking"
+        },
+        {
+          "id": 11023,
+          "date": "2026-11-01",
+          "description": "Paycheck",
+          "direction": "income",
+          "category": null,
+          "amount_hundredths": 203700,
+          "account": "Checking"
+        },
+        {
+          "id": 11024,
+          "date": "2026-11-19",
+          "description": "Hydro bill",
+          "direction": "expense",
+          "category": "Electricity",
+          "amount_hundredths": 3007,
+          "account": "Credit card"
+        },
+        {
+          "id": 11025,
+          "date": "2026-11-19",
+          "description": "Paperbacks",
+          "direction": "expense",
+          "category": "Books",
+          "amount_hundredths": 868,
+          "account": "Checking"
+        },
+        {
+          "id": 11026,
+          "date": "2026-11-19",
+          "description": "Pet shop",
+          "direction": "expense",
+          "category": "Pets",
+          "amount_hundredths": 1395,
+          "account": "Credit card"
+        },
+        {
+          "id": 11027,
+          "date": "2026-11-05",
+          "description": "Gym membership",
+          "direction": "expense",
+          "category": "Fitness",
+          "amount_hundredths": 1860,
+          "account": "Credit card"
+        },
+        {
+          "id": 11028,
+          "date": "2026-11-05",
+          "description": "Mobile plan",
+          "direction": "expense",
+          "category": "Phone",
+          "amount_hundredths": 1240,
+          "account": "Checking"
+        },
+        {
+          "id": 11029,
+          "date": "2026-11-19",
+          "description": "Café Luna",
+          "direction": "expense",
+          "category": "Coffee",
+          "amount_hundredths": 527,
+          "account": "Credit card"
+        },
+        {
+          "id": 11030,
+          "date": "2026-11-05",
+          "description": "Cloud storage",
+          "direction": "expense",
+          "category": "Subscriptions",
+          "amount_hundredths": 775,
+          "account": "Credit card"
+        }
+      ],
+      "expected": {
+        "income": 407400,
+        "expenses": 224641,
+        "net": 182759,
+        "covered": 203189,
+        "left": 96811,
+        "amounts": {
+          "Food": 59801,
+          "Transport": 21080,
+          "Gifts": 4340,
+          "Other": 14508,
+          "Housing": 107800,
+          "Concerts": 4650,
+          "Health": 2790,
+          "Electricity": 3007,
+          "Books": 868,
+          "Pets": 1395,
+          "Fitness": 1860,
+          "Phone": 1240,
+          "Coffee": 527,
+          "Subscriptions": 775
+        }
+      }
+    },
+    "2026-12": {
+      "rows": [
+        {
+          "id": 12001,
+          "date": "2026-12-24",
+          "description": "Groceries",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 4520,
+          "account": "Checking"
+        },
+        {
+          "id": 12002,
+          "date": "2026-12-24",
+          "description": "Cashback",
+          "direction": "income",
+          "category": null,
+          "amount_hundredths": 2500,
+          "account": "Checking"
+        },
+        {
+          "id": 12003,
+          "date": "2026-12-24",
+          "description": "Metro pass",
+          "direction": "expense",
+          "category": "Transport",
+          "amount_hundredths": 2800,
+          "account": "Credit card"
+        },
+        {
+          "id": 12004,
+          "date": "2026-12-23",
+          "description": "Bookstore",
+          "direction": "expense",
+          "category": "Gifts",
+          "amount_hundredths": 7000,
+          "account": "Checking"
+        },
+        {
+          "id": 12005,
+          "date": "2026-12-23",
+          "description": "Farmers market",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 9640,
+          "account": "Credit card"
+        },
+        {
+          "id": 12006,
+          "date": "2026-12-22",
+          "description": "Airport express",
+          "direction": "expense",
+          "category": "Transport",
+          "amount_hundredths": 2200,
+          "account": "Credit card"
+        },
+        {
+          "id": 12007,
+          "date": "2026-12-22",
+          "description": "Household essentials",
+          "direction": "expense",
+          "category": "Other",
+          "amount_hundredths": 650,
+          "account": "Checking"
+        },
+        {
+          "id": 12008,
+          "date": "2026-12-21",
+          "description": "Building fee",
+          "direction": "expense",
+          "category": "Housing",
+          "amount_hundredths": 5000,
+          "account": "Credit card"
+        },
+        {
+          "id": 12009,
+          "date": "2026-12-21",
+          "description": "Noodle bar",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 5340,
+          "account": "Credit card"
+        },
+        {
+          "id": 12010,
+          "date": "2026-12-20",
+          "description": "Flight to Lisbon",
+          "direction": "expense",
+          "category": "Travel",
+          "amount_hundredths": 20500,
+          "account": "Checking"
+        },
+        {
+          "id": 12011,
+          "date": "2026-12-15",
+          "description": "Paycheck",
+          "direction": "income",
+          "category": null,
+          "amount_hundredths": 207500,
+          "account": "Checking"
+        },
+        {
+          "id": 12012,
+          "date": "2026-12-14",
+          "description": "Farmers market",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 7800,
+          "account": "Credit card"
+        },
+        {
+          "id": 12013,
+          "date": "2026-12-12",
+          "description": "Car service",
+          "direction": "expense",
+          "category": "Transport",
+          "amount_hundredths": 19000,
+          "account": "Checking"
+        },
+        {
+          "id": 12014,
+          "date": "2026-12-11",
+          "description": "Concert",
+          "direction": "expense",
+          "category": "Concerts",
+          "amount_hundredths": 7500,
+          "account": "Credit card"
+        },
+        {
+          "id": 12015,
+          "date": "2026-12-10",
+          "description": "Groceries",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 8150,
+          "account": "Credit card"
+        },
+        {
+          "id": 12016,
+          "date": "2026-12-09",
+          "description": "Pharmacy",
+          "direction": "expense",
+          "category": "Health",
+          "amount_hundredths": 4500,
+          "account": "Checking"
+        },
+        {
+          "id": 12017,
+          "date": "2026-12-08",
+          "description": "Fuel",
+          "direction": "expense",
+          "category": "Transport",
+          "amount_hundredths": 5200,
+          "account": "Credit card"
+        },
+        {
+          "id": 12018,
+          "date": "2026-12-07",
+          "description": "Bakery and market",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 3950,
+          "account": "Credit card"
+        },
+        {
+          "id": 12019,
+          "date": "2026-12-05",
+          "description": "Household essentials",
+          "direction": "expense",
+          "category": "Other",
+          "amount_hundredths": 2250,
+          "account": "Checking"
+        },
+        {
+          "id": 12020,
+          "date": "2026-12-04",
+          "description": "Metro pass",
+          "direction": "expense",
+          "category": "Transport",
+          "amount_hundredths": 4800,
+          "account": "Credit card"
+        },
+        {
+          "id": 12021,
+          "date": "2026-12-03",
+          "description": "Farmers market",
+          "direction": "expense",
+          "category": "Food",
+          "amount_hundredths": 12600,
+          "account": "Credit card"
+        },
+        {
+          "id": 12022,
+          "date": "2026-12-02",
+          "description": "Rent",
+          "direction": "expense",
+          "category": "Housing",
+          "amount_hundredths": 105000,
+          "account": "Checking"
+        },
+        {
+          "id": 12023,
+          "date": "2026-12-01",
+          "description": "Paycheck",
+          "direction": "income",
+          "category": null,
+          "amount_hundredths": 210000,
+          "account": "Checking"
+        },
+        {
+          "id": 12024,
+          "date": "2026-12-19",
+          "description": "Hydro bill",
+          "direction": "expense",
+          "category": "Electricity",
+          "amount_hundredths": 4850,
+          "account": "Credit card"
+        },
+        {
+          "id": 12025,
+          "date": "2026-12-19",
+          "description": "Paperbacks",
+          "direction": "expense",
+          "category": "Books",
+          "amount_hundredths": 1400,
+          "account": "Checking"
+        },
+        {
+          "id": 12026,
+          "date": "2026-12-19",
+          "description": "Pet shop",
+          "direction": "expense",
+          "category": "Pets",
+          "amount_hundredths": 2250,
+          "account": "Credit card"
+        },
+        {
+          "id": 12027,
+          "date": "2026-12-05",
+          "description": "Gym membership",
+          "direction": "expense",
+          "category": "Fitness",
+          "amount_hundredths": 3000,
+          "account": "Credit card"
+        },
+        {
+          "id": 12028,
+          "date": "2026-12-05",
+          "description": "Mobile plan",
+          "direction": "expense",
+          "category": "Phone",
+          "amount_hundredths": 2000,
+          "account": "Checking"
+        },
+        {
+          "id": 12029,
+          "date": "2026-12-19",
+          "description": "Café Luna",
+          "direction": "expense",
+          "category": "Coffee",
+          "amount_hundredths": 850,
+          "account": "Credit card"
+        },
+        {
+          "id": 12030,
+          "date": "2026-12-05",
+          "description": "Cloud storage",
+          "direction": "expense",
+          "category": "Subscriptions",
+          "amount_hundredths": 1250,
+          "account": "Credit card"
+        }
+      ],
+      "expected": {
+        "income": 420000,
+        "expenses": 254000,
+        "net": 166000,
+        "covered": 198900,
+        "left": 101100,
+        "amounts": {
+          "Food": 52000,
+          "Transport": 34000,
+          "Gifts": 7000,
+          "Other": 2900,
+          "Housing": 110000,
+          "Travel": 20500,
+          "Concerts": 7500,
+          "Health": 4500,
+          "Electricity": 4850,
+          "Books": 1400,
+          "Pets": 2250,
+          "Fitness": 3000,
+          "Phone": 2000,
+          "Coffee": 850,
+          "Subscriptions": 1250
+        }
+      }
+    }
+  }
+}

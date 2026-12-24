@@ -68,11 +68,15 @@ The local identity check that protects financial details after five minutes away
 **Phone authorization**  
 Permission from the signed-in user for the phone to access that user’s expense records.
 
+**Draft**
+An unsaved entry or edit that stays available during a connection loss while the app process lives.
+
 ## Relationships
 
 - Each **Transaction** belongs to one **Expense month** and has at most one category and one account.
 - **Expense month** determines Activity, **Monthly balance** and **Spending split**. **Budget month** determines which expenses reduce each **Category budget**.
 - A month can have many **Transactions**, including none classified as expenses.
+- Month navigation includes gaps between the earliest relevant period, the current month and the latest relevant period. Viewing a missing **Expense month** creates nothing. Saving the first entry creates the month and **Transaction** together.
 - An **Unassigned transaction** is visible in Activity and excluded from both **Monthly balance** and **Spending split** until classified.
 - An **Uncategorized expense** reduces **Monthly balance** and contributes to **Spending split**.
 - Spending outside categories with a **Category budget** leaves **Budget left** unchanged.
@@ -80,6 +84,9 @@ Permission from the signed-in user for the phone to access that user’s expense
 - Setting or changing the category on an existing **Transaction** teaches the user’s **Merchant rule** for that description. Earlier transactions retain their own categories.
 - Activity shows the **Possible duplicate count** only when it is positive. Review happens on the website. Each record counts toward its usual totals until the user changes it.
 - One **Phone authorization** can span many **App unlocks**.
+- Each new **Phone authorization** requires a fresh authenticator or recovery code, even in a remembered browser. Regular use renews access until sign-out, revocation or 30 days of inactivity.
+- A saved **Phone authorization** requires **App unlock** after a process restart. Fresh browser verification opens Balance directly.
+- While offline, the unlocked app can show the last loaded month as out of date and keep a **Draft** for the same user. A save needs a connection.
 
 ## Example dialogue
 
