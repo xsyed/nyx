@@ -82,6 +82,52 @@ class SessionTokensTest {
     }
 
     @Test
+    fun offlineBeforeTransmissionPreservesGrantUntilExplicitRetry() = runTest {
+        var now = 0L
+        val store = Store()
+        var attempts = 0
+        val tokens = SessionTokens(store, { now }) {
+            assertEquals("r1", it)
+            assertFalse(store.present)
+            if (++attempts == 1) throw RenewalNotSent()
+            Grant("second", "r2", 900)
+        }
+        assertTrue(tokens.authorize { Grant("first", "r1", 900) })
+        now = 900_000
+        assertTrue(runCatching { tokens.token(null) }.exceptionOrNull() is RenewalNotSent)
+        assertTrue(tokens.hasGrant)
+        assertEquals("r1", store.value)
+        assertEquals(1, attempts)
+        assertEquals("second", tokens.token(null))
+        assertEquals("r2", store.value)
+        assertEquals(2, attempts)
+    }
+
+    @Test
+    fun concurrentOfflineReadersShareOneFailedConnection() = runTest {
+        val store = Store("saved")
+        val connecting = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        var attempts = 0
+        val tokens = SessionTokens(store, { 0L }) {
+            if (++attempts == 1) {
+                connecting.complete(Unit)
+                release.await()
+                throw RenewalNotSent()
+            }
+            Grant("new", "replacement", 900)
+        }
+        val readers = List(5) { async { runCatching { tokens.token(null) }.exceptionOrNull() } }
+        connecting.await()
+        release.complete(Unit)
+        assertTrue(readers.awaitAll().all { it is RenewalNotSent })
+        assertEquals(1, attempts)
+        assertEquals("saved", store.value)
+        assertEquals("new", tokens.token(null))
+        assertEquals(2, attempts)
+    }
+
+    @Test
     fun offlineSignOutRemovesLocalAccessBeforeRevocation() = runTest {
         val store = Store()
         val tokens = SessionTokens(store, { 0L }) { error("unexpected renewal") }

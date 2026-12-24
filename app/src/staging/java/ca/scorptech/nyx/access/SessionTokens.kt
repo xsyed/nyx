@@ -20,6 +20,7 @@ internal class SessionTokens(
     private val mutex = Mutex()
     private var access: String? = null
     private var deadline = 0L
+    @Volatile private var unsentRenewals = 0L
 
     @Volatile
     var hasGrant = store.present
@@ -30,11 +31,22 @@ internal class SessionTokens(
         replace(null, exchange) != null
     }
 
-    suspend fun token(rejected: String?): String? = mutex.withLock {
-        if (!hasGrant) return@withLock null
-        access?.let { if (it != rejected && elapsed() < deadline) return@withLock it }
-        val refresh = consume() ?: return@withLock null
-        replace(refresh) { rotate(refresh) }
+    suspend fun token(rejected: String?): String? {
+        val observed = unsentRenewals
+        return mutex.withLock {
+            if (!hasGrant) return@withLock null
+            access?.let { if (it != rejected && elapsed() < deadline) return@withLock it }
+            // Waiters share the failed connection attempt. A later request may try again.
+            if (observed != unsentRenewals) throw RenewalNotSent()
+            val refresh = consume() ?: return@withLock null
+            try {
+                replace(refresh) { rotate(refresh) }
+            } catch (offline: RenewalNotSent) {
+                if (!persist(refresh)) return@withLock null
+                unsentRenewals++
+                throw offline
+            }
+        }
     }
 
     suspend fun signOut(revoke: suspend (String) -> Boolean): Boolean = mutex.withLock {
@@ -58,12 +70,17 @@ internal class SessionTokens(
         ) return null
         deadline = sentAt + next.seconds * 1000L
         if (elapsed() >= deadline) return null
-        if (runCatching { store.save(next.refresh) }.isFailure) {
-            runCatching { store.clear() }
-            return null
-        }
+        if (!persist(next.refresh)) return null
         access = next.access
-        hasGrant = true
         return next.access
+    }
+
+    private fun persist(refresh: String): Boolean {
+        if (runCatching { store.save(refresh) }.isFailure) {
+            runCatching { store.clear() }
+            return false
+        }
+        hasGrant = true
+        return true
     }
 }

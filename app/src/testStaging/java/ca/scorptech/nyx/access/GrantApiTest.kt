@@ -1,6 +1,7 @@
 package ca.scorptech.nyx.access
 
 import java.io.IOException
+import java.net.UnknownHostException
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
@@ -53,6 +54,21 @@ class GrantApiTest {
         }.build()
         assertNull(GrantApi(origin, http).rotate("refresh"))
         assertEquals(1, attempts)
+    }
+
+    @Test
+    fun onlyUnsentRenewalCanBeRetriedAfterNameResolutionFailure() {
+        for (started in listOf(false, true)) {
+            val client = OkHttpClient.Builder().addInterceptor { chain ->
+                if (started) checkNotNull(chain.request().body).writeTo(Buffer())
+                throw UnknownHostException()
+            }.build()
+            val api = GrantApi(origin, client)
+            assertNull(api.exchange("code", "verifier"))
+            assertFalse(api.revoke("test"))
+            if (started) assertNull(api.rotate("test"))
+            else assertTrue(runCatching { api.rotate("test") }.exceptionOrNull() is RenewalNotSent)
+        }
     }
 
     @Test

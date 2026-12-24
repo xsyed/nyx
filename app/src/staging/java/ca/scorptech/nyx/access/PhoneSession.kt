@@ -20,7 +20,15 @@ import net.openid.appauth.AuthorizationService
 import net.openid.appauth.AuthorizationServiceConfiguration
 import net.openid.appauth.ResponseTypeValues
 
-internal class PhoneSession(private val context: Context) {
+internal interface PhoneAccess {
+    val hasGrant: Boolean
+    fun signIn(launch: (Intent) -> Unit)
+    suspend fun complete(data: Intent?): Boolean
+    suspend fun signOut(): Boolean
+    fun close()
+}
+
+internal class PhoneSession(private val context: Context) : PhoneAccess {
     private val origin = BuildConfig.NYX_ORIGIN
     private val api = GrantApi(origin)
     private val tokens = SessionTokens(PhoneCredentials(context, origin), SystemClock::elapsedRealtime) { api.rotate(it) }
@@ -30,7 +38,7 @@ internal class PhoneSession(private val context: Context) {
             CallbackActivity.pendingState = value?.state
             field = value
         }
-    val hasGrant: Boolean get() = tokens.hasGrant
+    override val hasGrant: Boolean get() = tokens.hasGrant
 
     private fun verifiedLink(): Boolean = runCatching {
         val host = Uri.parse(origin).host ?: return@runCatching false
@@ -40,7 +48,7 @@ internal class PhoneSession(private val context: Context) {
             state.hostToStateMap[host] == DOMAIN_STATE_VERIFIED
     }.getOrDefault(false)
 
-    fun signIn(): Intent {
+    override fun signIn(launch: (Intent) -> Unit) {
         check(!hasGrant && verifiedLink())
         val config = AuthorizationServiceConfiguration(
             Uri.parse(api.base + "authorize/"),
@@ -53,10 +61,10 @@ internal class PhoneSession(private val context: Context) {
             .build()
         check(request.codeVerifierChallengeMethod == "S256" && !request.state.isNullOrEmpty())
         val browser = service ?: AuthorizationService(context).also { service = it }
-        return browser.getAuthorizationRequestIntent(request).also { pending = request }
+        launch(browser.getAuthorizationRequestIntent(request).also { pending = request })
     }
 
-    suspend fun complete(data: Intent?): Boolean {
+    override suspend fun complete(data: Intent?): Boolean {
         val request = pending ?: return false
         pending = null
         val redirect = data?.data ?: return false
@@ -73,12 +81,12 @@ internal class PhoneSession(private val context: Context) {
     suspend fun token(rejected: String? = null): String? =
         withContext(Dispatchers.IO) { tokens.token(rejected) }
 
-    suspend fun signOut(): Boolean {
+    override suspend fun signOut(): Boolean {
         pending = null
         return withContext(Dispatchers.IO + NonCancellable) { tokens.signOut { api.revoke(it) } }
     }
 
-    fun close() {
+    override fun close() {
         pending = null
         service?.dispose()
         service = null

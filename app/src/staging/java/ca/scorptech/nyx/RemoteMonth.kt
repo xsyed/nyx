@@ -20,6 +20,7 @@ import retrofit2.http.Query
 private val wire = Json { ignoreUnknownKeys = true }
 
 internal class SignInRequired : Exception()
+internal class BalanceDenied : Exception()
 
 internal interface MonthService {
     @GET("expense-tracker/api/mobile/v1/months/{month}/")
@@ -67,7 +68,7 @@ internal class RemoteMonth(origin: String, private val token: suspend (String?) 
             reply.errorBody()?.close()
             when (reply.code()) {
                 401 -> rejected = access
-                403 -> throw SignInRequired()
+                403 -> throw BalanceDenied()
                 in 500..599, 429 -> throw IOException()
                 else -> error("Unexpected month response")
             }

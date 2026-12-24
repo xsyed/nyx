@@ -1,6 +1,9 @@
 package ca.scorptech.nyx.access
 
 import java.io.IOException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -14,6 +17,8 @@ import okhttp3.Response
 import okio.BufferedSink
 
 internal const val CLIENT = "nyx-lab"
+
+internal class RenewalNotSent : IOException()
 
 @Serializable
 private class TokenReply(
@@ -43,6 +48,7 @@ internal class GrantApi(origin: String, client: OkHttpClient = OkHttpClient()) {
 
     fun rotate(refresh: String): Grant? = issue(
         FormBody.Builder().add("grant_type", "refresh_token").add("refresh_token", refresh),
+        renewing = true,
     )
 
     fun revoke(refresh: String): Boolean {
@@ -50,12 +56,13 @@ internal class GrantApi(origin: String, client: OkHttpClient = OkHttpClient()) {
         return post("revoke/", body)?.use { it.code == 200 } ?: false
     }
 
-    private fun issue(form: FormBody.Builder): Grant? {
+    private fun issue(form: FormBody.Builder, renewing: Boolean = false): Grant? {
+        val response = post("token/", form, renewing) ?: return null
         val reply = try {
-            post("token/", form)?.use {
+            response.use {
                 if (it.code != 200) return null
                 json.decodeFromString<TokenReply>(it.body?.string() ?: return null)
-            } ?: return null
+            }
         } catch (_: IOException) {
             return null
         } catch (_: SerializationException) {
@@ -66,18 +73,25 @@ internal class GrantApi(origin: String, client: OkHttpClient = OkHttpClient()) {
         return Grant(reply.access, reply.refresh, reply.seconds)
     }
 
-    private fun post(path: String, builder: FormBody.Builder): Response? {
+    private fun post(path: String, builder: FormBody.Builder, renewing: Boolean = false): Response? {
         val form = builder.add("client_id", CLIENT).build()
         val once = object : RequestBody() {
+            var started = false
             override fun isOneShot() = true
             override fun contentType() = form.contentType()
             override fun contentLength() = form.contentLength()
-            override fun writeTo(sink: BufferedSink) = form.writeTo(sink)
+            override fun writeTo(sink: BufferedSink) {
+                started = true
+                form.writeTo(sink)
+            }
         }
         val request = Request.Builder().url(base + path).post(once).build()
         return try {
             http.newCall(request).execute()
-        } catch (_: IOException) {
+        } catch (failure: IOException) {
+            if (renewing && !once.started &&
+                (failure is UnknownHostException || failure is NoRouteToHostException || failure is ConnectException)
+            ) throw RenewalNotSent()
             null
         }
     }

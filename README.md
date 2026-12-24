@@ -24,6 +24,31 @@ Launch `housing`, `travel` or `all` to inspect the category picker. Select Trave
 
 Launch `add`, `edit` or `delete` to inspect the editor or confirmation prompt. For `save-retry`, edit Groceries to 50.20, save and tap Retry save, then Reload totals. December should show $1,655 on Balance and $1,006 left in Budgets. For `delete-retry`, open Groceries and confirm deletion to try the same recovery steps. Use `save-error` to open an unconfirmed Metro pass edit directly.
 
+### Offline session checks on an emulator
+
+Build the session screen and its instrumentation APK with the isolated emulator option. It uses the debug signing identity, the package `ca.scorptech.nyx.staging.emulator` and the reserved host `nyx-emulator.invalid`. It needs no tunnel, staging key or phone login. Synthetic account and clock behavior live in the test APK.
+
+```sh
+./gradlew --offline -PnyxEmulatorTest=true :app:testStagingUnitTest :app:lintStaging :app:assembleStaging :app:assembleStagingAndroidTest
+```
+
+Use a disposable Android virtual device. Set `AVD_SERIAL` to its emulator serial before running these commands. Keep the staging output from the emulator build separate from any supervised phone build.
+
+```sh
+(
+  set -e
+  case "$AVD_SERIAL" in emulator-[0-9]*) ;; *) exit 1 ;; esac
+  test "$(adb -s "$AVD_SERIAL" shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+  adb -s "$AVD_SERIAL" install -r app/build/emulator/outputs/apk/staging/app-staging.apk
+  adb -s "$AVD_SERIAL" install -r app/build/emulator/outputs/apk/androidTest/staging/app-staging-androidTest.apk
+  adb -s "$AVD_SERIAL" shell am instrument -w \
+    -e class ca.scorptech.nyx.EmulatorSessionTest,ca.scorptech.nyx.EmulatorCallbackTest \
+    ca.scorptech.nyx.staging.emulator.test/androidx.test.runner.AndroidJUnitRunner
+)
+```
+
+The session tests advance an injected clock across a real activity pause and resume. They simulate local unlock results, read failures, account denial and the website disconnect action. The callback test delivers a synthetic denial through the Android callback and AppAuth. These checks leave real browser, biometric, sleep and hardware timing verification to supervised testing.
+
 ### Supervised read-only staging
 
 The opt-in `ca.scorptech.nyx.staging` build connects only to the synthetic Django phone lab. The staging-only signing identity and assigned ngrok host live outside Git in the owner's private Android staging folder. The ordinary debug and release builds do not require these settings. Build the app and its supervised test APK separately from the synthetic debug suite.
@@ -33,7 +58,13 @@ The opt-in `ca.scorptech.nyx.staging` build connects only to the synthetic Djang
 ./gradlew -PnyxStaging=true -PnyxPixelTest=true :app:assembleStagingAndroidTest
 ```
 
-On a physical Pixel 9 running Android 17, start the authorized Django phone test window and verify the staging host with `adb shell pm get-app-links ca.scorptech.nyx.staging`. Continue only when the system reports `verified`. Run the supervised `PhoneJourneyTest.verifiedReturnDisplaysMonthNet` and `PhoneJourneyTest.privacyCoverPrecedesFinancialContent` methods in separate instrumentation processes, in that order. Complete the fresh browser challenge with the lab's synthetic recovery code and perform the cold-start unlock on the phone. The current sample balance should be 770.00. No mobile write controls or simulated identity helpers are present on this screen.
+On a physical Pixel 9 running Android 17, start the authorized Django phone test window and install the staging app and test APK. Check the staging host with `adb -d shell pm get-app-links --user current ca.scorptech.nyx.staging`. Continue only when the system reports `verified` and link handling is enabled. Run these supervised `PhoneJourneyTest` methods individually in separate instrumentation processes. Keep the same lab and app data throughout.
+
+1. Start signed out. For `browserCancellationReturnsSignedOut`, tap Cancel on the browser consent page. Confirm no saved grant appears.
+2. For `verifiedReturnDisplaysMonthNet`, complete the fresh browser challenge with the temporary Nyx password and one unused synthetic recovery code. The expected monthly balance is 770.00.
+3. For `privacyCoverPrecedesFinancialContent`, perform the cold-start unlock privately on the phone. The test checks for hidden financial labels before unlock and verifies the monthly balance afterward.
+
+Run `realTimeLockBoundaryAfterFreshSignIn` separately in a fresh 15-minute window, starting signed out. Complete the synthetic browser challenge promptly, then leave Nyx alone. The test recreates the activity, backgrounds it for 4:59 and again for 5:00, and checks that the latter return requires unlock. A short interval that crosses five minutes is inconclusive and fails the run. Do not change the phone clock or disable its screen lock.
 
 Website control and the signed phone return require independent verification. The staging app has a separate local grant. Ending the lab discards it on the server. Keep staging credentials, account records, signing material and browser traces out of Git and evidence.
 

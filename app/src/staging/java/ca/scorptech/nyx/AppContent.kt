@@ -31,6 +31,21 @@ internal fun MainActivity.AppContent() {
     val browser = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         model.complete(it.data.takeIf { _ -> it.resultCode == android.app.Activity.RESULT_OK })
     }
+    SessionScreen(
+        model,
+        launchBrowser = { browser.launch(it) },
+        requestUnlock = { unlock(this@AppContent, it) },
+        openWebsite = { intent -> runCatching { startActivity(intent) } },
+    )
+}
+
+@Composable
+internal fun MainActivity.SessionScreen(
+    model: PhoneModel,
+    launchBrowser: (Intent) -> Unit,
+    requestUnlock: ((Boolean) -> Unit) -> Unit,
+    openWebsite: (Intent) -> Unit,
+) {
     var checked by remember { mutableStateOf(false) }
     LifecycleResumeEffect(model) {
         model.resume()
@@ -59,16 +74,16 @@ internal fun MainActivity.AppContent() {
         model.notice?.let { Text(it, color = Coral) }
         when (model.phase) {
             Phase.SignedOut -> {
-                Button(onClick = { model.begin { browser.launch(it) } }) { Text("Sign in with browser") }
+                Button(onClick = { model.begin(launchBrowser) }) { Text("Sign in with browser") }
                 if (model.unconfirmed) {
                     Text("Signed out on this phone. Server disconnect unconfirmed.")
                     TextButton(onClick = {
                         val uri = (BuildConfig.NYX_ORIGIN + "/expense-tracker/o/disconnect/").toUri()
-                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                        openWebsite(Intent(Intent.ACTION_VIEW, uri))
                     }) { Text("Disconnect on the website") }
                 }
             }
-            Phase.Locked -> Button(onClick = { unlock(this@AppContent, model::unlocked) }) { Text("Unlock Nyx") }
+            Phase.Locked -> Button(onClick = { requestUnlock(model::unlocked) }) { Text("Unlock Nyx") }
             Phase.Open -> if (model.busy) CircularProgressIndicator() else {
                 Button(onClick = model::refresh) { Text(if (model.notice == null) "Refresh" else "Retry") }
             }

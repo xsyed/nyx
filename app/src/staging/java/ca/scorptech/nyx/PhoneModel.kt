@@ -5,6 +5,7 @@ import android.os.SystemClock
 import androidx.compose.runtime.*
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ca.scorptech.nyx.access.PhoneAccess
 import ca.scorptech.nyx.access.PhoneSession
 import ca.scorptech.nyx.month.Month
 import java.io.IOException
@@ -24,8 +25,19 @@ internal class AwayTime {
     }
 }
 
-internal class PhoneModel(private val session: PhoneSession) : ViewModel() {
-    private val source = RemoteMonth(BuildConfig.NYX_ORIGIN, session::token)
+private fun monthReader(session: PhoneSession): suspend (Long?, LocalDate) -> Month {
+    val source = RemoteMonth(BuildConfig.NYX_ORIGIN, session::token)
+    return { owner, day -> owner?.let { source.read(it, YearMonth.from(day), day) } ?: source.first(day) }
+}
+
+internal class PhoneModel(
+    private val session: PhoneAccess,
+    private val read: suspend (Long?, LocalDate) -> Month,
+    private val elapsed: () -> Long,
+    private val currentDate: () -> LocalDate,
+) : ViewModel() {
+    constructor(session: PhoneSession) : this(session, monthReader(session), SystemClock::elapsedRealtime, LocalDate::now)
+
     private val away = AwayTime()
     private var request: Job? = null
     private var owner: Long? = null
@@ -47,7 +59,7 @@ internal class PhoneModel(private val session: PhoneSession) : ViewModel() {
             notice = null
             lockOnReturn = false
             phase = Phase.Browser
-            launch(session.signIn())
+            session.signIn(launch)
         } catch (_: RuntimeException) {
             phase = Phase.SignedOut
             notice = "Check that Android verified the Nyx test link and that a browser is available."
@@ -70,11 +82,11 @@ internal class PhoneModel(private val session: PhoneSession) : ViewModel() {
     }
 
     fun pause() {
-        if (phase == Phase.Open || phase == Phase.Verifying) away.leave(SystemClock.elapsedRealtime())
+        if (phase == Phase.Open || phase == Phase.Verifying) away.leave(elapsed())
     }
 
     fun resume() {
-        val needsLock = away.expired(SystemClock.elapsedRealtime())
+        val needsLock = away.expired(elapsed())
         if (phase == Phase.Verifying && needsLock) lockOnReturn = true
         if (phase != Phase.Open) return
         if (needsLock) {
@@ -92,23 +104,30 @@ internal class PhoneModel(private val session: PhoneSession) : ViewModel() {
     fun refresh() {
         if (phase != Phase.Open) return
         request?.cancel()
-        val today = LocalDate.now()
+        val today = currentDate()
         if (month?.period != YearMonth.from(today).toString()) month = null
         notice = null
         busy = true
         request = viewModelScope.launch {
             try {
-                val loaded = owner?.let { source.read(it, YearMonth.from(today), today) } ?: source.first(today)
+                val loaded = read(owner, today)
                 ensureActive()
                 owner = loaded.ownerId
                 month = loaded
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: SignInRequired) {
+                ensureActive()
                 signOut(expired = true)
+            } catch (_: BalanceDenied) {
+                ensureActive()
+                month = null
+                notice = "Access to Balance was denied."
             } catch (_: IOException) {
+                ensureActive()
                 notice = if (month == null) "Balance unavailable." else "Out of date. Check your connection."
             } catch (_: Exception) {
+                ensureActive()
                 month = null
                 notice = "Balance unavailable."
             } finally {

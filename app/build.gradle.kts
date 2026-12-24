@@ -4,6 +4,9 @@ plugins {
     alias(libs.plugins.serialization)
 }
 
+val emulatorTest = providers.gradleProperty("nyxEmulatorTest").orNull == "true"
+if (emulatorTest) layout.buildDirectory.set(layout.projectDirectory.dir("build/emulator"))
+
 android {
     namespace = "ca.scorptech.nyx"
     compileSdk = 37
@@ -18,11 +21,14 @@ android {
     }
 
     val staging = providers.gradleProperty("nyxStaging").orNull == "true"
-    if (staging) {
+    val pixelTest = providers.gradleProperty("nyxPixelTest").orNull == "true"
+    require(!emulatorTest || (!staging && !pixelTest)) { "Choose either emulator or supervised staging." }
+    if (staging || emulatorTest) {
         val folder = file(System.getProperty("user.home") + "/.android/nyx-staging")
-        val host = folder.resolve("host").readText().trim()
-        require(host.matches(Regex("""[a-z0-9][a-z0-9-]{0,62}\.ngrok-free\.(dev|app)""")))
-        val testKey = signingConfigs.create("nyxStaging") {
+        val host = if (emulatorTest) "nyx-emulator.invalid" else folder.resolve("host").readText().trim().also {
+            require(it.matches(Regex("""[a-z0-9][a-z0-9-]{0,62}\.ngrok-free\.(dev|app)""")))
+        }
+        val testKey = if (emulatorTest) signingConfigs.getByName("debug") else signingConfigs.create("nyxStaging") {
             storeFile = folder.resolve("test.p12")
             storeType = "PKCS12"
             storePassword = folder.resolve("pass").readText().trim()
@@ -30,13 +36,14 @@ android {
             keyAlias = "nyx-staging"
         }
         buildTypes.create("staging") {
-            applicationIdSuffix = ".staging"
+            applicationIdSuffix = if (emulatorTest) ".staging.emulator" else ".staging"
             signingConfig = testKey
             manifestPlaceholders["nyxTestHost"] = host
+            manifestPlaceholders["nyxVerifyLinks"] = !emulatorTest
             buildConfigField("String", "NYX_ORIGIN", "\"https://$host\"")
             matchingFallbacks += "release"
         }
-        if (providers.gradleProperty("nyxPixelTest").orNull == "true") {
+        if (pixelTest || emulatorTest) {
             testBuildType = "staging"
             sourceSets.getByName("androidTest").setRoot("src/phoneTest")
         }
@@ -83,6 +90,9 @@ dependencies {
     testImplementation(libs.mockwebserver)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.androidx.runner)
+    if (android.testBuildType == "staging") {
+        androidTestImplementation(libs.androidx.espresso)
+    }
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.compose.test)
     debugImplementation(libs.compose.test.manifest)

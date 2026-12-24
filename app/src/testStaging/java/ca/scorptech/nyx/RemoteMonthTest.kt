@@ -56,6 +56,13 @@ class RemoteMonthTest {
         assertEquals(4, server.requestCount)
     }
 
+    @Test fun deniedReadDoesNotRequestRenewalOrSignOut() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(403).setBody(body("five_rows").toString()))
+        assertTrue(runCatching { source.first(today) }.exceptionOrNull() is BalanceDenied)
+        assertEquals(listOf<String?>(null), calls)
+        assertEquals(1, server.requestCount)
+    }
+
     @Test fun rejectsWrongOwnerInvalidDataAndRedirects() = runBlocking {
         val json = body("five_rows").toString()
         send(json)
