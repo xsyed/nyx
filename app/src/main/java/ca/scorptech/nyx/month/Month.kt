@@ -23,7 +23,22 @@ internal data class Month(
     // Joined by the repository, separate from the month wire response.
     @Transient val choices: Choices? = null,
     @SerialName("mobile_writes_enabled") val mobileWritesEnabled: Boolean = false,
-)
+) {
+    // A normal copy may change rows and must get its own index. When only editor
+    // metadata changes, keep the prepared rows without retaining old choices.
+    @Transient private var index = activityIndex(entries)
+    val activity get() = index.value
+
+    fun withEditorAccess(choices: Choices?, writable: Boolean = mobileWritesEnabled): Month =
+        copy(choices = choices, mobileWritesEnabled = writable).also { it.index = index }
+}
+
+internal class ActivityIndex(val dates: Map<String, List<Entry>>, val recent: List<Entry>)
+
+private fun activityIndex(entries: List<Entry>) = lazy {
+    val newestFirst = entries.sortedWith(compareByDescending<Entry> { it.date }.thenByDescending { it.id })
+    ActivityIndex(newestFirst.groupBy { it.date }, newestFirst.take(2))
+}
 
 @Serializable
 internal data class Goal(
@@ -130,6 +145,6 @@ internal fun Month.budgetEntries(line: BudgetLine): List<Entry> {
 }
 
 // Wire dates are full ISO calendar dates, including the year.
-internal fun Month.activityGroups() = entries
-    .sortedWith(compareByDescending<Entry> { it.date }.thenByDescending { it.id })
-    .groupBy { it.date }
+internal fun Month.activityGroups() = activity.dates
+
+internal fun Month.recentEntries() = activity.recent

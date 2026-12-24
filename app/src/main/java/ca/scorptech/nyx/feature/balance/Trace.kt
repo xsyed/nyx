@@ -6,8 +6,10 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
@@ -54,70 +56,78 @@ internal fun Trace(month: Month, format: DisplayFormat, selected: Int?, select: 
         }
     }
     val current by rememberUpdatedState(selected)
-    val reveal = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { reveal.animateTo(1f, tween(280)) }
+    var revealed by rememberSaveable { mutableStateOf(false) }
+    val reveal = remember { Animatable(if (revealed) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (!revealed) {
+            revealed = true
+            reveal.animateTo(1f, tween(280))
+        }
+    }
     val sky = remember { SkyMotion() }
-    val ambient = if (selected == null) sky.phase(17_000) else null
-    val artwork = remember(days, ambient) {
-        Modifier.traceArtwork(days, { current }, { reveal.value }, ambient)
+    val artwork = remember(days) {
+        Modifier.traceArtwork(days, { current }, { reveal.value })
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(
-            Modifier.fillMaxWidth().height(188.dp).then(sky.trackVisibility).testTag("balanceTrace").semantics {
-                contentDescription = "Daily balances, ${format.month(month.period)}"
-                stateDescription = if (day == null) "Monthly balance" else
-                    (listOf(format.day(day.date), format.money(day.closing, true)) + notes).joinToString(", ")
-                onClick(if (selected == null) "Inspect last day" else "Unpin") {
-                    select(if (selected == null) days.lastIndex else null)
-                    true
-                }
-                customActions = buildList {
-                    if (selected == null || selected > 0) add(CustomAccessibilityAction("Previous day") {
-                        select(selected?.minus(1) ?: days.lastIndex)
+        Box(Modifier.fillMaxWidth().height(188.dp).then(sky.trackVisibility)) {
+            if (selected == null) TraceStars(sky)
+            Spacer(
+                Modifier.matchParentSize().testTag("balanceTrace").semantics {
+                    contentDescription = "Daily balances, ${format.month(month.period)}"
+                    stateDescription = if (day == null) "Monthly balance" else
+                        (listOf(format.day(day.date), format.money(day.closing, true)) + notes).joinToString(", ")
+                    onClick(if (selected == null) "Inspect last day" else "Unpin") {
+                        select(if (selected == null) days.lastIndex else null)
                         true
-                    })
-                    if (selected == null || selected < days.lastIndex) add(CustomAccessibilityAction("Next day") {
-                        select(selected?.plus(1) ?: 0)
-                        true
-                    })
-                }
-            }.pointerInput(days) {
-                val pad = inset.toPx()
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    var dragging = false
-                    try {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (change.isConsumed || event.changes.size > 1) break
-                            val delta = change.position - down.position
-                            if (!dragging && delta.getDistance() > viewConfiguration.touchSlop) {
-                                if (abs(delta.y) > abs(delta.x)) break
-                                dragging = true
-                            }
-                            val fraction = ((change.position.x - pad) / (size.width - 2 * pad)).coerceIn(0f, 1f)
-                            val index = (fraction * days.lastIndex).roundToInt()
-                            if (!change.pressed) {
-                                change.consume()
-                                if (!dragging) select(index.takeUnless { it == current })
-                                break
-                            }
-                            if (dragging) {
-                                change.consume()
-                                select(index)
-                            }
-                        }
-                    } finally {
-                        if (dragging) select(null)
                     }
-                }
-            }.then(artwork),
-        )
+                    customActions = buildList {
+                        if (selected == null || selected > 0) add(CustomAccessibilityAction("Previous day") {
+                            select(selected?.minus(1) ?: days.lastIndex)
+                            true
+                        })
+                        if (selected == null || selected < days.lastIndex) add(CustomAccessibilityAction("Next day") {
+                            select(selected?.plus(1) ?: 0)
+                            true
+                        })
+                    }
+                }.pointerInput(days) {
+                    val pad = inset.toPx()
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        var dragging = false
+                        try {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (change.isConsumed || event.changes.size > 1) break
+                                val delta = change.position - down.position
+                                if (!dragging && delta.getDistance() > viewConfiguration.touchSlop) {
+                                    if (abs(delta.y) > abs(delta.x)) break
+                                    dragging = true
+                                }
+                                val fraction = ((change.position.x - pad) / (size.width - 2 * pad)).coerceIn(0f, 1f)
+                                val index = (fraction * days.lastIndex).roundToInt()
+                                if (!change.pressed) {
+                                    change.consume()
+                                    if (!dragging) select(index.takeUnless { it == current })
+                                    break
+                                }
+                                if (dragging) {
+                                    change.consume()
+                                    select(index)
+                                }
+                            }
+                        } finally {
+                            if (dragging) select(null)
+                        }
+                    }
+                }.then(artwork),
+            )
+        }
         if (day == null && days.size > 1) {
             Row(Modifier.fillMaxWidth().padding(horizontal = Edge), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(format.day(days.first().date), color = Mist, fontSize = 12.sp)
-                Text(format.day(days.last().date), color = Mist, fontSize = 12.sp)
+                Text(format.day(days.first().date), color = Subtle, fontSize = 12.sp)
+                Text(format.day(days.last().date), color = Subtle, fontSize = 12.sp)
             }
         } else {
             Text(format.day((day ?: days.first()).date), color = Ice, fontSize = 13.sp)
@@ -130,7 +140,6 @@ private fun Modifier.traceArtwork(
     days: List<Day>,
     selected: () -> Int?,
     reveal: () -> Float,
-    ambient: State<Float>?,
 ) = drawWithCache {
     val points = tracePoints(days, size.width, size.height, inset.toPx())
     val line = Path().apply {
@@ -156,7 +165,6 @@ private fun Modifier.traceArtwork(
     onDrawBehind {
         val index = selected()
         val marker = points[index ?: points.lastIndex]
-        if (index == null && ambient != null) drawStars(ambient.value)
         clipRect(right = size.width * if (index == null) reveal() else 1f) {
             if (points.size > 1) {
                 drawPath(area, wash)
@@ -170,6 +178,13 @@ private fun Modifier.traceArtwork(
             }
         }
     }
+}
+
+// Keep visibility changes and animation invalidations out of the graph itself.
+@Composable
+private fun TraceStars(sky: SkyMotion) {
+    val ambient = sky.phase(17_000) ?: return
+    Spacer(Modifier.fillMaxWidth().height(6.dp).graphicsLayer().drawBehind { drawStars(ambient.value) })
 }
 
 private fun DrawScope.drawStars(time: Float) {

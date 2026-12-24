@@ -64,23 +64,47 @@ internal fun Scene(
     world: World, period: String, direction: Int, modifier: Modifier,
     previous: World? = null, next: World? = null, ambient: Boolean = true,
 ) {
-    val travel = remember(period) { Animatable(direction.toFloat()) }
+    // The month state keeps its direction after a read. Entering Insights or
+    // closing a detail should not replay an earlier month change.
+    var shownPeriod by remember { mutableStateOf(period) }
+    val travel = remember(period) { Animatable(if (shownPeriod == period) 0f else direction.toFloat()) }
     val satellite = remember(period) { Animatable(travel.value) }
+    SideEffect { shownPeriod = period }
     LaunchedEffect(period) { if (travel.value != 0f) travel.animateTo(0f, tween(620)) }
     LaunchedEffect(period) { if (satellite.value != 0f) satellite.animateTo(0f, tween(780)) }
     val sky = remember { SkyMotion() }
     Box(modifier.clipToBounds().then(sky.trackVisibility)) {
         AnimatedContent(
-            world, Modifier.fillMaxSize().graphicsLayer { translationX = size.width * travel.value * .38f },
+            world, Modifier.fillMaxSize(),
             transitionSpec = {
-                (fadeIn(tween(480)) + slideInHorizontally(tween(480)) { it / 3 }) togetherWith
-                    (fadeOut(tween(330)) + slideOutHorizontally(tween(330)) { -it / 3 })
+                (fadeIn(tween(480)) togetherWith fadeOut(tween(330))).using(null)
             }, label = "Category",
-        ) { target -> Sphere(target, target == world, previous?.study, next?.study) }
-        val clock = if (ambient) sky.phase(34_000) else null
-        Satellite(world.study.tint, clock, satellite)
-        if (clock != null) Stars(clock)
+        ) { target ->
+            // The scene never changes size. Move the artwork on its layer,
+            // without scheduling layout for each frame of a category slide.
+            val slide = transition.animateFloat(
+                transitionSpec = { tween(if (targetState == EnterExitState.Visible) 480 else 330) },
+                label = "Planet slide",
+            ) { phase ->
+                when (phase) {
+                    EnterExitState.PreEnter -> 1f
+                    EnterExitState.Visible -> 0f
+                    EnterExitState.PostExit -> -1f
+                }
+            }
+            Sphere(target, target == world, previous?.study, next?.study, Modifier.graphicsLayer {
+                translationX = size.width * (travel.value * .38f + slide.value / 3f)
+            })
+        }
+        Orbit(world.study.tint, if (ambient) sky else null, satellite)
     }
+}
+
+@Composable
+private fun Orbit(tint: Color, sky: SkyMotion?, satellite: Animatable<Float, AnimationVector1D>) {
+    val clock = sky?.phase(34_000)
+    Satellite(tint, clock, satellite)
+    if (clock != null) Stars(clock)
 }
 
 // Keep the layer only as large as its artwork. The clock is read in the layer
@@ -164,7 +188,7 @@ private fun Stars(clock: State<Float>) {
 }
 
 @Composable
-private fun Sphere(world: World, active: Boolean, previous: Study?, next: Study?) {
+private fun Sphere(world: World, active: Boolean, previous: Study?, next: Study?, modifier: Modifier) {
     val study = world.study
     val resources = LocalResources.current
     var texture by remember(study.image) { mutableStateOf<ImageBitmap?>(PlanetTextures.peek(study)) }
@@ -175,7 +199,7 @@ private fun Sphere(world: World, active: Boolean, previous: Study?, next: Study?
             if (next != null) PlanetTextures.load(resources, next)
         }
     }
-    Box(Modifier.fillMaxSize().testTag("sphere-${study.name}").drawWithCache {
+    Box(modifier.fillMaxSize().testTag("sphere-${study.name}").drawWithCache {
         val image = texture
         val unit = size.width * 2.07f / 1024f
         val pivot = Offset(size.width * .94f, size.height * .62f)

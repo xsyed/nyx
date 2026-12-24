@@ -2,6 +2,7 @@ package ca.scorptech.nyx
 
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -32,6 +33,46 @@ class ShellJourneyTest {
         }
         compose.onNodeWithContentDescription(description).assertIsDisplayed()
         tab("Balance").assertIsSelected()
+    }
+
+    @Test
+    fun interruptedTabSwitchesShowOneDestinationAndRestoreTheLedger() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            awaitBalance("December 2026, $1,660.00")
+            tab("Activity").performClick()
+            val last = hasText("Paycheck") and hasText("+$2,100.00")
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(last)
+            compose.onNode(last).assertIsDisplayed()
+            compose.mainClock.autoAdvance = false
+            try {
+                // Interrupt each entrance before its 160 ms animation finishes.
+                for (name in listOf("Insights", "Balance", "Activity", "Insights", "Activity")) {
+                    tab(name).performSemanticsAction(SemanticsActions.OnClick)
+                    compose.mainClock.advanceTimeBy(48)
+                    tab(name).assertIsSelected()
+                    compose.onNodeWithText("December 2026").assertIsDisplayed()
+                    compose.onNodeWithText("Loading…").assertDoesNotExist()
+                    val destinations = mapOf(
+                        "Balance" to hasTestTag("balanceTrace"),
+                        "Activity" to last,
+                        "Insights" to hasTestTag("planetScene"),
+                    )
+                    destinations.forEach { (label, matcher) ->
+                        if (label == name) compose.onNode(matcher).assertIsDisplayed()
+                        else compose.onNode(matcher).assertDoesNotExist()
+                    }
+                }
+            } finally {
+                compose.mainClock.autoAdvance = true
+            }
+            compose.onNode(last).assertIsDisplayed()
+            compose.onNodeWithContentDescription("Previous month").performClick()
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithText("Metro pass").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("November 2026").assertIsDisplayed()
+            compose.onNodeWithText("Metro pass").assertIsDisplayed()
+        }
     }
 
     @Test

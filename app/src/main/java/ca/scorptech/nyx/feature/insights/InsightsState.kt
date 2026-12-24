@@ -42,6 +42,16 @@ internal fun Spending.share(amount: Long): String? = when {
 
 internal enum class Panel { Categories, Budgets }
 
+// The visible tab can win a race with background preparation without waiting on a lock.
+internal class CategoryPicker(val spending: Spending) {
+    private val ranked by lazy(LazyThreadSafetyMode.PUBLICATION) { spending.rankedOptions(false) }
+    private val explicit by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        if (ranked.any { it.key == 0L }) ranked else spending.rankedOptions(true)
+    }
+
+    fun options(includeUncategorized: Boolean) = if (includeUncategorized) explicit else ranked
+}
+
 internal class InsightsState {
     var choice by mutableStateOf<Long?>(null)
         private set
@@ -61,6 +71,9 @@ internal class InsightsState {
     }
 
     private val worlds = mutableMapOf<Long, World>()
+    private var picker: CategoryPicker? = null
+
+    fun pickerFor(spending: Spending) = picker?.takeIf { it.spending === spending } ?: CategoryPicker(spending)
 
     fun choose(key: Long) {
         selectionVersion++
@@ -76,6 +89,7 @@ internal class InsightsState {
     }
 
     fun registerArtwork(spending: Spending) {
+        picker = pickerFor(spending)
         spending.categories.forEach { category ->
             worlds.getOrPut(category.id) {
                 val match = studies.find { it.name == category.name }
@@ -88,6 +102,10 @@ internal class InsightsState {
 
     fun world(key: Long) = worlds[key] ?: World(key, studies[4], 0f)
 
+    fun discardPicker() {
+        picker = null
+    }
+
     fun clear() {
         selectionVersion = 0
         choice = null
@@ -95,6 +113,7 @@ internal class InsightsState {
         split = false
         detail = null
         goalsOpen = false
+        discardPicker()
         worlds.clear()
     }
 }

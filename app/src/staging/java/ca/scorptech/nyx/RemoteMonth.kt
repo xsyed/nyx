@@ -5,6 +5,7 @@ import ca.scorptech.nyx.month.Entry
 import ca.scorptech.nyx.month.Month
 import ca.scorptech.nyx.month.MonthOwnerMismatch
 import ca.scorptech.nyx.month.MonthRepository
+import ca.scorptech.nyx.month.activityGroups
 import ca.scorptech.nyx.month.spendingCategory
 import java.io.IOException
 import java.time.LocalDate
@@ -58,7 +59,8 @@ internal class RemoteMonth(origin: String, private val token: suspend (String?) 
             val reply = service.month("Bearer $access", period.toString(), today.toString())
             if (reply.code() == 200) {
                 return withContext(Dispatchers.Default) {
-                    requireNotNull(reply.body()).decodeSnapshot(owner, period, today)
+                    // Prepare both Recent and Activity before publishing a visible or prefetched month.
+                    requireNotNull(reply.body()).decodeSnapshot(owner, period, today).also { it.activityGroups() }
                 }
             }
             reply.errorBody()?.close()

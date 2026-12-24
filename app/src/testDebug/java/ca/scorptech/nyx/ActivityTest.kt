@@ -1,10 +1,24 @@
 package ca.scorptech.nyx
 
+import ca.scorptech.nyx.designsystem.descriptionPreview
 import ca.scorptech.nyx.month.activityGroups
 import org.junit.Assert.*
 import org.junit.Test
 
 class ActivityTest {
+    @Test
+    fun descriptionPreviewIncludesEllipsisInTwentyVisibleCharacters() {
+        val twenty = "12345678901234567890"
+        assertEquals("Metro pass", descriptionPreview("Metro pass"))
+        assertEquals(twenty, descriptionPreview(twenty))
+        assertEquals("1234567890123456789…", descriptionPreview(twenty + "1"))
+        for (character in listOf("🌕", "e\u0301")) {
+            val prefix = twenty.take(18) + character
+            assertEquals(prefix + "1", descriptionPreview(prefix + "1"))
+            assertEquals(prefix + "…", descriptionPreview(prefix + "12"))
+        }
+    }
+
     @Test
     fun activityGroupsByActualDate() {
         val source = checkNotNull(javaClass.getResourceAsStream("/" + Fixture.ASSET))

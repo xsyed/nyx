@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -32,6 +33,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ca.scorptech.nyx.designsystem.*
 import ca.scorptech.nyx.month.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+// Prepare the selected planet while another tab is open. Neighbors wait until
+// the scene is actually shown. Neither ranking nor rendering blocks that tab.
+@Composable
+internal fun WarmInsights(spending: Spending, state: InsightsState) {
+    val resources = LocalResources.current
+    val choice = state.choice
+    LaunchedEffect(state, spending, choice) {
+        val picker = state.pickerFor(spending)
+        val key = withContext(Dispatchers.Default) {
+            val rows = picker.options(choice == 0L)
+            rows.getOrNull(rows.focusIndex(choice))?.key
+        } ?: return@LaunchedEffect
+        PlanetTextures.load(resources, state.world(key).study)
+    }
+}
 
 @Composable
 internal fun InsightsScreen(
@@ -61,7 +80,7 @@ private fun Planets(
 ) {
     val spending = month.spending
     val choice = state.choice
-    val options = remember(spending, choice == 0L) { spending.rankedOptions(choice == 0L) }
+    val options = remember(spending, choice == 0L) { state.pickerFor(spending).options(choice == 0L) }
     val index = options.focusIndex(choice)
     val selected = options.getOrNull(index)
     val panel = state.panel
@@ -214,7 +233,7 @@ private fun LabelWithIcon(label: String, icon: ImageVector, modifier: Modifier =
     Row(modifier.heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if (!trailing) Icon(icon, null, Modifier.size(18.dp), tint = Ice)
-        Text(label, fontSize = 14.sp, color = Snow.copy(.88f))
+        Text(label, fontSize = 14.sp, color = Mist)
         if (trailing) Icon(icon, null, Modifier.size(16.dp), tint = Mist)
     }
 }

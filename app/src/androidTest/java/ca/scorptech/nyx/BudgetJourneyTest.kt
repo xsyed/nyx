@@ -39,7 +39,7 @@ class BudgetJourneyTest {
         compose.runOnIdle { model.foreground() }
         awaitText("Budget")
         compose.onNodeWithText("$1,011 left").assertIsDisplayed()
-        compose.onNodeWithText("66.3% used").assertIsDisplayed()
+        compose.onNodeWithText("66.3% used").assertDoesNotExist()
         compose.onNodeWithText("Budget").performClick()
         awaitText("Budget · $1,989 of $3,000")
         compose.onNodeWithText("$1,011 left").assertIsDisplayed()

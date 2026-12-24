@@ -25,6 +25,8 @@ internal val Snow = Color(0xFFF9F8FF)
 internal val LocalHighContrast = staticCompositionLocalOf { false }
 internal val Mist: Color
     @Composable get() = if (LocalHighContrast.current) Color.White else Color(0xFFAFAEC7)
+internal val Subtle: Color
+    @Composable get() = if (LocalHighContrast.current) Color.White else Color(0xFF918FA9)
 internal val Ice = Color(0xFFBBA5FF)
 internal val Mint = Color(0xFF64EFBC)
 internal val Coral = Color(0xFFFF947B)

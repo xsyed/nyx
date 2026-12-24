@@ -47,7 +47,12 @@ internal class MonthNeighbors(
         ) {
             cached[previous] = month.withoutChoices()
         }
-        return cached.remove(key)
+        val match = cached.remove(key) ?: return null
+        // The matching preview is already visible while its refresh runs. Start the
+        // next neighbor now so a second tap can use or join it without another wait.
+        val ahead = target.plusMonths(if (target < active.period) -1L else 1L)
+        if (ahead in active.earliest..active.latest) start(key.copy(period = ahead))
+        return match
     }
 
     // If a preload is still running, the visible request takes ownership of its result
@@ -68,33 +73,35 @@ internal class MonthNeighbors(
             .filter { it in active.earliest..active.latest }
             .mapTo(mutableSetOf()) { Key(active.ownerId, it, today) }
         retain(keys)
-        for (key in keys) {
-            if (key in cached || key in pending) continue
-            // Register before starting, even for a repository that returns immediately.
-            lateinit var flight: Deferred<Result<Month>>
-            flight = scope.async(start = CoroutineStart.LAZY) {
-                yield()
-                try {
-                    val month = source(key.owner, key.period, key.day)
-                    ensureActive()
-                    if (month.ownerId != key.owner) throw MonthOwnerMismatch()
-                    require(month.period == key.period.toString())
-                    require(month.today == key.day.toString())
-                    require(YearMonth.parse(month.earliestPeriod) <= YearMonth.parse(month.latestPeriod))
-                    if (pending.remove(key, flight)) cached[key] = month.withoutChoices()
-                    Result.success(month)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (error: Exception) {
-                    ensureActive()
-                    if (pending.remove(key, flight)) onFailure(error)
-                    Result.failure(error)
-                }
-            }
-            pending[key] = flight
-            flight.start()
-        }
+        keys.forEach(::start)
     }
 
-    private fun Month.withoutChoices() = if (choices == null) this else copy(choices = null)
+    private fun start(key: Key) {
+        if (key in cached || key in pending) return
+        // Register before starting, even for a repository that returns immediately.
+        lateinit var flight: Deferred<Result<Month>>
+        flight = scope.async(start = CoroutineStart.LAZY) {
+            yield()
+            try {
+                val month = source(key.owner, key.period, key.day)
+                ensureActive()
+                if (month.ownerId != key.owner) throw MonthOwnerMismatch()
+                require(month.period == key.period.toString())
+                require(month.today == key.day.toString())
+                require(YearMonth.parse(month.earliestPeriod) <= YearMonth.parse(month.latestPeriod))
+                if (pending.remove(key, flight)) cached[key] = month.withoutChoices()
+                Result.success(month)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                ensureActive()
+                if (pending.remove(key, flight)) onFailure(error)
+                Result.failure(error)
+            }
+        }
+        pending[key] = flight
+        flight.start()
+    }
+
+    private fun Month.withoutChoices() = if (choices == null) this else withEditorAccess(choices = null)
 }

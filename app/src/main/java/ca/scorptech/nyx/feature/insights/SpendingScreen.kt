@@ -166,7 +166,7 @@ internal fun SpendingDetail(
         item { period() }
         if (entries.isEmpty()) item { Text("No spending", Modifier.padding(vertical = 24.dp), color = Mist) }
         items(entries, key = { it.id }) { entry ->
-            EntryRow(entry, format, month.period, recent = true, onOpen = open)
+            EntryRow(entry, format, month.period, onOpen = open)
         }
     }
 }

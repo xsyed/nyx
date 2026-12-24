@@ -7,10 +7,15 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import ca.scorptech.nyx.designsystem.NyxTheme
+import ca.scorptech.nyx.feature.insights.PlanetTextures
+import ca.scorptech.nyx.feature.insights.studies
 import ca.scorptech.nyx.month.*
+import kotlinx.coroutines.runBlocking
 import java.util.Locale
 import java.time.YearMonth
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,6 +30,45 @@ class InsightsJourneyTest {
     }
 
     private fun planet(name: String) = compose.onNode(hasContentDescription(name) and hasClickAction())
+
+    @Test
+    fun balanceWarmsOnlySelectedPlanetAndInsightsStartsInPlace() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val month = Fixture.load("housing", context.assets.open(Fixture.ASSET).bufferedReader().use { it.readText() }).month
+        val shell = ShellState(Tab.Balance)
+        shell.insights.accept(month.spending)
+        val ready = MonthState(month.ownerId, YearMonth.parse(month.period), snapshot = month,
+            direction = 1, status = LoadStatus.Ready)
+        val housing = studies.single { it.name == "Housing" }
+        val food = studies.single { it.name == "Food" }
+        // Evict prior tests' textures from the three-slot cache.
+        runBlocking {
+            for (name in listOf("Travel", "Transport", "Other")) {
+                PlanetTextures.load(context.resources, studies.single { it.name == name })
+            }
+        }
+        assertNull(PlanetTextures.peek(housing))
+        compose.setContent {
+            NyxTheme { NyxShell(ready, Locale.US, shell, step = {}, refresh = {}, signOut = {}) }
+        }
+        awaitText("Recent")
+        compose.waitUntil(10_000) { PlanetTextures.peek(housing) != null }
+        val prepared = checkNotNull(PlanetTextures.peek(housing))
+        assertNull(PlanetTextures.peek(food))
+        compose.onNodeWithTag("planetScene").assertDoesNotExist()
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.onNodeWithText("Insights").performSemanticsAction(SemanticsActions.OnClick)
+            compose.mainClock.advanceTimeBy(240)
+            val scene = compose.onNodeWithTag("planetScene").fetchSemanticsNode().boundsInRoot
+            val art = compose.onNodeWithTag("sphere-Housing").fetchSemanticsNode().boundsInRoot
+            assertTrue(art.width > 0f && kotlin.math.abs(scene.left - art.left) < 1f)
+            assertSame(prepared, PlanetTextures.peek(housing))
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        planet("Housing").assertIsSelected()
+    }
 
     @Test
     fun rankedCustomPlanetsStayVisibleWhilePreviewRefreshes() {

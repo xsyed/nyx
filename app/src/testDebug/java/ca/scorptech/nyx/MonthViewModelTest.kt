@@ -78,12 +78,16 @@ class MonthViewModelTest {
         model.step(1)
         assertSame(initial, model.state.value!!.snapshot)
         runCurrent()
-        reads.last().reply.resumeWithException(IOException())
+        val decemberRefresh = reads.last { it.period == december.period }
+        val ahead = reads.last { it.period == january.period }
+        assertNotSame(january, ahead)
+        decemberRefresh.reply.resumeWithException(IOException())
         runCurrent()
         assertSame(initial, model.state.value!!.snapshot)
         assertEquals(LoadStatus.Stale, model.state.value!!.status)
         model.refresh()
         runCurrent()
+        ahead.reply.resume(ahead.empty())
         reads.last().reply.resumeWithException(IOException())
         runCurrent()
         model.step(-1)

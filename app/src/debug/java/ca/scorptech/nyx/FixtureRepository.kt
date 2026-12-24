@@ -39,6 +39,12 @@ internal class FixtureRepository(private val assets: AssetManager, private val f
                 summary = Summary(0, 0, 0, base.summary.daily.map { Day(it.date, 0) }),
                 budgets = Budgets(0, 0, 0),
             )
+            // Enough distinct rows for sustained flings on a high-refresh display.
+            fixture == "long-activity" -> base.copy(entries = List(1200) { i ->
+                val row = base.entries[i % base.entries.size]
+                row.copy(id = 100_000L + i, date = base.period + "-%02d".format(java.util.Locale.ROOT, 24 - i / 50),
+                    description = "Store $i · ${row.description} payment")
+            })
             fixture == "review" -> {
                 val neutral = Entry(13000, "synthetic", "2027-01-01",
                     "Imported purchase " + "with a long description ".repeat(8),
@@ -62,7 +68,8 @@ internal class FixtureRepository(private val assets: AssetManager, private val f
         withContext(Dispatchers.IO) {
             if (failNext.getAndSet(false)) throw IOException()
             val month = ledger.read(ownerId, period, today)
-            if (reviewed) month.copy(possibleDuplicateCount = 0) else month
+            val result = if (reviewed) month.copy(possibleDuplicateCount = 0) else month
+            result.also { it.activityGroups() }
         }
 
     override suspend fun save(ownerId: Long, request: SaveRequest): SaveResult =

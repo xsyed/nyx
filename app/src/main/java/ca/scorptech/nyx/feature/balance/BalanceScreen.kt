@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ca.scorptech.nyx.designsystem.*
 import ca.scorptech.nyx.month.Budgets
-import ca.scorptech.nyx.month.Entry
+import ca.scorptech.nyx.month.recentEntries
 import ca.scorptech.nyx.month.Month
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -63,7 +63,7 @@ internal fun BalanceScreen(month: Month, format: DisplayFormat, period: @Composa
                         Modifier.heightIn(min = 48.dp).clickable(onClick = onRecent),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Recent", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Recent", color = Mist, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = Mist)
                     }
                     Spacer(Modifier.weight(1f))
@@ -74,15 +74,8 @@ internal fun BalanceScreen(month: Month, format: DisplayFormat, period: @Composa
                         }
                     }
                 }
-                // Find the newest pair without sorting and grouping the entire ledger on each month switch.
-                val recent = remember(month.entries) {
-                    val order = compareBy<Entry> { it.date }.thenBy { it.id }
-                    val first = month.entries.maxWithOrNull(order)
-                    val second = month.entries.asSequence().filterNot { it === first }.maxWithOrNull(order)
-                    listOfNotNull(first, second)
-                }
-                recent.forEach { entry ->
-                    EntryRow(entry, format, month.period, recent = true, onOpen = onOpen)
+                month.recentEntries().forEach { entry ->
+                    LedgerEntryRow(entry, format, month.period, recent = true, onOpen = onOpen)
                 }
             }
         }
@@ -98,7 +91,7 @@ private fun Flow(label: String, value: Long, format: DisplayFormat, income: Bool
     Row(verticalAlignment = Alignment.CenterVertically) {
         Orb(if (income) Icons.Outlined.SouthWest else Icons.Outlined.NorthEast, color, 32.dp)
         Column(Modifier.padding(start = 9.dp).then(width)) {
-            Text(label, width, color = Mist, fontSize = 13.sp, lineHeight = 17.sp)
+            Text(label, width, color = Subtle, fontSize = 11.sp, lineHeight = 15.sp)
             BasicText(
                 amount,
                 modifier = width,
@@ -119,10 +112,7 @@ private fun Budget(budgets: Budgets, format: DisplayFormat, onBudget: () -> Unit
         .semantics { stateDescription = "${format.money(budgets.covered)} of ${format.money(budgets.allocated)}" }
         .padding(horizontal = Edge, vertical = 6.dp)) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Row(Modifier.padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Budget", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text(format.budgetUsage(budgets), Modifier.padding(start = 9.dp), color = Mist, fontSize = 12.sp)
-            }
+            Text("Budget", Modifier.padding(end = 10.dp), color = Mist, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(format.remaining(budgets.left), color = if (budgets.left < 0) Coral else Ice, fontSize = 14.sp)
                 Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = Mist)

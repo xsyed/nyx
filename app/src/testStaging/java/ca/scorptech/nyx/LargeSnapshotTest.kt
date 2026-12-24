@@ -45,6 +45,15 @@ class LargeSnapshotTest {
         assertEquals(heavy.summary.expenses, heavy.spending.buckets.sumOf { it.amount })
         val groups = heavy.activityGroups()
         assertEquals(24, groups.size)
+        assertSame(groups, heavy.activityGroups())
+        assertEquals(listOf(1200L, 1199L), heavy.recentEntries().map { it.id })
+        assertSame(heavy.recentEntries(), heavy.recentEntries())
+        val older = heavy.entries.single { it.id == 1100L }
+        val newest = heavy.entries.single { it.id == 1200L }
+        val edited = heavy.copy(entries = listOf(older, newest))
+        assertEquals(listOf(newest, older), edited.recentEntries())
+        assertEquals(edited.recentEntries(), edited.activityGroups().values.flatten())
+        assertTrue(edited.copy(entries = emptyList()).recentEntries().isEmpty())
         assertEquals(24, heavy.summary.daily.size)
         var closing = 0L
         heavy.summary.daily.forEachIndexed { index, day ->

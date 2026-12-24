@@ -233,7 +233,7 @@ internal class PhoneModel(
                 }
                 Failure.Denied -> {
                     editor.clear()
-                    state = active.copy(snapshot = active.snapshot.copy(mobileWritesEnabled = false, choices = null))
+                    state = active.copy(snapshot = active.snapshot.withEditorAccess(choices = null, writable = false))
                 }
                 is Failure -> {
                     editor.fail(result)
@@ -283,7 +283,7 @@ internal class PhoneModel(
                     val joined = service.withChoices(snapshot)
                     ensureActive()
                     require(joined.ownerId == snapshot.ownerId && joined.period == snapshot.period)
-                    snapshot.copy(choices = requireNotNull(joined.choices))
+                    snapshot.withEditorAccess(requireNotNull(joined.choices))
                 } else snapshot
                 if (service == null) shell.editor.clear() else shell.editor.refreshChoices(loaded)
                 shell.insights.accept(loaded.spending)
@@ -331,6 +331,7 @@ internal class PhoneModel(
         shellAllowed = false
         suspendedDraft = null
         shell.editor.clear()
+        shell.insights.discardPicker()
         denials++
         state = loading?.copy(snapshot = null, status = LoadStatus.Failed)
         notice = message

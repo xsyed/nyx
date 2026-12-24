@@ -1,11 +1,15 @@
 package ca.scorptech.nyx
 
 import android.content.Intent
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.sp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -26,13 +30,31 @@ class ActivityJourneyTest {
         compose.onNodeWithText(value).assertIsDisplayed()
     }
 
+    private fun assertMetroHierarchy(inActivity: Boolean) {
+        // The unmerged tree includes the retained, unplaced Balance tab too.
+        val inList = hasAnyAncestor(hasScrollToIndexAction())
+        val scope = if (inActivity) inList else !inList
+        val category = compose.onNode(scope and hasText("Transport") and hasAnySibling(hasText("Metro pass")),
+            useUnmergedTree = true).assertIsDisplayed()
+        val description = compose.onNode(scope and hasText("Metro pass"), useUnmergedTree = true).assertIsDisplayed()
+        assertTrue(category.getUnclippedBoundsInRoot().bottom <= description.getUnclippedBoundsInRoot().top)
+        fun style(node: SemanticsNodeInteraction) = mutableListOf<TextLayoutResult>().let { results ->
+            node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+            results.single().layoutInput.style
+        }
+        assertEquals(14.sp, style(category).fontSize)
+        assertEquals(10.sp, style(description).fontSize)
+    }
+
     @Test
     fun recentToActivityAndReview() {
         launch("review").use {
             awaitText("Recent")
             val neutral = hasText("Imported purchase ", substring = true) and hasText("$50.00")
-            compose.onNode(neutral).assertIsDisplayed()
+            val original = "Imported purchase " + "with a long description ".repeat(8)
+            compose.onNode(neutral).assertIsDisplayed().assert(hasText(original))
             compose.onNodeWithText("Metro pass").performScrollTo().assertIsDisplayed()
+            assertMetroHierarchy(inActivity = false)
             compose.onNodeWithText("Cashback").assertDoesNotExist()
             compose.onNodeWithText("Recent").performScrollTo().performClick()
             val tab = compose.onNode(hasText("Activity") and hasClickAction())
@@ -41,8 +63,12 @@ class ActivityJourneyTest {
             awaitText(notice)
             compose.onNodeWithText("Friday · Jan 1, 2027").assertIsDisplayed()
             compose.onNode(neutral).assert(hasText("Unassigned", substring = true))
+                .assert(hasText(original))
                 .assert(hasText("Assigned to December 2026", substring = true))
-            compose.onNodeWithText("−$50.00").assertDoesNotExist()
+            assertMetroHierarchy(inActivity = true)
+            // A prefetched Building fee also costs $50. Check the unassigned purchase itself.
+            compose.onNode(hasText(original) and hasText("−$50.00")).assertDoesNotExist()
+            compose.onNode(hasText(original) and hasText("+$50.00")).assertDoesNotExist()
             compose.onNode(neutral).performClick()
             awaitText("Edit entry")
             compose.onNode(hasSetTextAction() and hasText("Imported purchase " + "with a long description ".repeat(8)))

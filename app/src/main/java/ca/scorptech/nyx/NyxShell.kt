@@ -1,8 +1,10 @@
 package ca.scorptech.nyx
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -10,35 +12,44 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.preferredFrameRate
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.compose.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.scorptech.nyx.designsystem.*
 import ca.scorptech.nyx.feature.activity.ActivityScreen
-import ca.scorptech.nyx.feature.editor.EntrySheet
 import ca.scorptech.nyx.feature.balance.BalanceScreen
-import ca.scorptech.nyx.feature.insights.InsightsScreen
+import ca.scorptech.nyx.feature.editor.EntrySheet
 import ca.scorptech.nyx.feature.insights.BudgetPages
+import ca.scorptech.nyx.feature.insights.InsightsScreen
+import ca.scorptech.nyx.feature.insights.WarmInsights
 import ca.scorptech.nyx.month.ConfirmedChange
-import ca.scorptech.nyx.month.MonthState
 import ca.scorptech.nyx.month.LoadStatus
+import ca.scorptech.nyx.month.MonthState
+import java.time.YearMonth
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,7 +69,6 @@ internal fun NyxShell(
     }
     val activeDraft = if (readOnly) null else
         shell.editor.draft.collectAsStateWithLifecycle().value?.takeIf { it.ownerId == state.ownerId }
-    // Month changes reset the destination content, without recreating the navigation host and dock.
     key(state.ownerId, readOnly) {
         Box(if (activeDraft != null) Modifier.blur(7.dp) else Modifier) {
             MonthTabs(state, locale, shell, step, refresh, profile, readOnly, showReadOnlyNotice,
@@ -109,14 +119,13 @@ private fun MonthTabs(
     state: MonthState, locale: Locale, shell: ShellState, step: (Int) -> Unit, refresh: () -> Unit,
     profile: @Composable () -> Unit, readOnly: Boolean, showReadOnlyNotice: Boolean, review: ((Long) -> Unit)?,
 ) {
-    val nav = rememberNavController()
     val tab by shell.tab.collectAsStateWithLifecycle()
-    // A new host must draw the selected tab immediately, including after a month change or unlock.
-    val startRoute = remember(nav) { tab.name }
-    val format by rememberUpdatedState(remember(locale) { DisplayFormat(locale) })
+    val format = remember(locale) { DisplayFormat(locale) }
+    val planet = rememberActivityPlanet()
+    val month = state.snapshot
+    if (month != null) WarmInsights(month.spending, shell.insights)
     Box(Modifier.fillMaxSize().starField()) {
         Column(Modifier.safeDrawingPadding()) {
-            val month = state.snapshot
             val preview = state.direction != 0 && month != null && state.status == LoadStatus.Loading
             val period: @Composable () -> Unit = {
                 Period(
@@ -124,16 +133,12 @@ private fun MonthTabs(
                     state.period > state.earliest, state.period < state.latest, step, preview,
                 )
             }
-            // Keep the navigation graph stable while its destinations observe new reads.
-            val snapshot by rememberUpdatedState(month)
-            val current by rememberUpdatedState(state)
-            val open by rememberUpdatedState<((Long?) -> Unit)?>(if (readOnly) null else { id ->
+            val open: ((Long?) -> Unit)? = if (readOnly) null else { id ->
                 if (month != null && !state.savedAwaitingRead && shell.editor.draft.value == null) {
                     if (id == null) shell.editor.add(month, locale) else shell.editor.open(month, id, locale)
                     shell.editorOpened()
                 }
-            })
-            val controls by rememberUpdatedState(period)
+            }
             if (readOnly && showReadOnlyNotice) {
                 Text("Read only · Changes unavailable", Modifier.align(Alignment.CenterHorizontally), color = Ice)
             }
@@ -163,82 +168,117 @@ private fun MonthTabs(
                     state.status == LoadStatus.Retrying,
                 onRefresh = refresh, modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
-                if (month == null && tab != Tab.Activity) {
-                    Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                        period()
-                        Text(if (state.status == LoadStatus.Loading) "Loading…" else "—")
-                    }
-                }
-                NavHost(
-                    nav, startDestination = startRoute, modifier = Modifier.fillMaxSize(),
-                    enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None },
-                ) {
-                    composable(Tab.Balance.name) {
-                        val loaded = snapshot
-                        if (loaded == null) {
-                            Box(Modifier.fillMaxWidth().padding(end = 10.dp), contentAlignment = Alignment.TopEnd) {
-                                profile()
-                            }
-                        } else {
-                            key(loaded.period) {
-                                BudgetPages(loaded, format, controls, shell, Tab.Balance, open) {
-                                    BalanceScreen(loaded, format, controls, profile, open, shell::showBudgets) {
-                                        shell.select(Tab.Activity)
-                                    }
+                TabContent(tab, state.period) { page ->
+                    if (month == null && page != Tab.Activity) {
+                        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                            period()
+                            Text(if (state.status == LoadStatus.Loading) "Loading…" else "—")
+                        }
+                        if (page == Tab.Balance) Box(Modifier.align(Alignment.TopEnd).padding(end = 10.dp)) {
+                            profile()
+                        }
+                    } else when (page) {
+                        Tab.Balance -> if (month != null) key(month.period) {
+                            BudgetPages(month, format, period, shell, page, open) {
+                                BalanceScreen(month, format, period, profile, open, shell::showBudgets) {
+                                    shell.select(Tab.Activity)
                                 }
                             }
                         }
-                    }
-                    composable(Tab.Activity.name) {
-                        key(current.period) { ActivityScreen(current, format, controls, refresh, review, open) }
-                    }
-                    composable(Tab.Insights.name) {
-                        snapshot?.let { loaded ->
-                            BudgetPages(loaded, format, controls, shell, Tab.Insights, open) {
-                                InsightsScreen(loaded, format, controls, shell.insights, current.direction,
+                        Tab.Activity -> key(state.period) {
+                            ActivityScreen(state, format, period, refresh, review, open, planet)
+                        }
+                        Tab.Insights -> if (month != null) {
+                            BudgetPages(month, format, period, shell, page, open) {
+                                InsightsScreen(month, format, period, shell.insights, state.direction,
                                     shell::showBudgets, open)
                             }
                         }
                     }
                 }
             }
-            Dock(tab.name, shell::select)
+            Dock(tab, shell::select)
         }
     }
     BackHandler(enabled = shell.budgetsOpen || tab != Tab.Balance, onBack = shell::back)
+}
+
+// Keep visited destinations for this month. Only the selected child participates
+// in layout, drawing, input and accessibility. A new month releases inactive lists.
+@Composable
+private fun TabContent(tab: Tab, period: YearMonth, content: @Composable BoxScope.(Tab) -> Unit) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val pages = rememberSaveableStateHolder()
+    var previous by remember { mutableStateOf(tab) }
+    val direction = remember(tab) { tab.ordinal.compareTo(previous.ordinal) }
+    val visited = remember(period) { mutableSetOf<Tab>() }
+    SideEffect {
+        previous = tab
+        visited.add(tab)
+    }
+    val entry = remember(tab) { Animatable(if (direction == 0) 1f else 0f) }
     LaunchedEffect(tab) {
-        if (nav.currentDestination?.route != tab.name) {
-            nav.navigate(tab.name) {
-                // ShellState owns Back. Keep the graph and save each outgoing tab's scroll state.
-                popUpTo(nav.graph.id) { saveState = true }
-                launchSingleTop = true
-                restoreState = true
+        if (direction != 0) entry.animateTo(1f, tween(160, easing = LinearOutSlowInEasing))
+    }
+    Layout(
+        modifier = Modifier.fillMaxSize().preferredFrameRate(120f).graphicsLayer {
+            val remaining = 1f - entry.value
+            val sign = if (rtl) -direction else direction
+            translationX = 12.dp.toPx() * sign * remaining
+            alpha = 1f - .36f * remaining
+        },
+        content = {
+            Tab.entries.forEach { page ->
+                val visible = page == tab
+                if (visible || page in visited) key(page) {
+                    pages.SaveableStateProvider(page.name) {
+                        CompositionLocalProvider(LocalTabVisible provides visible) {
+                            val modifier = Modifier.layoutId(page).graphicsLayer()
+                            Box(if (visible) modifier else modifier.clearAndSetSemantics { }) { content(page) }
+                        }
+                    }
+                }
             }
-        }
+        },
+    ) { children, constraints ->
+        val selected = children.single { it.layoutId == tab }.measure(constraints)
+        layout(selected.width, selected.height) { selected.place(0, 0) }
     }
 }
 
 @Composable
-private fun Dock(active: String, onSelect: (Tab) -> Unit) {
-    val backing = Brush.horizontalGradient(listOf(Color(0xFF171E29), Color(0xFF0A0F19), Color(0xFF202443)))
-    Row(
+private fun Dock(active: Tab, onSelect: (Tab) -> Unit) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val backing = remember {
+        Brush.horizontalGradient(listOf(Color(0xFF171E29), Color(0xFF0A0F19), Color(0xFF202443)))
+    }
+    val position = animateFloatAsState(active.ordinal.toFloat(), tween(160, easing = LinearOutSlowInEasing), label = "Selected tab")
+    Box(
         Modifier.padding(horizontal = 26.dp, vertical = 6.dp)
-            .fillMaxWidth().background(backing, CircleShape).glass().padding(5.dp).selectableGroup(),
+            .fillMaxWidth().background(backing, CircleShape).glass().padding(5.dp),
     ) {
-        Tab.entries.forEach { tab ->
-            val selected = tab.name == active
-            Box(
-                Modifier.weight(1f).heightIn(min = 50.dp).clip(CircleShape)
-                    .selectable(selected, role = Role.Tab) { onSelect(tab) }
-                    .then(if (selected) Modifier.background(Ice.copy(.09f)).glass(true) else Modifier),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    tab.name, color = if (selected) Snow else Color(0xFFC4CDDA),
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    fontSize = 13.sp,
-                )
-                if (selected) AccentLine(Modifier.align(Alignment.BottomCenter))
+        Box(Modifier.matchParentSize()) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(1f / Tab.entries.size).graphicsLayer {
+                val sign = if (rtl) -1 else 1
+                translationX = sign * size.width * position.value
+            }.background(Ice.copy(.09f), CircleShape).glass(true)) {
+                AccentLine(Modifier.align(Alignment.BottomCenter))
+            }
+        }
+        Row(Modifier.fillMaxWidth().selectableGroup()) {
+            Tab.entries.forEach { tab ->
+                val selected = tab == active
+                Box(
+                    Modifier.weight(1f).heightIn(min = 50.dp).clip(CircleShape)
+                        .selectable(selected, role = Role.Tab) { onSelect(tab) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        tab.name, color = if (selected) Snow else Mist,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        fontSize = 13.sp,
+                    )
+                }
             }
         }
     }

@@ -28,7 +28,7 @@ internal fun BudgetPages(
     val pages = rememberSaveableStateHolder()
     val budgets = month.budgets
     val category = shell.budgetCategory
-    if (!shell.budgetsOpen) {
+    if (!shell.budgetsOpen || !LocalTabVisible.current) {
         pages.SaveableStateProvider("root", root)
     } else if (category != null) {
         val line = budgets.lines.find { it.category.id == category }
@@ -43,7 +43,7 @@ internal fun BudgetPages(
                     modifier = Modifier.padding(vertical = 24.dp))
             }
             items(entries, key = { it.id }) { entry ->
-                EntryRow(entry, format, entry.assignedPeriod ?: month.period, recent = true, onOpen = open)
+                EntryRow(entry, format, entry.assignedPeriod ?: month.period, onOpen = open)
             }
         }
     } else pages.SaveableStateProvider("budgets") {

@@ -9,6 +9,18 @@ import org.junit.Test
 
 class MoneyFormatTest {
     @Test
+    fun plainLabelsMatchHeadlineAcrossLocalesAndAmounts() {
+        for (locale in listOf(Locale.US, Locale.JAPAN, Locale.GERMANY, Locale.ENGLISH)) {
+            val format = DisplayFormat(locale)
+            for (amount in listOf(Long.MIN_VALUE, -5010L, 0L, 1L, 5000L, Long.MAX_VALUE)) {
+                for (cents in listOf(false, true)) {
+                    assertEquals(format.formattedMoney(amount, cents).text, format.money(amount, cents))
+                }
+            }
+        }
+    }
+
+    @Test
     fun localeSwitchPreservesHundredths() {
         val source = checkNotNull(javaClass.getResourceAsStream("/" + Fixture.ASSET))
             .bufferedReader().use { it.readText() }

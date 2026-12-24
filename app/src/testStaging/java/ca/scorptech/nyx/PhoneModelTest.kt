@@ -77,6 +77,77 @@ class PhoneModelTest {
     @Before fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
 
+    @Test fun rapidMonthStepsJoinTheNextReadBeforeThePreviousPreviewRefreshFinishes() = runTest {
+        val phone = model(preload = true)
+        val december = YearMonth.from(today)
+        val january = december.plusMonths(1)
+        val february = december.plusMonths(2)
+        phone.unlocked(true)
+        runCurrent()
+        reads.single().respond(last = february)
+        runCurrent()
+        reads.single { it.requested == january }.respond(51000, december, february)
+        runCurrent()
+
+        phone.step(1)
+        runCurrent()
+        assertEquals(51000L, phone.month!!.summary.net)
+        assertEquals(LoadStatus.Loading, phone.state!!.status)
+        val refresh = reads.last { it.requested == january }
+        val ahead = reads.single { it.requested == february }
+        assertEquals(7L, ahead.owner)
+        assertEquals(today, ahead.date)
+        phone.step(1)
+        runCurrent()
+        assertNull(phone.month)
+        assertEquals(february, phone.state!!.period)
+        assertEquals(4, reads.size)
+        ahead.respond(61000, december, february)
+        refresh.respond(52000, december, february)
+        runCurrent()
+        assertEquals(LoadStatus.Ready, phone.state!!.status)
+        assertEquals(61000L, phone.month!!.summary.net)
+        assertEquals(february.toString(), phone.month!!.period)
+        assertEquals(4, reads.size)
+    }
+
+    @Test fun editorChoicesAndReturnPreviewReusePreparedRowsWithoutCachingChoices() = runTest {
+        val catalog = Choices(emptyList(), emptyList(), emptyList())
+        val service = object : PhoneEditor {
+            override suspend fun withChoices(month: Month) = month.copy(choices = catalog)
+            override suspend fun save(ownerId: Long, request: SaveRequest): SaveResult = error("Unexpected write")
+        }
+        val phone = model(preload = true, remote = service)
+        val current = YearMonth.from(today)
+        val previous = current.minusMonths(1)
+        phone.unlocked(true)
+        runCurrent()
+        reads.single().respond(first = previous, writable = true)
+        runCurrent()
+        reads.last().respond(last = current, writable = true)
+        runCurrent()
+
+        val month = requireNotNull(phone.month)
+        val dates = month.activityGroups()
+        val recent = month.recentEntries()
+        phone.shell.editor.open(month, 1L)
+        phone.shell.editorOpened()
+        runCurrent()
+        assertSame(catalog, phone.month!!.choices)
+        assertSame(dates, phone.month!!.activityGroups())
+        assertSame(recent, phone.month!!.recentEntries())
+        phone.shell.editor.clear()
+        phone.step(-1)
+        assertEquals(previous, phone.state!!.period)
+        phone.step(1)
+        assertEquals(current, phone.state!!.period)
+        assertNull(phone.month!!.choices)
+        assertSame(dates, phone.month!!.activityGroups())
+        assertSame(recent, phone.month!!.recentEntries())
+        phone.signOut()
+        runCurrent()
+    }
+
     @Test fun neighborPreviewNeedsFreshPermissionAndChoicesBeforeSaving() = runTest {
         var choices = 0
         val writes = mutableListOf<SaveRequest>()
@@ -639,11 +710,15 @@ class PhoneModelTest {
         runCurrent()
         reads.single().respond()
         runCurrent()
+        val spending = phone.month!!.spending
+        val picker = phone.shell.insights.pickerFor(spending)
+        assertSame(picker, phone.shell.insights.pickerFor(spending))
         phone.refresh()
         runCurrent()
         reads.last().reply.resumeWithException(BalanceDenied())
         runCurrent()
         assertNull(phone.month)
+        assertNotSame(picker, phone.shell.insights.pickerFor(spending))
         assertEquals("Access to Balance was denied.", phone.notice)
         assertFalse(phone.shellAllowed)
         assertEquals(Phase.Open, phone.phase)

@@ -7,6 +7,26 @@ import org.junit.Test
 
 class InsightsTest {
     @Test
+    fun preparedPickerBelongsToOneSnapshotAndClearsWithSession() {
+        val state = InsightsState()
+        val housing = Category(19, "Housing")
+        val spending = Spending(300, listOf(Bucket(housing, 300)))
+        state.accept(spending)
+        val prepared = state.pickerFor(spending).options(false)
+        assertSame(prepared, state.pickerFor(spending).options(false))
+        assertEquals(listOf(19L, 0L), state.pickerFor(spending).options(true).map { it.key })
+        assertEquals(listOf(19L), prepared.map { it.key })
+
+        val updated = Spending(0, emptyList(), listOf(housing))
+        state.registerArtwork(updated)
+        val current = state.pickerFor(updated).options(false)
+        assertEquals(0L, current.single().amount)
+        assertNotSame(prepared, state.pickerFor(spending).options(false))
+        state.clear()
+        assertNotSame(current, state.pickerFor(updated).options(false))
+    }
+
+    @Test
     fun rankedPickerIncludesCustomCategoriesAndKeepsZeroChoices() {
         val custom = Category(876, "Workshop")
         val zero = Category(50, "Zero")
