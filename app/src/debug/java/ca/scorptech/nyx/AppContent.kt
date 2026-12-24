@@ -27,6 +27,8 @@ internal fun MainActivity.AppContent() {
     val state by model.state.collectAsStateWithLifecycle()
     val active = state
     if (active == null) PrivacyCover() else {
-        NyxShell(active, Locale.getDefault(Locale.Category.FORMAT), model.shell, model::step, model::refresh)
+        NyxShell(active, Locale.getDefault(Locale.Category.FORMAT), model.shell, model::step, model::refresh) {
+            model.changeOwner(null)
+        }
     }
 }

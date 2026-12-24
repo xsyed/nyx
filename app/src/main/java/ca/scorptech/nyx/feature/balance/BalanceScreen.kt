@@ -3,6 +3,10 @@ package ca.scorptech.nyx.feature.balance
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.em
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.Icon
@@ -27,7 +31,9 @@ import ca.scorptech.nyx.month.Day
 import ca.scorptech.nyx.month.Month
 
 @Composable
-internal fun BalanceScreen(month: Month, format: DisplayFormat, period: @Composable () -> Unit, onRecent: () -> Unit) {
+internal fun BalanceScreen(month: Month, format: DisplayFormat, period: @Composable () -> Unit,
+    profile: @Composable () -> Unit, onRecent: () -> Unit,
+) {
     val label = format.month(month.period)
     val amount = format.formattedMoney(month.summary.net, cents = true)
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -36,21 +42,29 @@ internal fun BalanceScreen(month: Month, format: DisplayFormat, period: @Composa
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly,
         ) {
-            Text(
-                buildAnnotatedString {
-                    append(amount.text)
-                    amount.fraction?.let { range ->
-                        addStyle(
-                            SpanStyle(fontSize = 37.sp, color = Color(0xFFDDDAF1), letterSpacing = (-1.4).sp),
-                            range.first, range.last + 1,
-                        )
-                    }
-                },
-                Modifier.padding(top = 18.dp).clearAndSetSemantics {
-                    contentDescription = "Monthly balance, $label, ${amount.text}"
-                },
-                fontFamily = Figures, fontSize = 60.sp, letterSpacing = (-3.1).sp,
-            )
+            Box(
+                Modifier.fillMaxWidth().padding(top = 18.dp, start = 8.dp, end = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText(
+                    buildAnnotatedString {
+                        append(amount.text)
+                        amount.fraction?.let { range ->
+                            addStyle(
+                                SpanStyle(fontSize = .62.em, color = Color(0xFFDDDAF1), letterSpacing = (-.038).em),
+                                range.first, range.last + 1,
+                            )
+                        }
+                    },
+                    Modifier.padding(horizontal = 48.dp).clearAndSetSemantics {
+                        contentDescription = "Monthly balance, $label, ${amount.text}"
+                    },
+                    style = TextStyle(color = Snow, fontFamily = Figures, letterSpacing = (-.05).em),
+                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 60.sp),
+                    maxLines = 1,
+                )
+                Box(Modifier.align(Alignment.CenterEnd)) { profile() }
+            }
             Trace(month.summary.daily, format)
             period()
             Row(Modifier.fillMaxWidth().padding(horizontal = Edge), horizontalArrangement = Arrangement.SpaceBetween) {

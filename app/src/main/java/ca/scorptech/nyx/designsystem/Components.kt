@@ -39,7 +39,7 @@ internal fun Period(label: String, previous: Boolean, next: Boolean, step: (Int)
             IconButton(onClick = { step(-1) }, enabled = previous) {
                 Icon(Icons.Outlined.ChevronLeft, "Previous month", Modifier.size(18.dp))
             }
-            Text(label, Modifier.padding(horizontal = 14.dp), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(label, Modifier.weight(1f, fill = false).padding(horizontal = 14.dp), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             IconButton(onClick = { step(1) }, enabled = next) {
                 Icon(Icons.Outlined.ChevronRight, "Next month", Modifier.size(18.dp))
             }

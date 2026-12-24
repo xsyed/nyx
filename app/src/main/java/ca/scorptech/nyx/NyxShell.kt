@@ -8,6 +8,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -36,6 +41,47 @@ import java.util.Locale
 @Composable
 internal fun NyxShell(
     state: MonthState, locale: Locale, shell: ShellState, step: (Int) -> Unit, refresh: () -> Unit,
+    signOut: () -> Unit,
+) {
+    var accountOpen by remember(shell) { mutableStateOf(false) }
+    val profile: @Composable () -> Unit = {
+        IconButton(onClick = { accountOpen = true }, modifier = Modifier.size(48.dp)) {
+            Box(Modifier.size(34.dp).glass(), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Person, "Account", Modifier.size(20.dp), tint = Ice)
+            }
+        }
+    }
+    // Discard saved tab scroll positions when the account or period changes.
+    key(state.ownerId, state.period) {
+        MonthTabs(state, locale, shell, step, refresh, profile)
+    }
+    if (accountOpen) {
+        ModalBottomSheet(
+            onDismissRequest = { accountOpen = false },
+            containerColor = Color(0xFF10111E), contentColor = Snow,
+        ) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = Edge).padding(bottom = 20.dp)) {
+                Text("Account", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(12.dp))
+                TextButton(
+                    onClick = {
+                        accountOpen = false
+                        signOut()
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text("Sign out", color = Coral, fontSize = 16.sp)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MonthTabs(
+    state: MonthState, locale: Locale, shell: ShellState, step: (Int) -> Unit, refresh: () -> Unit,
+    profile: @Composable () -> Unit,
 ) {
     val nav = rememberNavController()
     val tab by shell.tab.collectAsStateWithLifecycle()
@@ -76,7 +122,14 @@ internal fun NyxShell(
                     enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None },
                 ) {
                     composable(Tab.Balance.name) {
-                        snapshot?.let { BalanceScreen(it, format, controls) { shell.select(Tab.Activity) } }
+                        val loaded = snapshot
+                        if (loaded == null) {
+                            Box(Modifier.fillMaxWidth().padding(end = 10.dp), contentAlignment = Alignment.TopEnd) {
+                                profile()
+                            }
+                        } else {
+                            BalanceScreen(loaded, format, controls, profile) { shell.select(Tab.Activity) }
+                        }
                     }
                     composable(Tab.Activity.name) {
                         snapshot?.let { ActivityScreen(it, format, controls) }
@@ -89,7 +142,7 @@ internal fun NyxShell(
             Dock(tab.name, shell::select)
         }
     }
-    BackHandler(enabled = tab != Tab.Balance) { shell.select(Tab.Balance) }
+    BackHandler(enabled = tab != Tab.Balance, onBack = shell::back)
     LaunchedEffect(tab) {
         if (nav.currentDestination?.route != tab.name) {
             nav.navigate(tab.name) {

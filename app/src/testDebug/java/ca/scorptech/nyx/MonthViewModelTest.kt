@@ -48,6 +48,49 @@ class MonthViewModelTest {
     private val clock = PhoneClock()
 
     @Test
+    fun backStackRetainsMonth() = runTest {
+        val model = MonthViewModel(1, clock, repository, StandardTestDispatcher(testScheduler))
+        model.foreground()
+        runCurrent()
+        val launch = reads.single()
+        launch.reply.resume(launch.empty())
+        runCurrent()
+        model.step(-1)
+        runCurrent()
+        val previous = reads.last()
+        assertEquals(YearMonth.of(2026, 11), previous.period)
+        val entry = Entry(1, "v1", "2026-11-15", "Lunch", "expense", 1200, null)
+        val november = previous.empty().copy(entries = listOf(entry))
+        previous.reply.resume(november)
+        runCurrent()
+
+        for (tab in listOf(Tab.Activity, Tab.Insights)) {
+            model.shell.select(tab)
+            assertEquals(tab, model.shell.tab.value)
+            model.shell.back()
+            runCurrent()
+            assertEquals(Tab.Balance, model.shell.tab.value)
+            assertEquals(previous.period, model.state.value!!.period)
+            assertSame(november, model.state.value!!.snapshot)
+            assertEquals(2, reads.size)
+        }
+
+        model.openEntry(entry.id)
+        model.shell.editor.edit("Private draft", 1500)
+        assertNotNull(model.shell.editor.draft.value)
+        model.refresh()
+        runCurrent()
+        val pending = reads.last()
+        model.changeOwner(null)
+        pending.reply.resume(november)
+        model.foreground()
+        runCurrent()
+        assertNull(model.state.value)
+        assertNull(model.shell.editor.draft.value)
+        assertEquals(3, reads.size)
+    }
+
+    @Test
     fun tabsReuseMonthAndEachRefreshPreservesOpenDraft() = runTest {
         val model = MonthViewModel(1, clock, repository, StandardTestDispatcher(testScheduler))
         model.foreground()

@@ -16,6 +16,10 @@ internal class ShellState(start: Tab) {
         selected.value = tab
     }
 
+    fun back() {
+        select(Tab.Balance)
+    }
+
     fun clear() {
         editor.clear()
         select(Tab.Balance)
