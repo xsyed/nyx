@@ -24,6 +24,7 @@ internal data class MonthState(
     val earliest: YearMonth = period,
     val latest: YearMonth = period,
     val snapshot: Month? = null,
+    val direction: Int = 0,
     val status: LoadStatus = LoadStatus.Loading,
 )
 
@@ -83,6 +84,7 @@ internal class MonthViewModel(
             (active.status == LoadStatus.Stale || active.status == LoadStatus.Retrying)
         val loading = active.copy(
             period = target,
+            direction = target.compareTo(active.period).coerceIn(-1, 1),
             earliest = minOf(active.earliest, local),
             latest = maxOf(active.latest, local),
             snapshot = active.snapshot?.takeIf { target == active.period },
@@ -110,7 +112,12 @@ internal class MonthViewModel(
             } catch (_: Exception) {
                 loading.copy(snapshot = null, status = LoadStatus.Failed)
             }
-            if (isActive && generation == token) current.value = result
+            if (isActive && generation == token) {
+                if (result.status == LoadStatus.Ready) {
+                    shell.insights.accept(requireNotNull(result.snapshot).spending)
+                }
+                current.value = result
+            }
         }
     }
 }

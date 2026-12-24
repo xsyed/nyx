@@ -144,7 +144,7 @@ private fun MonthTabs(
                         ActivityScreen(current, format, controls, refresh, review, open)
                     }
                     composable(Tab.Insights.name) {
-                        snapshot?.let { InsightsScreen(it, format, controls) }
+                        snapshot?.let { InsightsScreen(it, format, controls, shell.insights, current.direction) }
                     }
                 }
             }

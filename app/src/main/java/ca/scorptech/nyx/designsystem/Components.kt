@@ -71,6 +71,24 @@ internal fun CategoryIcon(name: String, orb: Boolean = false) {
         "Gifts" -> Icons.Outlined.CardGiftcard to Color(0xFFFF9888)
         "Housing" -> Icons.Outlined.Home to Ice
         "Travel" -> Icons.Outlined.Flight to Color(0xFF51F9DE)
+        "Books" -> Icons.Outlined.MenuBook to Color(0xFF859CFC)
+        "Childcare" -> Icons.Outlined.ChildCare to Color(0xFF9AA8FF)
+        "Clothes" -> Icons.Outlined.Checkroom to Color(0xFF88E6EC)
+        "Coffee" -> Icons.Outlined.LocalCafe to Color(0xFFFFDFA3)
+        "Concerts" -> Icons.Outlined.ConfirmationNumber to Color(0xFFF8D580)
+        "Dining out" -> Icons.Outlined.DinnerDining to Color(0xFFFDAA80)
+        "Donations" -> Icons.Outlined.FavoriteBorder to Color(0xFF74D8E2)
+        "Education" -> Icons.Outlined.School to Color(0xFFA4B6FF)
+        "Electricity" -> Icons.Outlined.Bolt to Coral
+        "Fitness" -> Icons.Outlined.FitnessCenter to Mint
+        "Health" -> Icons.Outlined.MonitorHeart to Mint
+        "Hobbies" -> Icons.Outlined.Palette to Ice
+        "Insurance" -> Icons.Outlined.Shield to Color(0xFFBFD6EB)
+        "Internet" -> Icons.Outlined.Wifi to Color(0xFFA3F6FF)
+        "Personal care" -> Icons.Outlined.Spa to Coral
+        "Pets" -> Icons.Outlined.Pets to Color(0xFFFAB680)
+        "Phone" -> Icons.Outlined.Smartphone to Color(0xFF55C6FE)
+        "Subscriptions" -> Icons.Outlined.Subscriptions to Ice
         else -> Icons.Outlined.GridView to Color(0xFFC5CDEB)
     }
     if (orb) Orb(icon, tint, 40.dp) else Icon(icon, name, Modifier.size(20.dp), tint)

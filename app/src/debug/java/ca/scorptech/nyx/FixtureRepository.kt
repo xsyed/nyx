@@ -16,13 +16,19 @@ internal class FixtureRepository(private val assets: AssetManager, private val f
 
     override suspend fun read(ownerId: Long, period: YearMonth, today: LocalDate): Month =
         withContext(Dispatchers.IO) {
-            val base = Fixture.load(null, source(Fixture.ASSET)).month
+            val snapshot = Fixture.load(null, source(Fixture.ASSET)).month
+            val extra = listOf("Clothes", "Childcare", "Insurance", "Education", "Personal care",
+                "Internet", "Hobbies", "Donations", "Dining out")
+            val catalog = snapshot.spending.categories + extra.mapIndexed { index, name ->
+                Category(26L + index, name)
+            }
+            val base = snapshot.copy(spending = snapshot.spending.copy(categories = catalog))
             require(ownerId == base.ownerId && today.toString() == base.today)
             when {
                 period.toString() != base.period -> historicalMonth(base, period, source("stream.json"))
                 failNext.getAndSet(false) -> throw java.io.IOException("Simulated connection loss")
                 fixture == "empty" -> base.copy(
-                    monthId = null, entries = emptyList(), spending = Spending(0, emptyList()),
+                    monthId = null, entries = emptyList(), spending = Spending(0, emptyList(), catalog),
                     summary = Summary(0, 0, 0, base.summary.daily.map { Day(it.date, 0) }),
                     budgets = Budgets(0, 0, 0),
                 )
@@ -79,7 +85,7 @@ internal fun historicalMonth(base: Month, period: YearMonth, source: String): Mo
     return base.copy(
         period = period.toString(), entries = entries, monthId = period.monthValue.toLong(),
         summary = Summary(income, total, income - total, daily),
-        spending = Spending(total, buckets),
+        spending = Spending(total, buckets, base.spending.categories),
         budgets = Budgets(allocated, covered, allocated - covered),
     )
 }

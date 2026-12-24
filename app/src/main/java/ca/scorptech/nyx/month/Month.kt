@@ -15,9 +15,13 @@ internal data class Month(
     val entries: List<Entry>,
     val spending: Spending,
     val budgets: Budgets,
+    val goals: List<Goal> = emptyList(),
     @SerialName("month_id") val monthId: Long? = null,
     @SerialName("possible_duplicate_count") val possibleDuplicateCount: Int = 0,
 )
+
+@Serializable
+internal data class Goal(val name: String)
 
 @Serializable
 internal data class Summary(
@@ -52,6 +56,7 @@ internal data class Category(val id: Long, val name: String)
 internal data class Spending(
     @SerialName("total_hundredths") val total: Long,
     val buckets: List<Bucket>,
+    val categories: List<Category> = buckets.mapNotNull { it.category },
 )
 
 @Serializable

@@ -13,6 +13,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ca.scorptech.nyx.designsystem.PrivacyCover
 import ca.scorptech.nyx.month.MonthViewModel
+import ca.scorptech.nyx.feature.insights.Panel
 import java.util.Locale
 
 private class SyntheticSession(val repository: FixtureRepository) : ViewModel() {
@@ -30,7 +31,10 @@ internal fun MainActivity.AppContent() {
     val assets = applicationContext.assets
     val session = viewModel<SyntheticSession> { SyntheticSession(FixtureRepository(assets, fixture)) }
     val model = viewModel<MonthViewModel> {
-        MonthViewModel(1L, Fixture.fixedClock, session.repository, start = start)
+        MonthViewModel(1L, Fixture.fixedClock, session.repository, start = start).apply {
+            if (fixture == "travel" || fixture == "all") shell.insights.choose(25L)
+            if (fixture == "all") shell.insights.panel = Panel.Categories
+        }
     }
     LifecycleResumeEffect(model) {
         model.foreground()
