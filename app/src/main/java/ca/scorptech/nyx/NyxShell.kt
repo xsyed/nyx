@@ -66,7 +66,7 @@ internal fun NyxShell(
         LaunchedEffect(locale, it.amountLocale, it.rawAmount.isEmpty(), it.amount != null) {
             if (it.amountLocale != locale) shell.editor.localize(locale)
         }
-        EntrySheet(it, shell.editor, online = state.status == LoadStatus.Ready)
+        EntrySheet(it, shell.editor, state.status, shell.save, refresh)
     }
     if (accountOpen) {
         ModalBottomSheet(
@@ -112,12 +112,19 @@ private fun MonthTabs(
             val snapshot by rememberUpdatedState(month)
             val current by rememberUpdatedState(state)
             val open by rememberUpdatedState<(Long?) -> Unit> { id ->
-                if (month != null && shell.editor.draft.value == null) {
+                if (month != null && !state.savedAwaitingRead && shell.editor.draft.value == null) {
                     if (id == null) shell.editor.add(month, locale) else shell.editor.open(month, id, locale)
                 }
             }
             val controls by rememberUpdatedState(period)
-            if (state.status == LoadStatus.Stale || state.status == LoadStatus.Retrying ||
+            if (state.savedAwaitingRead && state.status != LoadStatus.Loading) {
+                Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Saved · Totals out of date")
+                    TextButton(onClick = refresh, enabled = state.status != LoadStatus.Retrying) {
+                        Text("Reload totals")
+                    }
+                }
+            } else if (state.status == LoadStatus.Stale || state.status == LoadStatus.Retrying ||
                 (state.status == LoadStatus.Failed && tab != Tab.Activity)
             ) {
                 Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {

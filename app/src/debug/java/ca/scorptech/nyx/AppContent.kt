@@ -64,7 +64,17 @@ internal fun MainActivity.AppContent() {
     }
     val state by model.state.collectAsStateWithLifecycle()
     val active = state
-    if (active == null) PrivacyCover() else if (locked) {
+    if (active == null) {
+        Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+            PrivacyCover()
+            if (model.needsAuthorization) {
+                TextButton(onClick = { model.changeOwner(1L) },
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(32.dp)) {
+                    Text("Simulate sign in")
+                }
+            }
+        }
+    } else if (locked) {
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             PrivacyCover()
             TextButton(onClick = { session.pausedAt = null },
@@ -81,6 +91,11 @@ internal fun MainActivity.AppContent() {
                 when (fixture) {
                     "add" -> model.shell.editor.add(month, locale)
                     "edit" -> model.shell.editor.open(month, 12001L, locale)
+                    "save-error" -> {
+                        model.shell.editor.open(month, 12003L, locale)
+                        model.shell.editor.edit("Metro pass", 3300L)
+                        model.save()
+                    }
                 }
             }
         }

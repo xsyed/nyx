@@ -34,6 +34,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ca.scorptech.nyx.designsystem.*
+import ca.scorptech.nyx.month.LoadStatus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -44,17 +45,22 @@ private val panel = Brush.verticalGradient(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun EntrySheet(draft: EntryDraft, editor: EditorState, online: Boolean) {
+internal fun EntrySheet(
+    draft: EntryDraft, editor: EditorState, status: LoadStatus, save: () -> Unit, refresh: () -> Unit,
+) {
     var confirm by remember { mutableStateOf(false) }
     var picker by remember { mutableStateOf<Field?>(null) }
     val adding = draft.original == null
+    val offline = status == LoadStatus.Stale || status == LoadStatus.Failed
     fun close() {
+        if (editor.draft.value?.pending != null) return
         if (editor.draft.value?.changed == true) confirm = true else editor.clear()
     }
     val sheet = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
         confirmValueChange = { target ->
-            if (target == SheetValue.Hidden && editor.draft.value?.changed == true) {
+            if (target == SheetValue.Hidden && editor.draft.value?.pending != null) false
+            else if (target == SheetValue.Hidden && editor.draft.value?.changed == true) {
                 confirm = true
                 false
             } else true
@@ -73,9 +79,12 @@ internal fun EntrySheet(draft: EntryDraft, editor: EditorState, online: Boolean)
             val amount = remember { FocusRequester() }
             val scroll = rememberScrollState()
             val scope = rememberCoroutineScope()
-            var validated by remember(draft.rawAmount, draft.description, draft.direction,
-                draft.category, draft.account, draft.date, draft.choices) { mutableStateOf(false) }
             val errors = if (draft.attempted) draft.errors else emptyMap()
+            LaunchedEffect(draft.rejected) {
+                if (draft.rejected.isNotEmpty()) {
+                    scroll.animateScrollTo(if (Field.Amount in errors || Field.Description in errors) 0 else scroll.maxValue)
+                }
+            }
             fun choose(field: Field) {
                 focus.clearFocus()
                 picker = field
@@ -95,7 +104,7 @@ internal fun EntrySheet(draft: EntryDraft, editor: EditorState, online: Boolean)
                     Spacer(Modifier.height(10.dp))
                     Spacer(Modifier.size(34.dp, 3.dp).background(Mist.copy(.45f), CircleShape))
                     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                        IconButton(onClick = { focus.clearFocus(); close() },
+                        IconButton(onClick = { focus.clearFocus(); close() }, enabled = draft.pending == null,
                             modifier = Modifier.align(Alignment.CenterStart).semantics {
                                 text = AnnotatedString("Close")
                             }) {
@@ -113,7 +122,7 @@ internal fun EntrySheet(draft: EntryDraft, editor: EditorState, online: Boolean)
                     Problem(errors[Field.Description])
                     if (draft.direction != "unassigned") {
                         Shortcuts(draft, editor)
-                        Row(Modifier.fillMaxWidth().field("Category", draft.category?.name ?: "Uncategorized") {
+                        Row(Modifier.fillMaxWidth().field("Category", draft.category?.name ?: "Uncategorized", !draft.frozen) {
                             choose(Field.Category)
                         },
                             verticalAlignment = Alignment.CenterVertically) {
@@ -129,7 +138,7 @@ internal fun EntrySheet(draft: EntryDraft, editor: EditorState, online: Boolean)
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(Modifier.weight(1f).field("Entry account", draft.account?.name ?: "No account") {
+                        Row(Modifier.weight(1f).field("Entry account", draft.account?.name ?: "No account", !draft.frozen) {
                             choose(Field.Account)
                         },
                             verticalAlignment = Alignment.CenterVertically) {
@@ -138,7 +147,7 @@ internal fun EntrySheet(draft: EntryDraft, editor: EditorState, online: Boolean)
                                 fontSize = 13.sp)
                             Icon(Icons.Outlined.ChevronRight, null, Modifier.size(14.dp), Mist)
                         }
-                        Row(Modifier.weight(1.12f).field("Transaction date", draft.date) { choose(Field.Date) },
+                        Row(Modifier.weight(1.12f).field("Transaction date", draft.date, !draft.frozen) { choose(Field.Date) },
                             verticalAlignment = Alignment.CenterVertically) {
                             Text(draft.date, Modifier.weight(1f), fontSize = 13.sp,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -153,26 +162,42 @@ internal fun EntrySheet(draft: EntryDraft, editor: EditorState, online: Boolean)
                     }
                 }
                 Column(Modifier.padding(horizontal = 23.dp, vertical = 16.dp)) {
-                    if (!online) Problem("Connect to save this entry.")
-                    else if (validated) Problem("Saving isn’t available yet.")
+                    draft.failure?.let {
+                        Text(it.message, Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite }, color = Coral, fontSize = 13.sp,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                    if (offline) Problem("Connect to save this entry.")
+                    val label = when {
+                        draft.saving -> "Saving…"
+                        offline -> "Retry connection"
+                        draft.conflict -> "Reload"
+                        draft.pending != null -> "Retry save"
+                        adding -> "Save entry"
+                        else -> "Save changes"
+                    }
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(CircleShape)
                             .background(Brush.linearGradient(listOf(Color(0xFFDED4FF), Ice)))
-                            .clickable(enabled = online, role = Role.Button) {
+                            .clickable(enabled = !draft.saving && (status == LoadStatus.Ready || offline), role = Role.Button) {
                                 focus.clearFocus()
-                                editor.validate()
-                                // Submission is a separate slice. Never imply that validation saved a draft.
-                                if (draft.errors.isEmpty()) validated = true
-                                else scope.launch {
-                                    scroll.animateScrollTo(if (Field.Amount in draft.errors ||
-                                        Field.Description in draft.errors) 0 else scroll.maxValue)
+                                when {
+                                    offline -> refresh()
+                                    draft.conflict -> confirm = true
+                                    else -> {
+                                        save()
+                                        if (draft.errors.isNotEmpty()) scope.launch {
+                                            scroll.animateScrollTo(if (Field.Amount in draft.errors ||
+                                                Field.Description in draft.errors) 0 else scroll.maxValue)
+                                        }
+                                    }
                                 }
                             },
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                     ) {
                         Icon(Icons.Outlined.Check, null, Modifier.size(16.dp), Night)
                         Spacer(Modifier.width(7.dp))
-                        Text(if (adding) "Save entry" else "Save changes", color = Color(0xFF17122D),
+                        Text(label, color = Color(0xFF17122D),
                             fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     }
                 }
@@ -187,19 +212,24 @@ internal fun EntrySheet(draft: EntryDraft, editor: EditorState, online: Boolean)
             }
             if (confirm) {
                 AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Discard changes?") },
-                    confirmButton = { TextButton(onClick = editor::clear) { Text("Discard") } },
-                    dismissButton = { TextButton(onClick = { confirm = false }) { Text("Keep editing") } })
+                    confirmButton = { TextButton(onClick = {
+                        editor.clear()
+                        if (draft.conflict) refresh()
+                    }) { Text(if (draft.conflict) "Discard and reload" else "Discard") } },
+                    dismissButton = { TextButton(onClick = { confirm = false }) {
+                        Text(if (draft.conflict) "Keep draft" else "Keep editing")
+                    } })
             }
         }
     }
 }
 
-private fun Modifier.field(label: String, value: String, onClick: () -> Unit) =
+private fun Modifier.field(label: String, value: String, enabled: Boolean, onClick: () -> Unit) =
     heightIn(min = 50.dp).clip(fieldShape).background(Snow.copy(.055f))
         .semantics {
             contentDescription = label
             stateDescription = value
-        }.clickable(role = Role.Button, onClick = onClick)
+        }.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
         .padding(horizontal = 12.dp, vertical = 6.dp)
 
 @Composable
@@ -220,7 +250,7 @@ private fun Direction(draft: EntryDraft, editor: EditorState) {
                 else -> Snow
             }
             Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(CircleShape)
-                .selectable(selected, role = Role.RadioButton) { editor.chooseDirection(value) },
+                .selectable(selected, enabled = !draft.frozen, role = Role.RadioButton) { editor.chooseDirection(value) },
                 contentAlignment = Alignment.Center) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 38.dp)
                     .then(if (selected) Modifier.glass(true) else Modifier),
@@ -260,7 +290,7 @@ private fun Amount(draft: EntryDraft, editor: EditorState, focus: FocusRequester
             Modifier.weight(1f, fill = false).padding(horizontal = 5.dp).width(fieldWidth)
                 .heightIn(min = 48.dp).focusRequester(focus).onFocusChanged { focused = it.isFocused }
                 .semantics { contentDescription = "Amount"; if (problem != null) error(problem) },
-            singleLine = true, textStyle = style, cursorBrush = SolidColor(Ice),
+            enabled = !draft.frozen, singleLine = true, textStyle = style, cursorBrush = SolidColor(Ice),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
             decorationBox = { input ->
                 Box(contentAlignment = Alignment.CenterStart) {
@@ -282,7 +312,7 @@ private fun Description(draft: EntryDraft, editor: EditorState, problem: String?
         Modifier.fillMaxWidth().heightIn(min = 50.dp).background(Snow.copy(.055f), fieldShape)
             .semantics { contentDescription = "Description"; if (problem != null) error(problem) },
         textStyle = LocalTextStyle.current.copy(color = Snow, fontSize = 16.sp),
-        cursorBrush = SolidColor(Ice), maxLines = 5,
+        enabled = !draft.frozen, cursorBrush = SolidColor(Ice), maxLines = 5,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         decorationBox = { input ->
             Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -304,7 +334,7 @@ private fun Shortcuts(draft: EntryDraft, editor: EditorState) {
         .selectableGroup(), horizontalArrangement = Arrangement.SpaceBetween) {
         for (category in draft.shortcuts) {
             val selected = category.id == draft.category?.id
-            Box(Modifier.size(48.dp).clip(CircleShape).selectable(selected, role = Role.RadioButton) {
+            Box(Modifier.size(48.dp).clip(CircleShape).selectable(selected, enabled = !draft.frozen, role = Role.RadioButton) {
                 editor.chooseCategory(category)
             }, contentAlignment = Alignment.Center) {
                 Box(Modifier.size(36.dp).background(Snow.copy(if (selected) .2f else .06f), CircleShape)

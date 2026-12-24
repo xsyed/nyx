@@ -25,7 +25,13 @@ internal data class EntryDraft(
     val category: Category? = original?.category,
     val account: Account? = original?.account,
     val attempted: Boolean = false,
+    val pending: SaveRequest? = null,
+    val saving: Boolean = false,
+    val failure: SaveResult.Failure? = null,
+    val rejected: Map<Field, String> = emptyMap(),
 ) {
+    val conflict = failure == SaveResult.Failure.Changed || failure == SaveResult.Failure.Missing
+    val frozen = pending != null || conflict
     val amount = AmountFormat(amountLocale).parse(rawAmount)
     val categories = choices.categories.filter { it.direction == direction }
     val shortcuts = choices.recentCategoryIds.distinct().mapNotNull { id ->
@@ -37,6 +43,7 @@ internal data class EntryDraft(
         category?.id != original?.category?.id || account?.id != original?.account?.id
 
     val errors = buildMap {
+        putAll(rejected)
         if (amount == null) put(Field.Amount,
             "Enter a positive amount up to ${AmountFormat(amountLocale).input(9_999_999_999L)} with at most two decimal places.")
         val trimmed = description.trim()
@@ -79,12 +86,16 @@ internal class EditorState {
         current.value = EntryDraft(month.ownerId, month.period, null, locale, date.toString(), month.editorChoices())
     }
 
-    private fun update(change: EntryDraft.() -> EntryDraft) {
-        current.value = current.value?.change()
+    private fun update(vararg fields: Field, change: EntryDraft.() -> EntryDraft) {
+        val draft = current.value ?: return
+        if (fields.isNotEmpty() && draft.frozen) return
+        val next = draft.change()
+        current.value = if (fields.isEmpty() || next == draft) next else
+            next.copy(rejected = draft.rejected - fields.toSet(), failure = null)
     }
 
     fun refreshChoices(month: Month) = update {
-        if (ownerId == month.ownerId) copy(choices = month.editorChoices()) else this
+        if (ownerId == month.ownerId && !frozen) copy(choices = month.editorChoices()) else this
     }
 
     fun localize(locale: Locale) = update {
@@ -98,20 +109,47 @@ internal class EditorState {
         copy(amountLocale = locale, rawAmount = localized)
     }
 
-    fun editDescription(description: String) = update { copy(description = description) }
-    fun edit(description: String, amount: Long) = update {
+    fun editDescription(description: String) = update(Field.Description) { copy(description = description) }
+    fun edit(description: String, amount: Long) = update(Field.Description, Field.Amount) {
         copy(description = description, rawAmount = AmountFormat(amountLocale).input(amount))
     }
 
-    fun editAmount(raw: String) = update { copy(rawAmount = raw) }
-    fun editDate(date: String) = update { copy(date = date) }
-    fun chooseCategory(category: Category?) = update { copy(category = category) }
-    fun chooseAccount(account: Account?) = update { copy(account = account) }
-    fun chooseDirection(value: String) = update {
+    fun editAmount(raw: String) = update(Field.Amount) { copy(rawAmount = raw) }
+    fun editDate(date: String) = update(Field.Date) { copy(date = date) }
+    fun chooseCategory(category: Category?) = update(Field.Category) { copy(category = category) }
+    fun chooseAccount(account: Account?) = update(Field.Account) { copy(account = account) }
+    fun chooseDirection(value: String) = update(Field.Direction, Field.Category) {
         copy(direction = value, category = category?.takeIf { it.direction == value })
     }
 
-    fun validate() = update { copy(attempted = true) }
+    fun beginSave(ownerId: Long): SaveRequest? {
+        val draft = current.value ?: return null
+        if (draft.ownerId != ownerId || draft.saving || draft.conflict) return null
+        if (draft.pending == null && draft.errors.isNotEmpty()) {
+            current.value = draft.copy(attempted = true)
+            return null
+        }
+        if (draft.pending == null && draft.original != null && draft.edited == draft.original) {
+            clear()
+            return null
+        }
+        val request = draft.pending ?: draft.request()
+        current.value = draft.copy(pending = request, attempted = true, saving = true, failure = null)
+        return request
+    }
+
+    fun reject(result: SaveResult.Invalid) = update {
+        copy(pending = null, saving = false, rejected = result.fields)
+    }
+
+    fun fail(reason: SaveResult.Failure) = update {
+        val retry = reason == SaveResult.Failure.Unconfirmed || reason == SaveResult.Failure.Expired
+        copy(pending = pending.takeIf { retry }, saving = false, failure = reason)
+    }
+
+    fun restore(draft: EntryDraft, verifiedOwner: Long) {
+        if (draft.ownerId == verifiedOwner) current.value = draft
+    }
 
     fun clear() {
         current.value = null

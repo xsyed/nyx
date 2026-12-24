@@ -2,6 +2,9 @@ package ca.scorptech.nyx
 
 import android.content.res.AssetManager
 import ca.scorptech.nyx.month.*
+import ca.scorptech.nyx.feature.editor.*
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
@@ -9,48 +12,77 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.*
 
 internal class FixtureRepository(private val assets: AssetManager, private val fixture: String? = null) : MonthRepository {
-    private val failNext = java.util.concurrent.atomic.AtomicBoolean(fixture == "load-error")
+    private val failNext = AtomicBoolean(fixture == "load-error")
+    private val firstWrite = AtomicBoolean(true)
+    private val failReload = AtomicBoolean(fixture == "save-retry")
     @Volatile var reviewed = false
 
     private fun source(name: String) = assets.open(name).bufferedReader().use { it.readText() }
 
+    private val ledger by lazy {
+        val snapshot = Fixture.load(null, source(Fixture.ASSET)).month
+        val extra = listOf("Clothes", "Childcare", "Insurance", "Education", "Personal care",
+            "Internet", "Hobbies", "Donations", "Dining out")
+        val catalog = snapshot.spending.categories + extra.mapIndexed { index, name ->
+            Category(26L + index, name)
+        }
+        // Synthetic owner catalog and prior usage survive empty months.
+        val choices = Choices(
+            accounts = listOf(Account(11, "Checking"), Account(12, "Credit card"), Account(13, "Cash")),
+            categories = catalog + Category(35, "Salary", "income"),
+            recentCategoryIds = listOf(16L, 24L, 19L, 25L, 12L, 20L, 35L),
+        )
+        val base = snapshot.copy(spending = snapshot.spending.copy(categories = catalog), choices = choices)
+        val month = when {
+            fixture == "empty" -> base.copy(
+                monthId = null, entries = emptyList(), spending = Spending(0, emptyList(), catalog),
+                summary = Summary(0, 0, 0, base.summary.daily.map { Day(it.date, 0) }),
+                budgets = Budgets(0, 0, 0),
+            )
+            fixture == "review" -> {
+                val neutral = Entry(13000, "synthetic", "2027-01-01",
+                    "Imported purchase " + "with a long description ".repeat(8),
+                    "unassigned", 5000, null)
+                val matches = (1L..3L).map {
+                    neutral.copy(id = 13000 + it, date = "2026-12-06", description = "Repeated import")
+                }
+                base.copy(entries = base.entries.reversed() + matches + neutral,
+                    possibleDuplicateCount = 2)
+            }
+            else -> base
+        }
+        val history = source("stream.json")
+        val months = (10..11).map { historicalMonth(base, YearMonth.of(2026, it), history) } + month
+        FixtureLedger(months.map {
+            if (fixture == "empty") it else it.copy(goals = exampleGoals(it.period))
+        })
+    }
+
     override suspend fun read(ownerId: Long, period: YearMonth, today: LocalDate): Month =
         withContext(Dispatchers.IO) {
-            val snapshot = Fixture.load(null, source(Fixture.ASSET)).month
-            val extra = listOf("Clothes", "Childcare", "Insurance", "Education", "Personal care",
-                "Internet", "Hobbies", "Donations", "Dining out")
-            val catalog = snapshot.spending.categories + extra.mapIndexed { index, name ->
-                Category(26L + index, name)
-            }
-            // Synthetic owner catalog and prior usage survive empty months.
-            val choices = Choices(
-                accounts = listOf(Account(11, "Checking"), Account(12, "Credit card"), Account(13, "Cash")),
-                categories = catalog + Category(35, "Salary", "income"),
-                recentCategoryIds = listOf(16L, 24L, 19L, 25L, 12L, 20L, 35L),
-            )
-            val base = snapshot.copy(spending = snapshot.spending.copy(categories = catalog), choices = choices)
-            require(ownerId == base.ownerId && today.toString() == base.today)
-            val month = when {
-                period.toString() != base.period -> historicalMonth(base, period, source("stream.json"))
-                failNext.getAndSet(false) -> throw java.io.IOException("Simulated connection loss")
-                fixture == "empty" -> base.copy(
-                    monthId = null, entries = emptyList(), spending = Spending(0, emptyList(), catalog),
-                    summary = Summary(0, 0, 0, base.summary.daily.map { Day(it.date, 0) }),
-                    budgets = Budgets(0, 0, 0),
-                )
-                fixture == "review" -> {
-                    val neutral = Entry(13000, "synthetic", "2027-01-01",
-                        "Imported purchase " + "with a long description ".repeat(8),
-                        "unassigned", 5000, null)
-                    val matches = (1L..3L).map {
-                        neutral.copy(id = 13000 + it, date = "2026-12-06", description = "Repeated import")
-                    }
-                    base.copy(entries = base.entries.reversed() + matches + neutral,
-                        possibleDuplicateCount = if (reviewed) 0 else 2)
+            if (failNext.getAndSet(false)) throw IOException()
+            val month = ledger.read(ownerId, period, today)
+            if (reviewed) month.copy(possibleDuplicateCount = 0) else month
+        }
+
+    override suspend fun save(ownerId: Long, request: SaveRequest): SaveResult =
+        withContext(Dispatchers.IO) {
+            val first = firstWrite.getAndSet(false)
+            if (first) when (fixture) {
+                "save-expired" -> return@withContext SaveResult.Failure.Expired
+                "save-rejected" -> return@withContext SaveResult.Invalid(
+                    mapOf(Field.Description to "Check the description."))
+                "save-conflict" -> if (request is SaveRequest.Edit) {
+                    ledger.save(ownerId, SaveRequest.Edit("web", request.entryId, request.expectedVersion,
+                        description = "Web purchase"))
                 }
-                else -> base
             }
-            if (fixture == "empty") month else month.copy(goals = exampleGoals(month.period))
+            val result = ledger.save(ownerId, request)
+            if (result is SaveResult.Receipt) {
+                if (first && (fixture == "save-error" || fixture == "save-retry")) throw IOException()
+                if (failReload.getAndSet(false)) failNext.set(true)
+            }
+            result
         }
 }
 
@@ -71,40 +103,15 @@ internal fun historicalMonth(base: Month, period: YearMonth, source: String): Mo
             assignedPeriod = period.toString(),
             account = field("account").contentOrNull?.let(accounts::getValue),
         )
-    }.sortedWith(compareByDescending<Entry> { it.date }.thenByDescending { it.id })
-    val expenses = entries.filter { it.direction == "expense" }
-    val income = entries.filter { it.direction == "income" }.sumOf { it.amount }
-    val total = expenses.sumOf { it.amount }
-    val buckets = expenses.groupBy { it.category }.map { (category, items) ->
-        Bucket(category, items.sumOf { it.amount })
     }
-    val limits = stream.getValue("limits").jsonObject
-    val allocated = limits.values.sumOf { it.jsonPrimitive.long }
-    val lines = limits.map { (name, value) ->
-        val category = categories.getValue(name)
+    val lines = stream.getValue("limits").jsonObject.map { (name, value) ->
         val limit = value.jsonPrimitive.long
-        val matches = expenses.filter { it.category == category && it.date.startsWith("$period-") }
-        val spent = matches.sumOf { it.amount }
-        BudgetLine(category, limit, spent, limit - spent, matches.map { it.id })
-    }
-    val covered = lines.sumOf { it.spent }
-    var closing = 0L
-    val daily = (1..period.lengthOfMonth()).map { day ->
-        val date = period.atDay(day).toString()
-        entries.filter { it.date == date }.forEach {
-            when (it.direction) {
-                "income" -> closing += it.amount
-                "expense" -> closing -= it.amount
-            }
-        }
-        Day(date, closing)
+        BudgetLine(categories.getValue(name), limit, 0, limit, emptyList())
     }
     return base.copy(
-        period = period.toString(), entries = entries, monthId = period.monthValue.toLong(),
-        summary = Summary(income, total, income - total, daily),
-        spending = Spending(total, buckets, base.spending.categories),
-        budgets = Budgets(allocated, covered, allocated - covered, lines),
-    )
+        period = period.toString(), monthId = period.monthValue.toLong(),
+        budgets = Budgets(0, 0, 0, lines),
+    ).recalculate(entries)
 }
 
 // Synthetic snapshot values, independent of the category catalog.
