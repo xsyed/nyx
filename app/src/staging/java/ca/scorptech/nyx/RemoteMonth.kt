@@ -1,5 +1,6 @@
 package ca.scorptech.nyx
 
+import ca.scorptech.nyx.month.Entry
 import ca.scorptech.nyx.month.Month
 import ca.scorptech.nyx.month.MonthRepository
 import java.io.IOException
@@ -54,11 +55,7 @@ internal class RemoteMonth(origin: String, private val token: suspend (String?) 
             val reply = service.month("Bearer $access", period.toString(), today.toString())
             if (reply.code() == 200) {
                 return withContext(Dispatchers.Default) {
-                    val month = requireNotNull(reply.body()).decodeSnapshot()
-                    require(month.ownerId > 0 && (owner == null || owner == month.ownerId))
-                    require(month.period == period.toString() && month.today == today.toString())
-                    month.validateLedger(period, today)
-                    month
+                    requireNotNull(reply.body()).decodeSnapshot(owner, period, today)
                 }
             }
             reply.errorBody()?.close()
@@ -75,7 +72,7 @@ internal class RemoteMonth(origin: String, private val token: suspend (String?) 
 
 // Shared models have defaults for local fixtures. Require explicit v1 fields and integer
 // JSON on the wire before the decoder can supply defaults or coerce quoted numbers.
-private fun JsonObject.decodeSnapshot(): Month {
+internal fun JsonObject.decodeSnapshot(owner: Long?, period: YearMonth, today: LocalDate): Month {
     requireInteger("owner_id")
     val label = getValue("label")
     require(label == JsonNull || label.jsonPrimitive.isString)
@@ -89,25 +86,73 @@ private fun JsonObject.decodeSnapshot(): Month {
         day.jsonObject.requireInteger("closing_hundredths")
         day.jsonObject.getValue("adjusted_entry_ids").jsonArray.forEach { it.requireInteger() }
     }
-    for (entry in getValue("entries").jsonArray) {
-        val row = entry.jsonObject
-        row.requireInteger("id")
-        row.requireInteger("amount_hundredths")
-        val account = row.getValue("account")
-        if (account != JsonNull) account.jsonObject.requireInteger("id")
-        val category = row.getValue("category")
-        if (category != JsonNull) {
-            category.jsonObject.requireInteger("id")
-            require("direction" in category.jsonObject)
+    for (key in listOf("entries", "extra_budget_entries")) {
+        for (entry in getValue(key).jsonArray) {
+            val row = entry.jsonObject
+            row.requireInteger("id")
+            row.requireInteger("amount_hundredths")
+            val account = row.getValue("account")
+            if (account != JsonNull) account.jsonObject.requireInteger("id")
+            val category = row.getValue("category")
+            if (category != JsonNull) category.requireCategory()
         }
     }
-    return wire.decodeFromJsonElement<Month>(this)
+    val spending = getValue("spending").jsonObject
+    spending.requireInteger("total_hundredths")
+    spending.getValue("categories").jsonArray.forEach { it.requireCategory() }
+    for (bucket in spending.getValue("buckets").jsonArray) {
+        val category = bucket.jsonObject.getValue("category")
+        if (category != JsonNull) category.requireCategory()
+        bucket.jsonObject.requireInteger("amount_hundredths")
+    }
+    val budgets = getValue("budgets").jsonObject
+    budgets.requireInteger("allocated_hundredths")
+    budgets.requireInteger("covered_hundredths")
+    budgets.requireInteger("left_hundredths")
+    for (line in budgets.getValue("lines").jsonArray) {
+        val row = line.jsonObject
+        row.getValue("category").requireCategory()
+        row.requireInteger("limit_hundredths")
+        row.requireInteger("spent_hundredths")
+        row.requireInteger("remaining_hundredths")
+        row.getValue("entry_ids").jsonArray.forEach { it.requireInteger() }
+    }
+    for (goal in getValue("goals").jsonArray) {
+        val row = goal.jsonObject
+        row.requireInteger("id")
+        row.requireInteger("target_hundredths")
+        row.requireInteger("progress_hundredths")
+        require("period" in row && "deadline" in row)
+    }
+    val month = wire.decodeFromJsonElement<Month>(this)
+    require(month.ownerId > 0 && (owner == null || owner == month.ownerId))
+    require(month.period == period.toString() && month.today == today.toString())
+    month.validateLedger(period, today)
+    month.validateInsights()
+    return month
+}
+
+private fun JsonElement.requireCategory() {
+    jsonObject.requireInteger("id")
+    require("direction" in jsonObject)
 }
 
 private fun JsonObject.requireInteger(key: String) = getValue(key).requireInteger()
 
 private fun JsonElement.requireInteger() {
-    require(!jsonPrimitive.isString && jsonPrimitive.content.toLongOrNull() != null)
+    val value = jsonPrimitive
+    val number = requireNotNull(value.content.toLongOrNull())
+    require(!value.isString && (value.content == number.toString() || value.content == "-0"))
+}
+
+private fun Entry.validateEntry(): LocalDate {
+    require(id > 0 && amount in 1L..9_999_999_999L)
+    require(direction == "expense" || direction == "income" || direction == "unassigned")
+    category?.let { require(it.id > 0 && it.direction == direction) }
+    account?.let { require(it.id > 0) }
+    val actual = LocalDate.parse(date)
+    require(actual.year in 1..9999)
+    return actual
 }
 
 private fun Month.validateLedger(requested: YearMonth, localDate: LocalDate) {
@@ -125,13 +170,8 @@ private fun Month.validateLedger(requested: YearMonth, localDate: LocalDate) {
     var expectedDays = if (YearMonth.from(localDate) == requested) localDate.dayOfMonth
         else requested.lengthOfMonth()
     for (row in entries) {
-        require(row.id > 0 && ids.add(row.id) && row.assignedPeriod == period)
-        require(row.amount in 1L..9_999_999_999L)
-        require(row.direction == "expense" || row.direction == "income" || row.direction == "unassigned")
-        row.category?.let { require(it.id > 0 && it.direction == row.direction) }
-        row.account?.let { require(it.id > 0) }
-        val date = LocalDate.parse(row.date)
-        require(date.year in 1..9999)
+        require(ids.add(row.id) && row.assignedPeriod == period)
+        val date = row.validateEntry()
         val actual = YearMonth.from(date)
         when {
             actual < requested -> adjustments[row.id] = 0
@@ -148,4 +188,66 @@ private fun Month.validateLedger(requested: YearMonth, localDate: LocalDate) {
         day.adjustedEntryIds.forEach { require(adjustments.remove(it) == index) }
     }
     require(adjustments.isEmpty())
+    for (row in extraBudgetEntries) {
+        require(ids.add(row.id) && YearMonth.from(row.validateEntry()) == requested && row.direction == "expense")
+        val assignment = YearMonth.parse(requireNotNull(row.assignedPeriod))
+        require(assignment.year in 1..9999 && assignment != requested)
+    }
+}
+
+private fun Month.validateInsights() {
+    val catalog = spending.categories.associateBy { it.id }
+    require(catalog.size == spending.categories.size)
+    require(catalog.values.all { it.id > 0 && it.direction == "expense" })
+    require(spending.total == summary.expenses)
+    val buckets = mutableSetOf<Long?>()
+    val positiveBuckets = mutableSetOf<Long?>()
+    for (bucket in spending.buckets) {
+        require(bucket.amount in 0L..spending.total && buckets.add(bucket.category?.id))
+        bucket.category?.let { require(catalog[it.id] == it) }
+        if (bucket.amount > 0) positiveBuckets.add(bucket.category?.id)
+    }
+    require((spending.total == 0L) == positiveBuckets.isEmpty())
+
+    // Check the two drill-downs by identity. Amounts and progress come from the server.
+    require(budgets.allocated >= 0 && budgets.covered >= 0)
+    val limits = mutableSetOf<Long>()
+    val references = mutableMapOf<Long, Long>()
+    for (line in budgets.lines) {
+        val id = line.category.id
+        require(limits.add(id) && catalog[id] == line.category)
+        require(line.limit >= 0 && line.spent >= 0)
+        for (entryId in line.entryIds) require(references.put(entryId, id) == null)
+    }
+    val assignedCategories = mutableSetOf<Long?>()
+    val datePrefix = "$period-"
+    for (row in entries) {
+        if (row.direction != "expense") continue
+        val category = row.category
+        assignedCategories.add(category?.id)
+        if (category != null) {
+            require(catalog[category.id] == category)
+            if (category.id in limits && row.date.startsWith(datePrefix)) {
+                require(references.remove(row.id) == category.id)
+            }
+        }
+    }
+    require(assignedCategories == positiveBuckets)
+    for (row in extraBudgetEntries) {
+        val category = requireNotNull(row.category)
+        require(catalog[category.id] == category && references.remove(row.id) == category.id)
+    }
+    require(references.isEmpty())
+
+    val goalIds = mutableSetOf<Long>()
+    for (goal in goals) {
+        require(goal.id > 0 && goalIds.add(goal.id))
+        require(goal.target >= 0 && goal.progress >= 0)
+        when (goal.kind) {
+            "spending" -> require(goal.basis == "month" && goal.period == period)
+            "savings", "debt" -> require(goal.basis == "to_date" && goal.period == null)
+            else -> error("Unexpected goal kind")
+        }
+        goal.deadline?.let { require(LocalDate.parse(it).year in 1..9999) }
+    }
 }

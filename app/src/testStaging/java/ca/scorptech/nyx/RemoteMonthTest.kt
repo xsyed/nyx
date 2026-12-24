@@ -151,6 +151,87 @@ class RemoteMonthTest {
         )
     }
 
+    @Test fun rejectsIncompleteInsightsAndInvalidSpendingKeys() = runBlocking {
+        rejectChanges("empty_month",
+            "\"categories\":[]," to "",
+            ",\"lines\":[]" to "",
+            "\"extra_budget_entries\":[]," to "",
+            ",\"goals\":[]" to "",
+        )
+        rejectChanges("five_rows",
+            "\"total_hundredths\":23000" to "\"total_hundredths\":\"23000\"",
+            "\"total_hundredths\":23000" to "\"total_hundredths\":23001",
+            "\"id\":4,\"name\":\"Other\"" to "\"id\":1,\"name\":\"Other\"",
+            "\"id\":4,\"name\":\"Other\"" to "\"id\":0,\"name\":\"Other\"",
+            "\"Other\",\"direction\":\"expense\"," to "\"Other\",",
+            "\"Other\",\"direction\":\"expense\"" to "\"Other\",\"direction\":\"income\"",
+            "\"buckets\":[{\"category\":{\"id\":1" to "\"buckets\":[{\"category\":{\"id\":8",
+            "\"category\":null,\"amount_hundredths\":475" to "\"category\":null,\"amount_hundredths\":475.0",
+            "\"buckets\":[" to "\"buckets\":[{\"category\":null,\"amount_hundredths\":0},",
+            "\"buckets\":[" to "\"buckets\":[{\"category\":{\"id\":4,\"name\":\"Other\",\"direction\":\"expense\"},\"amount_hundredths\":1},",
+        )
+    }
+
+    @Test fun rejectsIncorrectBudgetReferencesAndExtras() = runBlocking {
+        rejectChanges("five_rows",
+            "\"left_hundredths\":7475" to "\"left_hundredths\":\"7475\"",
+            "\"limit_hundredths\":20000" to "\"limit_hundredths\":-1",
+            "\"spent_hundredths\":12525" to "\"spent_hundredths\":1e2",
+            "[202]" to "[\"202\"]",
+            "[202]" to "[202,202]",
+            "[202]" to "[203]",
+            "[202]" to "[202,999]",
+            "[202]" to "[]",
+        )
+        val line = body("cross_month").getValue("budgets").jsonObject.getValue("lines").jsonArray.single()
+        rejectChanges("cross_month",
+            "\"entry_ids\":[]" to "\"entry_ids\":[302]",
+            "[$line]" to "[$line,$line]",
+        )
+        val extra = body("absent_month").getValue("extra_budget_entries").jsonArray.single()
+        rejectChanges("absent_month",
+            "[$extra]" to "[$extra,$extra]",
+            "[302]" to "[]",
+            "\"id\":302" to "\"id\":\"302\"",
+            "\"assigned_period\":\"2026-12\"" to "\"assigned_period\":\"2027-01\"",
+            "\"assigned_period\":\"2026-12\"" to "\"assigned_period\":\"2026-13\"",
+            "\"date\":\"2027-01-01\",\"description\"" to "\"date\":\"2026-12-31\",\"description\"",
+            "\"amount_hundredths\":4500" to "\"amount_hundredths\":0",
+            "\"account\":{\"id\":1" to "\"account\":{\"id\":0",
+        )
+    }
+
+    @Test fun rejectsInvalidGoalIdentityAndBasis() = runBlocking {
+        rejectChanges("five_rows",
+            "\"id\":22" to "\"id\":21",
+            "\"id\":22" to "\"id\":-1",
+            "\"kind\":\"savings\"" to "\"kind\":\"unknown\"",
+            "\"basis\":\"month\"" to "\"basis\":\"to_date\"",
+            "\"period\":\"2026-12\",\"deadline\"" to "\"period\":\"2026-11\",\"deadline\"",
+            "\"period\":null," to "",
+            ",\"deadline\":null" to "",
+            "\"deadline\":\"2026-12-31\"" to "\"deadline\":\"2026-02-29\"",
+            "\"progress_hundredths\":12525" to "\"progress_hundredths\":\"12525\"",
+        )
+    }
+
+    @Test fun retainsZeroLimitsOverageAndExactGoalProgress() = runBlocking {
+        val exact = 9007199254740993L
+        send(body("five_rows").toString()
+            .replace("\"allocated_hundredths\":20000", "\"allocated_hundredths\":0")
+            .replace("\"limit_hundredths\":20000", "\"limit_hundredths\":0")
+            .replace("7475", "-12525")
+            .replace("\"kind\":\"savings\"", "\"kind\":\"debt\"")
+            .replace("\"target_hundredths\":15000", "\"target_hundredths\":0")
+            .replace("\"progress_hundredths\":10000", "\"progress_hundredths\":$exact"))
+        val snapshot = source.first(today)
+        assertEquals(0L, snapshot.budgets.allocated)
+        assertEquals(-12525L, snapshot.budgets.left)
+        assertEquals(-12525L, snapshot.budgets.lines.single().remaining)
+        assertEquals(0L, snapshot.goals.last().target)
+        assertEquals(exact, snapshot.goals.last().progress)
+    }
+
     @Test fun retriesOnceOnlyAfterUnauthorized() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(401))
         send(body("five_rows").toString())
