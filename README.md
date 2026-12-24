@@ -4,7 +4,21 @@ Nyx is a personal Android companion to Django Expense Month for the Pixel 9. Its
 
 Balance, Activity and Insights share one selected month. The website handles imports and setup.
 
-**Planning only.** App and server implementation await approval. The Pixel-9 queue is disabled. There is no buildable Gradle module yet.
+**Synthetic baseline.** The debug app opens Balance with the December 2026 example. The dock switches to Activity and Insights. The release variant stays covered until authorization is implemented. Neither variant connects to a live account. The Pixel-9 feature queue remains disabled pending the [first live read](android-plan/tasks/10-first-proof.md) and batch review.
+
+### Run the debug app
+
+Use JDK 17, Android SDK Platform 37.0 and Build Tools 36.0.0. Set `ANDROID_HOME` to the SDK directory. Use the dedicated Pixel-9 API 36 emulator as the only connected device.
+
+```sh
+./gradlew clean :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
+./gradlew :app:connectedDebugAndroidTest :app:installDebug
+adb shell am start -S -W -n ca.scorptech.nyx.debug/ca.scorptech.nyx.MainActivity --es fixture balance
+```
+
+Use `activity`, `housing` or `privacy` in place of `balance` to inspect each state. The debug launcher reads the [v1 examples](android-plan/fixtures/mobile-v1.json) on each fresh launch. The controls beyond this navigation shell belong to later tasks.
+
+### Project references
 
 - [Decisions and navigation](android-plan/brief.md) · [Glossary](CONTEXT.md) · [API and data model](android-plan/contract.md)
 - [Phases and task checklists](android-plan/plan.md) · [Test strategy](android-plan/testing.md) · [Pixel-9 workflow](android-plan/automation.md)

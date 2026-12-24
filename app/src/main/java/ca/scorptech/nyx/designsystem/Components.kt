@@ -1,0 +1,94 @@
+package ca.scorptech.nyx.designsystem
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import ca.scorptech.nyx.month.Entry
+
+internal val Edge = 26.dp
+
+@Composable
+internal fun AccentLine(modifier: Modifier) {
+    Spacer(
+        modifier.width(48.dp).height(1.dp)
+            .background(Brush.horizontalGradient(listOf(Color.Transparent, Ice, Color.Transparent))),
+    )
+}
+
+@Composable
+internal fun Period(label: String) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 56.dp), contentAlignment = Alignment.Center) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.ChevronLeft, null, Modifier.size(48.dp).padding(15.dp))
+            Text(label, Modifier.padding(horizontal = 14.dp), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Icon(Icons.Outlined.ChevronRight, null, Modifier.size(48.dp).padding(15.dp), tint = Mist.copy(.7f))
+        }
+        AccentLine(Modifier.align(Alignment.BottomCenter).padding(bottom = 9.dp))
+    }
+}
+
+@Composable
+internal fun Orb(icon: ImageVector, color: Color, diameter: Dp) {
+    Box(
+        Modifier.size(diameter).background(Color(0xFF0B0B13), CircleShape)
+            .background(
+                Brush.linearGradient(listOf(color.copy(.18f), color.copy(.018f))),
+                CircleShape,
+            ).glass(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, null, Modifier.size(19.dp), tint = color)
+    }
+}
+
+@Composable
+internal fun CategoryIcon(name: String, orb: Boolean = false) {
+    val (icon, tint) = when (name) {
+        "Transport" -> Icons.Outlined.Train to Color(0xFF66BBFF)
+        "Income" -> Icons.Outlined.AccountBalanceWallet to Mint
+        "Food" -> Icons.Outlined.Restaurant to Color(0xFFFFC788)
+        "Gifts" -> Icons.Outlined.CardGiftcard to Color(0xFFFF9888)
+        "Housing" -> Icons.Outlined.Home to Ice
+        "Travel" -> Icons.Outlined.Flight to Color(0xFF51F9DE)
+        else -> Icons.Outlined.GridView to Color(0xFFC5CDEB)
+    }
+    if (orb) Orb(icon, tint, 40.dp) else Icon(icon, name, Modifier.size(20.dp), tint)
+}
+
+@Composable
+internal fun EntryRow(entry: Entry, format: DisplayFormat, recent: Boolean = false) {
+    val income = entry.direction == "income"
+    val color = if (income) Mint else Coral
+    val direction = if (income) Icons.Outlined.SouthWest else Icons.Outlined.NorthEast
+    val name = entry.category?.name ?: if (income) "Income" else "Uncategorized"
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = if (recent) 60.dp else 65.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (recent) Orb(direction, color, 35.dp) else CategoryIcon(name, orb = true)
+        Column(Modifier.weight(1f).padding(horizontal = 13.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(entry.description, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(if (recent) "$name · ${format.day(entry.date)}" else name, color = Mist, fontSize = 13.sp)
+        }
+        if (!recent) Icon(direction, null, Modifier.size(16.dp).padding(end = 2.dp), color)
+        val sign = if (income) "+" else "−"
+        Text(sign + format.money(entry.amount, cents = true), color = color, fontWeight = FontWeight.Medium)
+    }
+}
