@@ -46,8 +46,13 @@ internal class MonthViewModel(
     private val repository: MonthRepository,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
     start: Tab = Tab.Balance,
+    preloadNeighbors: Boolean = false,
 ) : ViewModel() {
     val shell = ShellState(start, ::save, ::delete)
+    private val neighbors = if (preloadNeighbors) {
+        MonthNeighbors(viewModelScope + dispatcher, repository::read)
+    } else null
+    private var visible = false
     private val current = MutableStateFlow<MonthState?>(MonthState(ownerId, YearMonth.now(clock)))
     val state = current.asStateFlow()
     private var generation = 0L
@@ -65,6 +70,7 @@ internal class MonthViewModel(
     fun changeOwner(ownerId: Long?) {
         if (ownerId == current.value?.ownerId && !needsAuthorization) return
         generation++
+        neighbors?.clear()
         request?.cancel()
         write?.cancel()
         val previous = suspendedEdit
@@ -82,12 +88,21 @@ internal class MonthViewModel(
     }
 
     // The first resume owns the launch read, so composing a tab never triggers one.
-    fun foreground() = refresh()
+    fun foreground() {
+        visible = true
+        refresh()
+    }
+
+    fun background() {
+        visible = false
+        neighbors?.clear()
+    }
 
     fun refresh() {
         val active = current.value ?: return
         val draft = shell.editor.draft.value
         if (draft?.saving == true) return
+        neighbors?.clear()
         val today = LocalDate.now(clock)
         val retain = selected || draft != null || active.savedAwaitingRead
         load(active, if (retain) active.period else YearMonth.from(today), today)
@@ -106,6 +121,8 @@ internal class MonthViewModel(
         if (active.status != LoadStatus.Ready) return
         val editor = shell.editor
         val operation = begin(active.ownerId) ?: return
+        // A change can affect a different month's budget and every month's goal progress.
+        neighbors?.clear()
         val token = generation
         write = viewModelScope.launch(dispatcher) {
             val result = try {
@@ -154,10 +171,11 @@ internal class MonthViewModel(
         val target = active.period.plusMonths(months.toLong())
         if (target !in active.earliest..active.latest) return
         selected = true
-        load(active, target, LocalDate.now(clock))
+        val today = LocalDate.now(clock)
+        load(active, target, today, if (visible) neighbors?.move(active, target, today) else null)
     }
 
-    private fun load(active: MonthState, target: YearMonth, today: LocalDate) {
+    private fun load(active: MonthState, target: YearMonth, today: LocalDate, preview: Month? = null) {
         val token = ++generation
         request?.cancel()
         val local = YearMonth.from(today)
@@ -168,14 +186,16 @@ internal class MonthViewModel(
             direction = target.compareTo(active.period).coerceIn(-1, 1),
             earliest = minOf(active.earliest, local),
             latest = maxOf(active.latest, local),
-            snapshot = active.snapshot?.takeIf { target == active.period },
+            snapshot = if (target == active.period) active.snapshot else preview,
             awaitingRead = active.awaitingRead.takeIf { target == active.period },
             status = if (retrying) LoadStatus.Retrying else LoadStatus.Loading,
         )
+        preview?.let { shell.insights.registerArtwork(it.spending) }
         current.value = loading
         request = viewModelScope.launch(dispatcher) {
             val result = try {
-                val month = repository.read(active.ownerId, target, today)
+                val month = neighbors?.read(active.ownerId, target, today)
+                    ?: repository.read(active.ownerId, target, today)
                 require(month.ownerId == active.ownerId && month.period == target.toString())
                 require(month.today == today.toString())
                 val first = YearMonth.parse(month.earliestPeriod)
@@ -202,6 +222,9 @@ internal class MonthViewModel(
                     shell.editor.refreshChoices(month)
                 }
                 current.value = result
+                if (visible && result.status == LoadStatus.Ready && today == LocalDate.now(clock)) {
+                    neighbors?.preload(result, today)
+                }
             }
         }
     }

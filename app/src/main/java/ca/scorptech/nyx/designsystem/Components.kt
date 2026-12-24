@@ -8,15 +8,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -38,18 +42,25 @@ internal fun AccentLine(modifier: Modifier) {
 }
 
 @Composable
-internal fun Period(label: String, previous: Boolean, next: Boolean, step: (Int) -> Unit) {
+internal fun Period(label: String, previous: Boolean, next: Boolean, step: (Int) -> Unit, refreshing: Boolean) {
     Box(Modifier.fillMaxWidth().heightIn(min = 56.dp), contentAlignment = Alignment.Center) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { step(-1) }, enabled = previous) {
                 Icon(Icons.Outlined.ChevronLeft, "Previous month", Modifier.size(18.dp))
             }
-            Text(label, Modifier.weight(1f, fill = false).padding(horizontal = 14.dp), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(label, Modifier.weight(1f, fill = false).padding(horizontal = 14.dp),
+                fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             IconButton(onClick = { step(1) }, enabled = next) {
                 Icon(Icons.Outlined.ChevronRight, "Next month", Modifier.size(18.dp))
             }
         }
-        AccentLine(Modifier.align(Alignment.BottomCenter).padding(bottom = 9.dp))
+        val accent = Modifier.align(Alignment.BottomCenter).padding(bottom = 9.dp)
+        if (refreshing) {
+            LinearProgressIndicator(
+                accent.width(48.dp).height(2.dp).semantics { contentDescription = "Refreshing month" },
+                color = Ice, trackColor = Ice.copy(.2f),
+            )
+        } else AccentLine(accent)
     }
 }
 
@@ -68,7 +79,7 @@ internal fun Orb(icon: ImageVector, color: Color, diameter: Dp) {
 }
 
 @Composable
-internal fun CategoryIcon(name: String, orb: Boolean = false) {
+internal fun CategoryIcon(name: String, orb: Boolean = false, id: Long? = null) {
     val (icon, tint) = when (name) {
         "Transport" -> Icons.Outlined.Train to Color(0xFF66BBFF)
         "Income" -> Icons.Outlined.AccountBalanceWallet to Mint
@@ -94,50 +105,61 @@ internal fun CategoryIcon(name: String, orb: Boolean = false) {
         "Pets" -> Icons.Outlined.Pets to Color(0xFFFAB680)
         "Phone" -> Icons.Outlined.Smartphone to Color(0xFF55C6FE)
         "Subscriptions" -> Icons.Outlined.Subscriptions to Ice
-        else -> Icons.Outlined.GridView to Color(0xFFC5CDEB)
+        "Other" -> Icons.Outlined.MoreHoriz to Mist
+        "Unassigned" -> Icons.Outlined.Remove to Mist
+        else -> {
+            if (id != null) {
+                MiniPlanet(id, if (orb) null else name, orb)
+                return
+            }
+            Icons.Outlined.RadioButtonUnchecked to Mist
+        }
     }
-    if (orb) Orb(icon, tint, 40.dp) else Icon(icon, name, Modifier.size(20.dp), tint)
+    if (orb) Orb(icon, tint, 36.dp) else Icon(icon, name, Modifier.size(20.dp), tint)
 }
 
 @Composable
 internal fun EntryRow(
     entry: Entry, format: DisplayFormat, period: String, recent: Boolean = false, onOpen: ((Long) -> Unit)?,
 ) {
-    val (color, direction, sign) = when (entry.direction) {
-        "income" -> Triple(Mint, Icons.Outlined.SouthWest, "+")
-        "expense" -> Triple(Coral, Icons.Outlined.NorthEast, "−")
-        else -> Triple(Mist, null, "")
+    val (color, sign) = when (entry.direction) {
+        "income" -> Mint to "+"
+        "expense" -> Coral to "−"
+        else -> Mist to ""
     }
     val name = when (entry.direction) {
         "income" -> entry.category?.name ?: "Income"
         "expense" -> entry.category?.name ?: "Uncategorized"
         else -> "Unassigned"
     }
+    val stacked = largeText
+    val outsideMonth = !entry.date.startsWith(period)
+    val dateOnly = recent && !outsideMonth && (entry.category != null || entry.direction == "income")
     val detail = when {
-        !entry.date.startsWith(period) -> "$name · ${format.day(entry.date)}, ${entry.date.take(4)} · Assigned to ${format.month(period)}"
+        outsideMonth -> "$name · ${format.day(entry.date)}, ${entry.date.take(4)} · Assigned to ${format.month(period)}"
+        dateOnly -> format.day(entry.date)
         recent -> "$name · ${format.day(entry.date)}"
         else -> name
     }
-    val stacked = largeText
+    val value = remember(format, entry.amount, sign) { sign + format.money(entry.amount, cents = true) }
     val amount: @Composable () -> Unit = {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (!recent && direction != null) Icon(direction, null, Modifier.size(16.dp).padding(end = 2.dp), color)
-            Text(sign + format.money(entry.amount, cents = true),
-                if (stacked) Modifier.fillMaxWidth() else Modifier,
-                color = color, fontWeight = FontWeight.Medium)
-        }
+        Text(value, color = color, fontFamily = Figures, fontSize = 14.sp, fontWeight = FontWeight.Medium)
     }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = if (recent) 60.dp else 65.dp)
-            .then(if (onOpen == null) Modifier.semantics(mergeDescendants = true) {}
-                else Modifier.clickable { onOpen(entry.id) }),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .then(if (onOpen == null) Modifier else Modifier.clickable { onOpen(entry.id) })
+            .semantics(mergeDescendants = onOpen == null) {
+                if (dateOnly) stateDescription = name
+            },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (recent) Orb(direction ?: Icons.Outlined.Remove, color, 35.dp) else CategoryIcon(name, orb = true)
-        Column(Modifier.weight(1f).padding(horizontal = 13.dp, vertical = if (stacked) 6.dp else 0.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(entry.description, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(detail, color = Mist, fontSize = 13.sp)
+        CategoryIcon(name, orb = true, id = entry.category?.id)
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 5.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(entry.description, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 19.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(detail, color = Mist, fontSize = 12.sp, lineHeight = 16.sp,
+                maxLines = if (outsideMonth || stacked) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis)
             if (stacked) amount()
         }
         if (!stacked) amount()

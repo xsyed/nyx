@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -32,7 +33,8 @@ internal fun BudgetPages(
     } else if (category != null) {
         val line = budgets.lines.find { it.category.id == category }
         val entries = remember(month, line) { line?.let { month.budgetEntries(it) }.orEmpty() }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Edge, vertical = 6.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), state = key(month.period) { rememberLazyListState() },
+            contentPadding = PaddingValues(horizontal = Edge, vertical = 6.dp)) {
             item { ReturnTo("Budgets", shell::back, "budgetBack") }
             if (line != null) item { BudgetRow(line, format, Ice, Modifier) }
             item { period() }
@@ -46,7 +48,8 @@ internal fun BudgetPages(
         }
     } else pages.SaveableStateProvider("budgets") {
         val lines = remember(budgets) { budgets.lines.sortedByDescending { it.limit } }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Edge, vertical = 6.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), state = key(month.period) { rememberLazyListState() },
+            contentPadding = PaddingValues(horizontal = Edge, vertical = 6.dp)) {
             item { ReturnTo(origin.name, shell::back, "budgetBack") }
             item {
                 Column(Modifier.padding(top = 36.dp, bottom = 20.dp)) {
@@ -79,7 +82,7 @@ private fun BudgetRow(
     val color = if (line.remaining < 0) Coral else Mist
     Column(modifier.fillMaxWidth().heightIn(min = 96.dp), verticalArrangement = Arrangement.Center) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.clearAndSetSemantics { }) { InsightIcon(line.category.name) }
+            Box(Modifier.clearAndSetSemantics { }) { InsightIcon(line.category.name, line.category.id) }
             Text(line.category.name, Modifier.weight(1f).padding(horizontal = 8.dp), fontSize = 15.sp)
             Text("${format.money(line.spent)} / ${format.money(line.limit)}", color = color, fontSize = 14.sp)
         }

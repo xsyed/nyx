@@ -10,11 +10,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
@@ -41,9 +41,15 @@ internal fun InsightsScreen(
     val pages = rememberSaveableStateHolder()
     val detail = state.detail
     when {
-        state.goalsOpen -> pages.SaveableStateProvider("goals") { GoalsScreen(month, format, period, state::back) }
-        detail != null -> SpendingDetail(month, detail, state.split, format, period, state::back, open)
-        state.split -> pages.SaveableStateProvider("split") { SpendingSplit(month.spending, format, period, state) }
+        state.goalsOpen -> pages.SaveableStateProvider("goals") {
+            key(month.period) { GoalsScreen(month, format, period, state::back) }
+        }
+        detail != null -> key(month.period) {
+            SpendingDetail(month, detail, state.split, format, period, state::back, open)
+        }
+        state.split -> pages.SaveableStateProvider("split") {
+            key(month.period) { SpendingSplit(month.spending, format, period, state) }
+        }
         else -> pages.SaveableStateProvider("planets") { Planets(month, format, period, state, direction, showBudgets) }
     }
 }
@@ -54,41 +60,42 @@ private fun Planets(
     showBudgets: () -> Unit,
 ) {
     val spending = month.spending
-    val selected = spending.focus(state.choice)
-    val options = remember(spending, selected?.key) {
-        val rows = spending.options()
-        val choices = if (selected != null && selected.key == 0L && rows.none { it.key == 0L }) {
-            rows + selected
-        } else rows
-        choices.sortedWith(compareBy({ it.label }, { it.key }))
-    }
+    val choice = state.choice
+    val options = remember(spending, choice == 0L) { spending.rankedOptions(choice == 0L) }
+    val index = options.focusIndex(choice)
+    val selected = options.getOrNull(index)
     val panel = state.panel
-    BoxWithConstraints(Modifier.fillMaxSize().then(if (panel != null) Modifier.blur(6.dp) else Modifier)) {
+    val scroll = key(month.period) { rememberScrollState() }
+    BoxWithConstraints(Modifier.fillMaxSize().then(if (panel != null) Modifier.alpha(.45f) else Modifier)) {
         val width = maxWidth
         Column(
-            Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
+            Modifier.verticalScroll(scroll).heightIn(min = maxHeight),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Box(Modifier.fillMaxWidth().heightIn(min = width * .93f)) {
-                if (selected != null) Scene(state.world(selected.key), direction,
-                    Modifier.matchParentSize().testTag("planetScene").alpha(if (LocalHighContrast.current) .32f else 1f))
+                if (selected != null) Scene(state.world(selected.key), month.period, direction,
+                    Modifier.matchParentSize().testTag("planetScene").alpha(if (LocalHighContrast.current) .32f else 1f),
+                    previous = options.getOrNull(index - 1)?.let { state.world(it.key) },
+                    next = options.getOrNull(index + 1)?.let { state.world(it.key) },
+                    ambient = panel == null,
+                )
                 Column(
                     Modifier.padding(start = Edge, top = width * .2f, end = Edge).widthIn(max = width * .68f),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (selected != null) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            InsightIcon(selected.label)
-                            Text(selected.label, Modifier.padding(start = 8.dp), fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                            InsightIcon(selected.label, selected.category?.id)
+                            Text(selected.label, Modifier.padding(start = 8.dp), fontSize = 15.sp, fontWeight = FontWeight.Medium)
                         }
                     }
                     val share = selected?.let { spending.share(it.amount) }
                     val figureWidth = if (largeText) Modifier.fillMaxWidth() else Modifier
-                    Text(share ?: "No spending", figureWidth, fontSize = if (share == null) 30.sp else 58.sp,
+                    Text(share ?: "No spending", figureWidth, fontSize = if (share == null) 28.sp else 54.sp,
                         fontFamily = Figures, letterSpacing = if (share == null) 0.sp else (-2.7).sp)
                     if (selected != null) {
                         Text(format.money(selected.amount), figureWidth,
-                            fontFamily = Figures, fontSize = 28.sp, color = Snow.copy(.86f))
+                            fontFamily = Figures, fontSize = 26.sp, color = Snow.copy(.86f))
                         LabelWithIcon("View entries", Icons.Outlined.ChevronRight,
                             Modifier.clickable(role = Role.Button) { state.detail = selected.key }, trailing = true)
                     }
@@ -96,13 +103,13 @@ private fun Planets(
             }
             Column(Modifier.padding(top = 30.dp)) {
                 period()
-                CategoryRail(options, selected?.key, state)
+                CategoryRail(options, index, state, month.period)
             }
             Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { state.split = true }
                 .padding(horizontal = Edge), verticalAlignment = Alignment.CenterVertically) {
                 LabelWithIcon("Spending split", Icons.Outlined.PieChartOutline)
                 Spacer(Modifier.weight(1f))
-                Text(format.money(spending.total), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(format.money(spending.total), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = Mist)
             }
             Row(
@@ -120,40 +127,35 @@ private fun Planets(
 }
 
 @Composable
-private fun CategoryRail(options: List<Bucket>, selected: Long?, state: InsightsState) {
-    val rows = remember(options) {
-        options.sortedBy { row ->
-            studies.indexOfFirst { it.name == row.label }.takeIf { it >= 0 } ?: studies.size
+private fun CategoryRail(rows: List<Bucket>, index: Int, state: InsightsState, period: String) {
+    val selected = rows.getOrNull(index)?.key
+    val list = rememberLazyListState()
+    val version = state.selectionVersion
+    var centeredVersion by rememberSaveable(period) { mutableIntStateOf(-1) }
+    var centeredIndex by rememberSaveable(period) { mutableIntStateOf(-1) }
+    LaunchedEffect(index, version, period) {
+        if (centeredVersion == version && centeredIndex == index) return@LaunchedEffect
+        if (index < 0) {
+            if (list.canScrollBackward) list.scrollToItem(0)
+            return@LaunchedEffect
+        }
+        centeredVersion = version
+        centeredIndex = index
+        // Jump directly to distant search results. Measure the expanded chip before centering it.
+        withFrameNanos { }
+        if (list.layoutInfo.visibleItemsInfo.none { it.key == selected }) list.scrollToItem(index)
+        val layout = list.layoutInfo
+        val item = layout.visibleItemsInfo.find { it.key == selected } ?: return@LaunchedEffect
+        val offset = (item.size - layout.viewportSize.width) / 2
+        if (item.offset + offset != 0 && (index > 0 || list.canScrollBackward)) {
+            list.animateScrollToItem(index, offset)
         }
     }
-    val list = rememberLazyListState()
-    LaunchedEffect(selected, state.selectionVersion, rows) {
-        val index = rows.indexOfFirst { it.key == selected }
-        if (index < 0) return@LaunchedEffect
-        withFrameNanos { }
-        val layout = list.layoutInfo
-        val item = layout.visibleItemsInfo.find { it.key == selected }
-        val center = layout.viewportSize.width / 2
-        list.animateScrollToItem(index, (item?.size ?: 0) / 2 - center)
-        val actual = list.layoutInfo.visibleItemsInfo.find { it.key == selected }
-        if (actual != null && item == null) list.animateScrollToItem(index, actual.size / 2 - center)
-    }
     Row(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        LazyRow(Modifier.weight(1f).testTag("categoryRail"), state = list, verticalAlignment = Alignment.CenterVertically) {
+        LazyRow(Modifier.weight(1f).graphicsLayer().testTag("categoryRail"), state = list, verticalAlignment = Alignment.CenterVertically) {
             items(rows, key = { it.key }) { row ->
                 val active = row.key == selected
-                val color = state.world(row.key).study.tint
-                Row(
-                    Modifier.widthIn(min = 50.dp, max = 170.dp).heightIn(min = 48.dp).clip(CircleShape)
-                        .then(if (active) Modifier.background(color.copy(.19f)).glass(true) else Modifier)
-                        .selectable(active, role = Role.RadioButton) { state.choose(row.key) }
-                        .padding(horizontal = if (active) 16.dp else 0.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
-                ) {
-                    InsightIcon(row.label)
-                    if (active) Text(row.label, Modifier.padding(start = 10.dp), maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
-                }
+                CategoryChip(row, active, state)
             }
         }
         LabelWithIcon("All", Icons.Outlined.GridView,
@@ -161,9 +163,30 @@ private fun CategoryRail(options: List<Bucket>, selected: Long?, state: Insights
     }
 }
 
+@Composable
+private fun CategoryChip(row: Bucket, active: Boolean, state: InsightsState) {
+    val select = Modifier.selectable(active, role = Role.RadioButton) { state.choose(row.key) }
+    if (active) {
+        val color = state.world(row.key).study.tint
+        Row(
+            Modifier.widthIn(min = 48.dp, max = 164.dp).heightIn(min = 48.dp).clip(CircleShape)
+                .background(color.copy(.19f)).glass(true).then(select).padding(horizontal = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            InsightIcon(row.label, row.category?.id)
+            Text(row.label, Modifier.padding(start = 10.dp), maxLines = 1,
+                overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+        }
+    } else {
+        Box(Modifier.size(48.dp).then(select), contentAlignment = Alignment.Center) {
+            InsightIcon(row.label, row.category?.id)
+        }
+    }
+}
+
 // Thin outlines on a 24-unit grid. Reserve the grid symbol for the fixed All button.
 @Composable
-internal fun InsightIcon(name: String) {
+internal fun InsightIcon(name: String, id: Long?) {
     val (outline, tint) = when (name) {
         "Housing" -> "M3 10 L12 3 L21 10 V21 H15 V14 H9 V21 H3 Z" to Ice
         "Travel" -> "M3 7 L5 6 L13 9 L18 4 Q22 1 21 6 L16 11 L19 19 L17 21 L12 14 L8 18 L8 21 L6 22 L5 19 L2 18 L3 16 H6 L10 12 Z" to Color(0xFF51F9DE)
@@ -174,7 +197,7 @@ internal fun InsightIcon(name: String) {
             return
         }
         else -> {
-            CategoryIcon(name)
+            CategoryIcon(name, id = id)
             return
         }
     }
@@ -215,7 +238,7 @@ private fun InsightsPanel(
                 .padding(horizontal = 20.dp, vertical = 14.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(panel.name, Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(panel.name, Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 Text(format.monthName(month.period), color = Mist, fontSize = 14.sp)
                 IconButton(onClick = dismiss) { Icon(Icons.Outlined.Close, "Close", Modifier.size(20.dp)) }
             }
@@ -239,7 +262,10 @@ private fun Search(options: List<Bucket>, format: DisplayFormat, state: Insights
         colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Ice, unfocusedContainerColor = Snow.copy(.04f)),
     )
     Spacer(Modifier.height(10.dp))
-    val matches = options.filter { it.label.contains(query.trim(), ignoreCase = true) }
+    val matches = remember(options, query) {
+        val term = query.trim()
+        if (term.isEmpty()) options else options.filter { it.label.contains(term, ignoreCase = true) }
+    }
     if (matches.isEmpty()) Text("No matching categories")
     key(query) {
         LazyColumn {
@@ -250,7 +276,7 @@ private fun Search(options: List<Bucket>, format: DisplayFormat, state: Insights
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.size(32.dp).background(state.world(row.key).study.tint.copy(.12f), CircleShape),
-                        contentAlignment = Alignment.Center) { InsightIcon(row.label) }
+                        contentAlignment = Alignment.Center) { InsightIcon(row.label, row.category?.id) }
                     Text(row.label, Modifier.weight(1f).padding(horizontal = 12.dp))
                     Text(format.money(row.amount), color = Snow.copy(.84f))
                 }

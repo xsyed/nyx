@@ -58,8 +58,8 @@ internal fun NyxShell(
     }
     val activeDraft = if (readOnly) null else
         shell.editor.draft.collectAsStateWithLifecycle().value?.takeIf { it.ownerId == state.ownerId }
-    // Discard saved tab scroll positions when the account or period changes.
-    key(state.ownerId, state.period, readOnly) {
+    // Month changes reset the destination content, without recreating the navigation host and dock.
+    key(state.ownerId, readOnly) {
         Box(if (activeDraft != null) Modifier.blur(7.dp) else Modifier) {
             MonthTabs(state, locale, shell, step, refresh, profile, readOnly, showReadOnlyNotice,
                 if (readOnly) null else review)
@@ -117,10 +117,11 @@ private fun MonthTabs(
     Box(Modifier.fillMaxSize().starField()) {
         Column(Modifier.safeDrawingPadding()) {
             val month = state.snapshot
+            val preview = state.direction != 0 && month != null && state.status == LoadStatus.Loading
             val period: @Composable () -> Unit = {
                 Period(
                     format.month(state.period.toString()),
-                    state.period > state.earliest, state.period < state.latest, step,
+                    state.period > state.earliest, state.period < state.latest, step, preview,
                 )
             }
             // Keep the navigation graph stable while its destinations observe new reads.
@@ -158,7 +159,7 @@ private fun MonthTabs(
                 }
             }
             PullToRefreshBox(
-                isRefreshing = (state.status == LoadStatus.Loading && month != null) ||
+                isRefreshing = (state.status == LoadStatus.Loading && month != null && !preview) ||
                     state.status == LoadStatus.Retrying,
                 onRefresh = refresh, modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
@@ -179,15 +180,17 @@ private fun MonthTabs(
                                 profile()
                             }
                         } else {
-                            BudgetPages(loaded, format, controls, shell, Tab.Balance, open) {
-                                BalanceScreen(loaded, format, controls, profile, open, shell::showBudgets) {
-                                    shell.select(Tab.Activity)
+                            key(loaded.period) {
+                                BudgetPages(loaded, format, controls, shell, Tab.Balance, open) {
+                                    BalanceScreen(loaded, format, controls, profile, open, shell::showBudgets) {
+                                        shell.select(Tab.Activity)
+                                    }
                                 }
                             }
                         }
                     }
                     composable(Tab.Activity.name) {
-                        ActivityScreen(current, format, controls, refresh, review, open)
+                        key(current.period) { ActivityScreen(current, format, controls, refresh, review, open) }
                     }
                     composable(Tab.Insights.name) {
                         snapshot?.let { loaded ->
@@ -233,7 +236,7 @@ private fun Dock(active: String, onSelect: (Tab) -> Unit) {
                 Text(
                     tab.name, color = if (selected) Snow else Color(0xFFC4CDDA),
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                 )
                 if (selected) AccentLine(Modifier.align(Alignment.BottomCenter))
             }

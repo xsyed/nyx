@@ -40,7 +40,7 @@ internal fun ActivityScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Activity", fontFamily = Figures, fontSize = 31.sp, letterSpacing = (-1.2).sp)
+                Text("Activity", fontFamily = Figures, fontSize = 28.sp, letterSpacing = (-1).sp)
                 if (onOpen != null && !month?.entries.isNullOrEmpty()) {
                     IconButton(onClick = { onOpen(null) }, modifier = Modifier.semantics { contentDescription = "Add entry" }) {
                         Orb(Icons.Outlined.Add, Snow, 38.dp)
@@ -87,19 +87,19 @@ internal fun ActivityScreen(
                 if (review == null) banner else banner.clickable(role = Role.Button) { review(id) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(if (review == null) label else "$label · Review on web", color = Ice, fontSize = 14.sp)
+                Text(if (review == null) label else "$label · Review on web", color = Ice, fontSize = 13.sp)
             }
         }
         val dates = remember(month.entries) { month.activityGroups() }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Edge, vertical = 10.dp)) {
             dates.forEach { (date, entries) ->
-                item(key = date) {
-                    val space = if (date == dates.keys.first()) 5.dp else 21.dp
+                item(key = date, contentType = "date") {
+                    val space = if (date == dates.keys.first()) 5.dp else 16.dp
                     val year = if (date.take(4) == month.period.take(4)) "" else ", ${date.take(4)}"
                     Text(format.heading(date) + year, Modifier.padding(top = space, bottom = 5.dp).semantics { heading() },
-                        color = Mist, fontSize = 13.sp)
+                        color = Mist, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 }
-                items(entries, key = { it.id }) { entry ->
+                items(entries, key = { it.id }, contentType = { "entry" }) { entry ->
                     EntryRow(entry, format, month.period, onOpen = onOpen)
                 }
             }

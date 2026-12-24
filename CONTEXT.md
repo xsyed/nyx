@@ -35,7 +35,7 @@ A spending limit for one category, which can cover just part of the overall budg
 The sum of the user’s category budgets minus expenses in those budgeted categories for the period, matching the website’s Insights figure.
 
 **Spending split**  
-The breakdown of all expenses in the selected month by category, including a share for uncategorized expenses.
+The breakdown of all expenses in the selected month by category, largest amount first, including a share for uncategorized expenses.
 
 **Selected category**  
 The part of the spending split being inspected, initially the largest by amount and then the user’s explicit choice across months.
@@ -94,7 +94,7 @@ A save or deletion sent to the website whose outcome the phone has yet to receiv
 - One **Phone authorization** can span many **App unlocks**.
 - Each new **Phone authorization** requires a fresh authenticator or recovery code, even in a remembered browser. Regular use renews access until sign-out, revocation or 30 days of inactivity.
 - A saved **Phone authorization** requires **App unlock** after a process restart. Fresh browser verification opens Balance directly.
-- While offline, the unlocked app can show the last loaded month as out of date and keep a **Draft** for the same user. A save needs a connection.
+- While offline, the unlocked app can show the selected **Expense month** as out of date if it has already loaded and keep a **Draft** for the same user. A save needs a connection.
 - Retry repeats the same **Unconfirmed change** once per tap without creating a second entry or deletion. A new launch never sends it again. Check Activity before re-entering it.
 
 ## Example dialogue
@@ -111,6 +111,7 @@ A save or deletion sent to the website whose outcome the phone has yet to receiv
 
 - “Balance” means the net of one expense month. The account names used on purchases do not establish how much cash is in those accounts.
 - “Unassigned” concerns the transaction’s direction. “Uncategorized” concerns its category.
+- A named category with no dedicated icon is still a category. Its expenses keep their own share of the **Spending split**.
 - A repeated save attempt represents one action. A later bank import is a separate record and may produce a **Possible duplicate**. The app never merges records automatically.
 - “Budget left” is resolved in favor of category allocations. The separate **Monthly budget** is not the starting amount for this calculation.
 - A January 1 expense of 45 assigned to December reduces the December closing balance from 500 to 455. It appears in December’s Activity and spending split. Inspecting the last point shows the January 1 date. If its category has a limit, it reduces January’s budget.

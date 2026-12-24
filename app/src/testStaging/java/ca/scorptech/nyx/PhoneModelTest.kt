@@ -2,6 +2,8 @@ package ca.scorptech.nyx
 
 import android.content.Intent
 import ca.scorptech.nyx.access.PhoneAccess
+import ca.scorptech.nyx.feature.editor.SaveRequest
+import ca.scorptech.nyx.feature.editor.SaveResult
 import ca.scorptech.nyx.month.*
 import java.io.IOException
 import java.time.LocalDate
@@ -38,6 +40,7 @@ class PhoneModelTest {
         fun respond(
             net: Long = 77000L, first: YearMonth = requested, last: YearMonth = requested,
             ownerId: Long = 7L, categories: List<Category> = emptyList(),
+            writable: Boolean = false,
         ) {
             val period = requested.toString()
             val day = requested.atDay(1).toString()
@@ -50,6 +53,7 @@ class PhoneModelTest {
                 Summary(net, 0, net, List(days) { Day(requested.atDay(it + 1).toString(), net) }),
                 rows, Spending(0, emptyList(), categories), Budgets(0, 0, 0),
                 monthId = if (rows.isEmpty()) null else 1L,
+                mobileWritesEnabled = writable,
             ))
         }
     }
@@ -59,15 +63,154 @@ class PhoneModelTest {
     private val reads = mutableListOf<Read>()
 
     // A non-cancellable continuation lets us deliver both late successes and late failures.
-    private fun model(account: Account = Account()) = PhoneModel(
+    private fun model(
+        account: Account = Account(), preload: Boolean = false, remote: PhoneEditor? = null,
+    ) = PhoneModel(
         account,
         read = { owner, period, day -> suspendCoroutine { reads += Read(owner, period, day, it) } },
         elapsed = { elapsed },
         currentDate = { today },
+        preloadNeighbors = preload,
+        remote = remote,
     )
 
     @Before fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
+
+    @Test fun neighborPreviewNeedsFreshPermissionAndChoicesBeforeSaving() = runTest {
+        var choices = 0
+        val writes = mutableListOf<SaveRequest>()
+        val service = object : PhoneEditor {
+            override suspend fun withChoices(month: Month): Month {
+                choices++
+                return month.copy(choices = Choices(emptyList(), emptyList(), emptyList()))
+            }
+            override suspend fun save(ownerId: Long, request: SaveRequest): SaveResult {
+                writes += request
+                return SaveResult.Failure.Unconfirmed
+            }
+        }
+        val phone = model(preload = true, remote = service)
+        val current = YearMonth.from(today)
+        val previous = current.minusMonths(1)
+        phone.unlocked(true)
+        runCurrent()
+        assertNull(reads.single().owner)
+        reads.single().respond(first = previous, writable = true)
+        runCurrent()
+        assertEquals(7L, reads.last().owner)
+        assertEquals(previous, reads.last().requested)
+        reads.last().respond(51000, last = current, writable = true)
+        runCurrent()
+        assertEquals(0, choices)
+        assertFalse(phone.busy)
+        assertEquals(77000L, phone.month!!.summary.net)
+
+        phone.step(-1)
+        assertEquals(51000L, phone.month!!.summary.net)
+        assertEquals(LoadStatus.Loading, phone.state!!.status)
+        phone.shell.editor.open(phone.month!!, 1L)
+        phone.shell.editorOpened()
+        phone.shell.editor.editDescription("Draft")
+        phone.shell.save()
+        runCurrent()
+        assertTrue(writes.isEmpty())
+        assertEquals(0, choices)
+        assertEquals(3, reads.size)
+        reads.last().respond(52000, last = current, writable = true)
+        runCurrent()
+        assertEquals(52000L, phone.month!!.summary.net)
+        assertEquals("Draft", phone.shell.editor.draft.value!!.description)
+        assertEquals(1, choices)
+        phone.shell.save()
+        runCurrent()
+        assertEquals(1, writes.size)
+    }
+
+    @Test fun lockDiscardsNeighborAndIgnoresLateSpeculativeDenial() = runTest {
+        val phone = model(preload = true)
+        val current = YearMonth.from(today)
+        val previous = current.minusMonths(1)
+        val next = current.plusMonths(1)
+        phone.unlocked(true)
+        runCurrent()
+        reads.single().respond(first = previous, last = next)
+        runCurrent()
+        val late = reads.single { it.requested == next }
+        reads.single { it.requested == previous }.respond(51000, last = next)
+        runCurrent()
+        phone.pause()
+        elapsed += 300_000L
+        phone.resume()
+        late.reply.resumeWithException(SignInRequired())
+        runCurrent()
+        assertEquals(Phase.Locked, phone.phase)
+        assertEquals(3, reads.size)
+        phone.unlocked(true)
+        runCurrent()
+        reads.last().respond(first = previous)
+        runCurrent()
+        phone.step(-1)
+        assertNull(phone.month)
+        runCurrent()
+        assertEquals(2, reads.count { it.requested == previous })
+        reads.last().respond(57000, last = current)
+        runCurrent()
+        assertEquals(57000L, phone.month!!.summary.net)
+        assertEquals(LoadStatus.Ready, phone.state!!.status)
+    }
+
+    @Test fun speculativeNetworkErrorIsQuietButDenialAndExpiryRemoveAccess() = runTest {
+        val account = Account()
+        val phone = model(account, preload = true)
+        val current = YearMonth.from(today)
+        val previous = current.minusMonths(1)
+        val next = current.plusMonths(1)
+        phone.unlocked(true)
+        runCurrent()
+        reads.single().respond(first = previous, last = next)
+        runCurrent()
+        val initial = phone.state
+        reads.single { it.requested == previous }.reply.resumeWithException(IOException())
+        runCurrent()
+        assertSame(initial, phone.state)
+        assertTrue(phone.shellAllowed)
+        assertNull(phone.notice)
+        reads.single { it.requested == next }.reply.resumeWithException(BalanceDenied())
+        runCurrent()
+        assertFalse(phone.shellAllowed)
+        assertFalse(phone.busy)
+        assertNull(phone.month)
+        phone.refresh()
+        runCurrent()
+        reads.last().respond(first = previous)
+        runCurrent()
+        assertTrue(phone.shellAllowed)
+        reads.last().reply.resumeWithException(SignInRequired())
+        runCurrent()
+        assertEquals(Phase.SignedOut, phone.phase)
+        assertEquals(1, account.signOuts)
+        assertNull(phone.state)
+        assertFalse(phone.shellAllowed)
+    }
+
+    @Test fun foreignNeighborHidesShellAndClearsOtherPreview() = runTest {
+        val phone = model(preload = true)
+        val current = YearMonth.from(today)
+        phone.unlocked(true)
+        runCurrent()
+        reads.single().respond(first = current.minusMonths(1), last = current.plusMonths(1))
+        runCurrent()
+        reads.single { it.requested == current.minusMonths(1) }.respond()
+        runCurrent()
+        reads.single { it.requested == current.plusMonths(1) }.respond(ownerId = 99L)
+        runCurrent()
+        assertFalse(phone.shellAllowed)
+        assertNull(phone.month)
+        phone.step(-1)
+        assertEquals(current, phone.state!!.period)
+        assertEquals(7L, phone.state!!.ownerId)
+    }
 
     @Test fun readOnlySessionIsolation() = runTest {
         val account = Account()

@@ -9,6 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import ca.scorptech.nyx.designsystem.NyxTheme
 import ca.scorptech.nyx.month.*
 import java.util.Locale
+import java.time.YearMonth
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -24,6 +25,37 @@ class InsightsJourneyTest {
     }
 
     private fun planet(name: String) = compose.onNode(hasContentDescription(name) and hasClickAction())
+
+    @Test
+    fun rankedCustomPlanetsStayVisibleWhilePreviewRefreshes() {
+        val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
+        val base = Fixture.load("housing", assets.open(Fixture.ASSET).bufferedReader().use { it.readText() }).month
+        val custom = Category(101, "Art supplies")
+        val food = Category(102, "Food")
+        val spending = Spending(15000, listOf(Bucket(food, 2000), Bucket(null, 3000), Bucket(custom, 10000)))
+        val snapshot = base.copy(spending = spending)
+        val shell = ShellState(Tab.Insights)
+        shell.insights.registerArtwork(spending)
+        val preview = MonthState(snapshot.ownerId, YearMonth.parse(snapshot.period), snapshot = snapshot,
+            direction = -1, status = LoadStatus.Loading)
+        compose.setContent {
+            NyxTheme { NyxShell(preview, Locale.US, shell, step = {}, refresh = {}, signOut = {}) }
+        }
+        compose.onNodeWithContentDescription("Refreshing month").assertExists()
+        compose.onNodeWithText("Loading…").assertDoesNotExist()
+        planet("Art supplies").assertIsDisplayed().assertIsSelected()
+        val left = planet("Art supplies").fetchSemanticsNode().boundsInRoot.left
+        val middle = planet("Uncategorized").fetchSemanticsNode().boundsInRoot.left
+        assertTrue(left < middle && middle < planet("Food").fetchSemanticsNode().boundsInRoot.left)
+        planet("Uncategorized").performClick()
+        awaitText("20%")
+        compose.onNodeWithText("All").performClick()
+        awaitText("Search 3 categories")
+        fun top(name: String, amount: String) = compose.onNode(hasText(name) and hasText(amount))
+            .fetchSemanticsNode().boundsInRoot.top
+        val uncategorized = top("Uncategorized", "$30")
+        assertTrue(top("Art supplies", "$100") < uncategorized && uncategorized < top("Food", "$20"))
+    }
 
     @Test
     fun selectSearchAndRetainPlanet() {

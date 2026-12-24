@@ -55,7 +55,7 @@ internal fun NyxTheme(contrast: Float = systemContrast(), content: @Composable (
     MaterialTheme(colorScheme = Scheme) {
         Surface(modifier = Modifier.fillMaxSize(), color = Night, contentColor = Snow) {
             CompositionLocalProvider(LocalHighContrast provides (contrast > 0f)) {
-                ProvideTextStyle(TextStyle(fontFamily = Copy, fontSize = 15.sp), content)
+                ProvideTextStyle(TextStyle(fontFamily = Copy, fontSize = 14.sp, lineHeight = 20.sp), content)
             }
         }
     }

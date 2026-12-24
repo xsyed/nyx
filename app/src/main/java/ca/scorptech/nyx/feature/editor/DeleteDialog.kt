@@ -50,7 +50,7 @@ internal fun DeleteDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 CategoryIcon(saved.category?.name ?: if (saved.direction == "income") "Income" else "Uncategorized",
-                    orb = true)
+                    orb = true, id = saved.category?.id)
                 Text("Delete entry?", Modifier.padding(top = 10.dp).semantics { heading() },
                     fontSize = 18.sp, fontWeight = FontWeight.Medium, color = Snow)
                 Text("${saved.description} · $amount", Modifier.padding(top = 9.dp),

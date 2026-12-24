@@ -45,7 +45,7 @@ internal fun MainActivity.AppContent() {
     val assets = applicationContext.assets
     val session = viewModel<SyntheticSession> { SyntheticSession(FixtureRepository(assets, fixture)) }
     val model = viewModel<MonthViewModel> {
-        MonthViewModel(1L, Fixture.fixedClock, session.repository, start = start).apply {
+        MonthViewModel(1L, Fixture.fixedClock, session.repository, start = start, preloadNeighbors = true).apply {
             if (fixture == "travel" || fixture == "all") shell.insights.choose(25L)
             if (fixture == "split" || fixture == "detail") shell.insights.split = true
             if (fixture == "goals") shell.insights.goalsOpen = true
@@ -62,6 +62,7 @@ internal fun MainActivity.AppContent() {
             model.foreground()
         }
         onPauseOrDispose {
+            model.background()
             if (!locked && !isChangingConfigurations) session.pausedAt = SystemClock.elapsedRealtime()
         }
     }

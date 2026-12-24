@@ -3,6 +3,7 @@ package ca.scorptech.nyx
 import ca.scorptech.nyx.month.Category
 import ca.scorptech.nyx.month.Entry
 import ca.scorptech.nyx.month.Month
+import ca.scorptech.nyx.month.MonthOwnerMismatch
 import ca.scorptech.nyx.month.MonthRepository
 import ca.scorptech.nyx.month.spendingCategory
 import java.io.IOException
@@ -130,7 +131,7 @@ internal fun JsonObject.decodeSnapshot(owner: Long?, period: YearMonth, today: L
         require("period" in row && "deadline" in row)
     }
     val month = wire.decodeFromJsonElement<Month>(this)
-    require(month.ownerId > 0 && (owner == null || owner == month.ownerId))
+    if (month.ownerId <= 0 || (owner != null && owner != month.ownerId)) throw MonthOwnerMismatch()
     require(month.period == period.toString() && month.today == today.toString())
     month.validateLedger(period, today)
     month.validateInsights()

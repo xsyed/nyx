@@ -48,6 +48,119 @@ class MonthViewModelTest {
     private val clock = PhoneClock()
 
     @Test
+    fun previewsBothNeighborsAcrossNewYearThenRechecksTheSelectedMonth() = runTest {
+        val model = MonthViewModel(1, clock, repository, StandardTestDispatcher(testScheduler),
+            preloadNeighbors = true)
+        model.foreground()
+        runCurrent()
+        val december = reads.single()
+        val initial = december.empty()
+        december.reply.resume(initial)
+        runCurrent()
+        assertEquals(setOf("2026-11", "2027-01"), reads.drop(1).map { it.period.toString() }.toSet())
+        val november = reads.single { it.period.monthValue == 11 }
+        val january = reads.single { it.period.monthValue == 1 }
+        val preview = november.empty()
+        november.reply.resume(preview)
+        january.reply.resume(january.empty())
+        runCurrent()
+        assertSame(initial, model.state.value!!.snapshot)
+
+        model.step(-1)
+        assertSame(preview, model.state.value!!.snapshot)
+        assertEquals(LoadStatus.Loading, model.state.value!!.status)
+        runCurrent()
+        val fresh = preview.copy(possibleDuplicateCount = 2)
+        reads.last().reply.resume(fresh)
+        runCurrent()
+        assertSame(fresh, model.state.value!!.snapshot)
+        assertEquals(4, reads.size) // November is the lower bound. December is still warm.
+        model.step(1)
+        assertSame(initial, model.state.value!!.snapshot)
+        runCurrent()
+        reads.last().reply.resumeWithException(IOException())
+        runCurrent()
+        assertSame(initial, model.state.value!!.snapshot)
+        assertEquals(LoadStatus.Stale, model.state.value!!.status)
+        model.refresh()
+        runCurrent()
+        reads.last().reply.resumeWithException(IOException())
+        runCurrent()
+        model.step(-1)
+        assertNull(model.state.value!!.snapshot)
+        model.changeOwner(null)
+    }
+
+    @Test
+    fun selectingInFlightNeighborJoinsOneReadAndDiscardsCancelledResponses() = runTest {
+        val model = MonthViewModel(1, clock, repository, StandardTestDispatcher(testScheduler),
+            preloadNeighbors = true)
+        model.foreground()
+        runCurrent()
+        reads.single().reply.resume(reads.single().empty())
+        runCurrent()
+        val november = reads.single { it.period.monthValue == 11 }
+        val january = reads.single { it.period.monthValue == 1 }
+        model.step(1)
+        runCurrent()
+        assertEquals(3, reads.size)
+        assertNull(model.state.value!!.snapshot)
+        val selected = january.empty()
+        january.reply.resume(selected)
+        november.reply.resume(november.empty())
+        runCurrent()
+        assertSame(selected, model.state.value!!.snapshot)
+        val february = reads.last()
+        assertEquals("2027-02", february.period.toString())
+        model.background()
+        model.foreground()
+        runCurrent()
+        val refresh = reads.last()
+        refresh.reply.resume(refresh.empty())
+        runCurrent()
+        val outstanding = reads.takeLast(2)
+        february.reply.resume(february.empty())
+        runCurrent()
+        model.step(1)
+        assertNull(model.state.value!!.snapshot)
+        runCurrent()
+        assertEquals(2, reads.count { it.period == february.period })
+        model.changeOwner(2)
+        runCurrent()
+        for (late in outstanding) {
+            late.reply.resume(late.empty())
+        }
+        runCurrent()
+        assertNull(model.state.value!!.snapshot)
+        assertEquals(2L, model.state.value!!.ownerId)
+        model.changeOwner(null)
+        reads.last().reply.resume(reads.last().empty())
+        runCurrent()
+        assertNull(model.state.value)
+    }
+
+    @Test
+    fun rejectsWrongOwnerAndYesterdayBeforeShowingAPreview() = runTest {
+        val model = MonthViewModel(1, clock, repository, StandardTestDispatcher(testScheduler),
+            preloadNeighbors = true)
+        model.foreground()
+        runCurrent()
+        reads.single().reply.resume(reads.single().empty())
+        runCurrent()
+        val november = reads.single { it.period.monthValue == 11 }
+        val january = reads.single { it.period.monthValue == 1 }
+        november.reply.resume(november.empty().copy(ownerId = 2))
+        january.reply.resume(january.empty())
+        runCurrent()
+        model.step(-1)
+        assertNull(model.state.value!!.snapshot)
+        clock.now = Instant.parse("2027-01-01T08:00:00Z")
+        model.step(1)
+        assertNull(model.state.value!!.snapshot)
+        model.changeOwner(null)
+    }
+
+    @Test
     fun backStackRetainsMonth() = runTest {
         val model = MonthViewModel(1, clock, repository, StandardTestDispatcher(testScheduler))
         model.foreground()

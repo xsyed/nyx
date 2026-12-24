@@ -379,6 +379,32 @@ class SaveTest {
     }
 
     @Test
+    fun saveInvalidatesPreloadedBudgetInAnotherMonth() = runTest {
+        val december = Fixture.example(source, "cross_month")
+        val january = Fixture.example(source, "absent_month")
+        val server = Server(december, january)
+        val model = MonthViewModel(december.ownerId, Fixture.fixedClock, server,
+            StandardTestDispatcher(testScheduler), preloadNeighbors = true)
+        model.foreground()
+        runCurrent()
+        assertEquals(listOf(december.period, january.period), server.reads)
+        model.openEntry(302L)
+        model.shell.editor.edit("Market", 5000)
+        model.save()
+        runCurrent()
+        assertEquals(1, server.writes.size)
+        assertEquals(listOf(december.period, january.period, december.period, january.period), server.reads)
+        model.step(1)
+        val preview = checkNotNull(model.state.value!!.snapshot)
+        assertEquals(january.period, preview.period)
+        assertTrue(preview.entries.isEmpty())
+        assertEquals(5000L, preview.budgets.covered)
+        runCurrent()
+        assertEquals(LoadStatus.Ready, model.state.value!!.status)
+        assertEquals(5000L, model.state.value!!.snapshot!!.budgets.covered)
+    }
+
+    @Test
     fun crossMonthEditReloadsOnlyBudgetOriginAndPreservesEmptySelection() = runTest {
         val december = Fixture.example(source, "cross_month")
         val january = Fixture.example(source, "absent_month")

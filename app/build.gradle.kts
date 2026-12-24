@@ -102,9 +102,9 @@ dependencies {
     testImplementation(libs.mockwebserver)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.androidx.runner)
-    if (android.testBuildType == "staging") {
-        androidTestImplementation(libs.androidx.espresso)
-    }
+    // Both test variants run on the physical Pixel. Compose's older transitive
+    // Espresso calls InputManager.getInstance(), which is missing there.
+    androidTestImplementation(libs.androidx.espresso)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.compose.test)
     debugImplementation(libs.compose.test.manifest)

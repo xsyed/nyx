@@ -74,7 +74,7 @@ internal fun BalanceAmount(amount: FormattedMoney, description: String, roll: Bo
         },
         onTextLayout = { layout = it },
         style = TextStyle(color = Snow, fontFamily = Figures, letterSpacing = (-.05).em, fontFeatureSettings = "tnum"),
-        autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 60.sp),
+        autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 54.sp),
         maxLines = 1,
     )
 }

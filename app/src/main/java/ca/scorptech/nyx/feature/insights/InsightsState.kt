@@ -20,11 +20,19 @@ internal fun Month.spendingEntries(key: Long) = entries.filter {
         (it.assignedPeriod == null || it.assignedPeriod == period)
 }.sortedWith(compareByDescending<Entry> { it.date }.thenByDescending { it.id })
 
-internal fun Spending.focus(choice: Long?): Bucket? {
-    if (choice == 0L) return buckets.find { it.key == choice } ?: Bucket(null, 0)
+internal fun Spending.rankedOptions(includeUncategorized: Boolean): List<Bucket> {
     val rows = options()
-    return rows.firstOrNull { it.key == choice } ?: rows.filter { it.amount > 0 }.minWithOrNull(spendingRank)
+    val all = if (includeUncategorized && rows.none { it.key == 0L }) rows + Bucket(null, 0) else rows
+    return all.sortedWith(spendingRank)
 }
+
+internal fun List<Bucket>.focusIndex(choice: Long?): Int {
+    if (choice != null) indexOfFirst { it.key == choice }.takeIf { it >= 0 }?.let { return it }
+    return if (isNotEmpty() && first().amount > 0) 0 else -1
+}
+
+internal fun Spending.focus(choice: Long?): Bucket? =
+    rankedOptions(choice == 0L).run { getOrNull(focusIndex(choice)) }
 
 internal fun Spending.share(amount: Long): String? = when {
     total <= 0 -> null
@@ -64,6 +72,10 @@ internal class InsightsState {
     fun accept(spending: Spending) {
         if (choice != 0L && spending.categories.none { it.id == choice }) choice = null
         if (detail != 0L && spending.categories.none { it.id == detail }) detail = null
+        registerArtwork(spending)
+    }
+
+    fun registerArtwork(spending: Spending) {
         spending.categories.forEach { category ->
             worlds.getOrPut(category.id) {
                 val match = studies.find { it.name == category.name }

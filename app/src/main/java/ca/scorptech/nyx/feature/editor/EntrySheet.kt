@@ -143,7 +143,7 @@ internal fun EntrySheet(
                             val category = draft.category
                             if (category == null) Icon(Icons.Outlined.RadioButtonUnchecked, null,
                                 Modifier.size(16.dp), Ice)
-                            else Box(Modifier.clearAndSetSemantics { }) { CategoryIcon(category.name) }
+                            else Box(Modifier.clearAndSetSemantics { }) { CategoryIcon(category.name, id = category.id) }
                             Text(category?.name ?: "Uncategorized",
                                 Modifier.weight(1f).padding(horizontal = 10.dp), fontSize = 14.sp)
                             Icon(Icons.Outlined.ChevronRight, null, Modifier.size(15.dp), Mist)
@@ -363,7 +363,7 @@ private fun Shortcuts(draft: EntryDraft, editor: EditorState) {
             }, contentAlignment = Alignment.Center) {
                 Box(Modifier.size(36.dp).background(Snow.copy(if (selected) .2f else .06f), CircleShape)
                     .then(if (selected) Modifier.glass(true) else Modifier), contentAlignment = Alignment.Center) {
-                    CategoryIcon(category.name)
+                    CategoryIcon(category.name, id = category.id)
                 }
             }
         }

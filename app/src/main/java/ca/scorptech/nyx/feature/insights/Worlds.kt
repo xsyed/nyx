@@ -2,18 +2,21 @@ package ca.scorptech.nyx.feature.insights
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -57,11 +60,14 @@ internal val studies = listOf(
 internal data class World(val id: Long, val study: Study, val variation: Float)
 
 @Composable
-internal fun Scene(world: World, direction: Int, modifier: Modifier) {
-    val travel = remember { Animatable(if (direction == 0) 0f else direction.toFloat()) }
-    val satellite = remember { Animatable(travel.value) }
-    LaunchedEffect(Unit) { travel.animateTo(0f, tween(620)) }
-    LaunchedEffect(Unit) { satellite.animateTo(0f, tween(780)) }
+internal fun Scene(
+    world: World, period: String, direction: Int, modifier: Modifier,
+    previous: World? = null, next: World? = null, ambient: Boolean = true,
+) {
+    val travel = remember(period) { Animatable(direction.toFloat()) }
+    val satellite = remember(period) { Animatable(travel.value) }
+    LaunchedEffect(period) { if (travel.value != 0f) travel.animateTo(0f, tween(620)) }
+    LaunchedEffect(period) { if (satellite.value != 0f) satellite.animateTo(0f, tween(780)) }
     val sky = remember { SkyMotion() }
     Box(modifier.clipToBounds().then(sky.trackVisibility)) {
         AnimatedContent(
@@ -70,95 +76,132 @@ internal fun Scene(world: World, direction: Int, modifier: Modifier) {
                 (fadeIn(tween(480)) + slideInHorizontally(tween(480)) { it / 3 }) togetherWith
                     (fadeOut(tween(330)) + slideOutHorizontally(tween(330)) { -it / 3 })
             }, label = "Category",
-        ) { target -> Sphere(target) }
-        val clock = sky.phase(34_000)
-        Canvas(Modifier.fillMaxSize()) {
-            val time = clock?.value ?: 0f
-            if (clock != null) drawSky(time % 17_000f)
-            val angle = time / 34_000f * (2 * PI).toFloat()
-            val r = size.width * .017f
-            val moon = Offset(size.width * (.463f + .045f * sin(angle) + satellite.value * .55f),
-                size.height * (.15f + .018f * (1 - cos(angle))))
-            drawCircle(Brush.radialGradient(listOf(world.study.tint.copy(.34f), Color.Transparent), moon, r * 3), r * 3, moon)
-            drawCircle(Brush.radialGradient(listOf(Night, Night, world.study.tint), moon + Offset(r, r) * .32f, r * 1.5f), r, moon)
-        }
+        ) { target -> Sphere(target, target == world, previous?.study, next?.study) }
+        val clock = if (ambient) sky.phase(34_000) else null
+        Satellite(world.study.tint, clock, satellite)
+        if (clock != null) Stars(clock)
     }
 }
 
-private fun DrawScope.drawSky(time: Float) {
-    fun twinkle(x: Float, y: Float, peak: Float) {
-        val brightness = 1f - abs(time - peak) / 950f
-        if (brightness <= 0f) return
-        val point = Offset(size.width * x, size.height * y)
-        drawCircle(Color.White.copy(.12f * brightness), 2.dp.toPx(), point)
-        drawCircle(Color.White.copy(.72f * brightness), .8.dp.toPx(), point)
-    }
-    twinkle(.31f, .06f, 1800f)
-    twinkle(.12f, .84f, 5900f)
-    twinkle(.36f, .19f, 9800f)
-    twinkle(.07f, .11f, 15300f)
-
-    // Cross the open sky above the category label.
-    val progress = (time - 12_000f) / 850f
-    if (progress !in 0f..1f) return
-    val brightness = sin(PI.toFloat() * progress).coerceAtLeast(0f)
-    val head = Offset(size.width * (.04f + .36f * progress), size.height * (.03f + .1f * progress))
-    val tail = head - Offset(36.dp.toPx(), 10.dp.toPx()) * brightness
-    if (brightness > 0f) {
-        val trail = Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(.8f * brightness)), tail, head)
-        drawLine(trail, tail, head, 1.dp.toPx(), StrokeCap.Round)
+// Keep the layer only as large as its artwork. The clock is read in the layer
+// callback, so drifting across the sky needs no new layout, paths or shaders.
+private fun Modifier.inSky(
+    dimensions: Density.(Int) -> IntSize,
+    position: GraphicsLayerScope.(Int, Int) -> Unit,
+) = fillMaxSize().layout { measurable, constraints ->
+    val width = constraints.maxWidth
+    val height = constraints.maxHeight
+    val size = dimensions(width)
+    val art = measurable.measure(Constraints.fixed(size.width, size.height))
+    layout(width, height) {
+        art.placeWithLayer(0, 0) { position(width, height) }
     }
 }
 
 @Composable
-private fun Sphere(world: World) {
+private fun Satellite(tint: Color, clock: State<Float>?, travel: Animatable<Float, AnimationVector1D>) {
+    Box(Modifier.inSky({ width ->
+        val side = (width * .102f).roundToInt().coerceAtLeast(1)
+        IntSize(side, side)
+    }) { width, height ->
+        val angle = (clock?.value ?: 0f) / 34_000f * (2 * PI).toFloat()
+        translationX = width * (.463f + .045f * sin(angle) + travel.value * .55f) - size.width / 2
+        translationY = height * (.15f + .018f * (1 - cos(angle))) - size.height / 2
+    }.drawWithCache {
+        val r = size.width / 6
+        val center = size.center
+        val glow = Brush.radialGradient(listOf(tint.copy(.34f), Color.Transparent), center, r * 3)
+        val moon = Brush.radialGradient(listOf(Night, Night, tint), center + Offset(r, r) * .32f, r * 1.5f)
+        onDrawBehind {
+            drawCircle(glow, r * 3)
+            drawCircle(moon, r)
+        }
+    })
+}
+
+private data class Twinkle(val x: Float, val y: Float, val peak: Float)
+private val stars = listOf(
+    Twinkle(.31f, .06f, 1800f), Twinkle(.12f, .84f, 5900f),
+    Twinkle(.36f, .19f, 9800f), Twinkle(.07f, .11f, 15300f),
+)
+
+@Composable
+private fun Stars(clock: State<Float>) {
+    // Twinkles never overlap, so one sprite can serve the whole cycle.
+    Box(Modifier.inSky({ IntSize(4.dp.roundToPx(), 4.dp.roundToPx()) }) { width, height ->
+        val time = clock.value % 17_000f
+        val star = stars.firstOrNull { abs(time - it.peak) < 950f }
+        if (star == null) {
+            alpha = 0f
+        } else {
+            alpha = 1f - abs(time - star.peak) / 950f
+            translationX = width * star.x - size.width / 2
+            translationY = height * star.y - size.height / 2
+        }
+    }.drawBehind {
+        drawCircle(Color.White.copy(.12f))
+        drawCircle(Color.White.copy(.72f), .8.dp.toPx())
+    })
+    // Anchor the trail at its bright end, above the category label.
+    Box(Modifier.inSky({ IntSize(37.36.dp.roundToPx(), 2.dp.roundToPx()) }) { width, height ->
+        val progress = (clock.value % 17_000f - 12_000f) / 850f
+        if (progress !in 0f..1f) {
+            alpha = 0f
+        } else {
+            alpha = sin(PI.toFloat() * progress).coerceAtLeast(0f)
+            scaleX = alpha
+            rotationZ = 15.52f
+            transformOrigin = TransformOrigin(1f, .5f)
+            translationX = width * (.04f + .36f * progress) - size.width
+            translationY = height * (.03f + .1f * progress) - size.height / 2
+        }
+    }.drawWithCache {
+        val trail = Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(.8f)))
+        onDrawBehind {
+            drawLine(trail, Offset(0f, center.y), Offset(size.width, center.y), 1.dp.toPx(), StrokeCap.Round)
+        }
+    })
+}
+
+@Composable
+private fun Sphere(world: World, active: Boolean, previous: Study?, next: Study?) {
     val study = world.study
-    val image = ImageBitmap.imageResource(study.image)
+    val resources = LocalResources.current
+    var texture by remember(study.image) { mutableStateOf<ImageBitmap?>(PlanetTextures.peek(study)) }
+    if (active) {
+        LaunchedEffect(study, previous, next) {
+            texture = PlanetTextures.load(resources, study)
+            if (previous != null) PlanetTextures.load(resources, previous)
+            if (next != null) PlanetTextures.load(resources, next)
+        }
+    }
     Box(Modifier.fillMaxSize().testTag("sphere-${study.name}").drawWithCache {
+        val image = texture
         val unit = size.width * 2.07f / 1024f
         val pivot = Offset(size.width * .94f, size.height * .62f)
         val radius = 273 * unit
         val light = pivot - Offset(.72f, .72f) * radius
         val halo = Brush.radialGradient(listOf(study.tint.copy(.86f), Color.Transparent), light, radius * .72f)
-        val edge = Brush.radialGradient(
-            .89f to Color.Transparent, .91f to study.tint.copy(.24f), 1f to Color.Transparent,
-            center = pivot, radius = radius * 1.1f,
-        )
+        val edge = if (image == null || study.opening == 0f) rim(study.tint, pivot, radius) else null
+        // Match the new world's light and silhouette even on a cold decode.
+        val preview = if (image == null) Brush.radialGradient(
+            0f to Color.White, .19f to study.tint, .78f to Night,
+            center = light, radius = radius * 1.75f,
+        ) else null
         val fade = Brush.verticalGradient(
             0f to Night, .08f to Color.Transparent, .8f to Color.Transparent, 1f to Night,
         )
         val shade = Brush.horizontalGradient(
             0f to Night, .23f to Night.copy(.91f), .45f to Night.copy(.28f), .7f to Color.Transparent,
         )
-        val side = (550 * unit).roundToInt()
+        val side = ((image?.width ?: 550) * unit).roundToInt()
         val origin = IntOffset((pivot.x - side / 2f).roundToInt(), (pivot.y - side / 2f).roundToInt())
-        val jade = study.image == R.drawable.world_jade
-        val ringColor = lerp(study.tint, Color.White, .28f)
-        val stroke = Stroke(1.14f * unit)
-        fun DrawScope.rings(front: Boolean) {
-            if (study.opening == 0f) return
-            rotate(study.tilt, pivot) {
-                for (i in 0..161) {
-                    if (i in 95..104 || i in 139..141 || (jade && i in 53..76)) continue
-                    val a = (if (jade) 303 + i * 1.08f else 318f + i) * unit
-                    val b = a * study.opening
-                    val opacity = when {
-                        i < 25 -> i / 60f
-                        i < 90 -> .73f
-                        else -> .35f
-                    } * (.62f + .19f * sin(i * .68f)) * (if (front) 1f else .48f)
-                    drawArc(ringColor.copy(opacity), if (front) 0f else 180f, 180f, false,
-                        pivot - Offset(a, b), Size(a * 2, b * 2), style = stroke)
-                }
-            }
-        }
         onDrawBehind {
             drawRect(halo)
             rotate(-13f + world.variation, pivot) {
-                rings(false)
-                drawImage(image, dstOffset = origin, dstSize = IntSize(side, side))
-                drawCircle(edge, radius * 1.1f, pivot)
-                rings(true)
+                if (preview != null) drawCircle(preview, radius, pivot)
+                if (image != null) drawImage(image, dstOffset = origin, dstSize = IntSize(side, side))
+                if (edge != null) drawCircle(edge, radius * 1.1f, pivot)
             }
             drawRect(shade)
             drawRect(fade)

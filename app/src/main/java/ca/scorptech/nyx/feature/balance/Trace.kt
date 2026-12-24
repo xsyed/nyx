@@ -116,8 +116,8 @@ internal fun Trace(month: Month, format: DisplayFormat, selected: Int?, select: 
         )
         if (day == null && days.size > 1) {
             Row(Modifier.fillMaxWidth().padding(horizontal = Edge), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(format.day(days.first().date), color = Mist, fontSize = 13.sp)
-                Text(format.day(days.last().date), color = Mist, fontSize = 13.sp)
+                Text(format.day(days.first().date), color = Mist, fontSize = 12.sp)
+                Text(format.day(days.last().date), color = Mist, fontSize = 12.sp)
             }
         } else {
             Text(format.day((day ?: days.first()).date), color = Ice, fontSize = 13.sp)

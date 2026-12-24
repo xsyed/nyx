@@ -58,7 +58,7 @@ internal fun MainActivity.SessionScreen(
     if (active != null && model.shellAllowed) {
         // Keep the holder across a warm lock. A denial can arrive and clear while stopped.
         val shell = model.shell
-        key(shell, active.ownerId, active.period, model.denials) {
+        key(shell, active.ownerId, model.denials) {
             InMemoryShell(visible = visible && open) {
                 NyxShell(
                     active, LocalConfiguration.current.locales[0], shell, model::step, model::refresh,

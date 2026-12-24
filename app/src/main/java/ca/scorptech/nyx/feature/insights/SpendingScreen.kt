@@ -71,7 +71,7 @@ internal fun SpendingSplit(
                     .clickable(role = Role.Button, onClickLabel = "View entries") { state.detail = row.key },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.clearAndSetSemantics { }) { InsightIcon(row.label) }
+                Box(Modifier.clearAndSetSemantics { }) { InsightIcon(row.label, row.category?.id) }
                 Text(row.label, Modifier.weight(1f).padding(horizontal = 12.dp))
                 Text(format.money(row.amount), fontWeight = FontWeight.Medium)
                 Icon(Icons.Outlined.ChevronRight, null, Modifier.padding(start = 12.dp).size(16.dp), tint = Mist)
@@ -138,13 +138,24 @@ internal fun SpendingDetail(
     month: Month, key: Long, fromSplit: Boolean, format: DisplayFormat,
     period: @Composable () -> Unit, back: () -> Unit, open: ((Long) -> Unit)?,
 ) {
-    val bucket = month.spending.options().find { it.key == key } ?: Bucket(null, 0)
+    val bucket = remember(month.spending, key) {
+        month.spending.options().find { it.key == key } ?: if (key == 0L) Bucket(null, 0) else null
+    }
+    // A preview can predate a category added on the website. Keep the origin until a fresh read.
+    if (bucket == null) {
+        Column(Modifier.fillMaxSize().padding(horizontal = Edge)) {
+            ReturnTo(if (fromSplit) "Spending" else "Insights", back)
+            period()
+            Text("Category unavailable", color = Mist)
+        }
+        return
+    }
     val entries = remember(month, key) { month.spendingEntries(key) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Edge, vertical = 6.dp)) {
         item { ReturnTo(if (fromSplit) "Spending" else "Insights", back) }
         item {
             Row(Modifier.fillMaxWidth().padding(top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.clearAndSetSemantics { }) { InsightIcon(bucket.label) }
+                Box(Modifier.clearAndSetSemantics { }) { InsightIcon(bucket.label, bucket.category?.id) }
                 Text(bucket.label, Modifier.weight(1f).padding(horizontal = 9.dp),
                     fontWeight = FontWeight.Medium, fontSize = 16.sp)
                 month.spending.share(bucket.amount)?.let { Text("$it of spending", color = Mist, fontSize = 14.sp) }

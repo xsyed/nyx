@@ -7,6 +7,24 @@ import org.junit.Test
 
 class InsightsTest {
     @Test
+    fun rankedPickerIncludesCustomCategoriesAndKeepsZeroChoices() {
+        val custom = Category(876, "Workshop")
+        val zero = Category(50, "Zero")
+        val a = Category(3, "Art")
+        val b = Category(2, "Art")
+        val spending = Spending(115, listOf(Bucket(a, 20), Bucket(null, 25), Bucket(custom, 50), Bucket(b, 20)),
+            listOf(zero, a, custom, b))
+        val rows = spending.rankedOptions(false)
+        assertEquals(listOf(876L, 0L, 2L, 3L, 50L), rows.map { it.key })
+        assertEquals(0, rows.focusIndex(null))
+        assertEquals(4, rows.focusIndex(zero.id))
+        val empty = Spending(0, emptyList(), listOf(custom))
+        assertEquals(listOf(876L), empty.rankedOptions(false).map { it.key })
+        assertEquals(0L, empty.focus(0L)?.key)
+        assertNull(empty.focus(null))
+    }
+
+    @Test
     fun selectionSurvivesZeroSpend() {
         val travel = Category(25, "Travel")
         val housing = Category(19, "Housing")

@@ -37,12 +37,21 @@ internal class DisplayFormat(private val locale: Locale) {
 
     fun money(amount: Long, cents: Boolean = false): String = formattedMoney(amount, cents).text
 
-    fun formattedMoney(amount: Long, cents: Boolean): FormattedMoney {
-        val formatter = if (currency == null) NumberFormat.getNumberInstance(locale)
+    // DisplayFormat belongs to the screen. Reuse its locale formatters as rows enter the viewport.
+    private fun moneyFormat(digits: Int): NumberFormat {
+        val format = if (currency == null) NumberFormat.getNumberInstance(locale)
             else NumberFormat.getCurrencyInstance(locale)
-        val digits = if (amount % 100 != 0L || (cents && currency?.defaultFractionDigits != 0)) 2 else 0
-        formatter.maximumFractionDigits = digits
-        formatter.minimumFractionDigits = digits
+        return format.apply {
+            maximumFractionDigits = digits
+            minimumFractionDigits = digits
+        }
+    }
+
+    private val whole = moneyFormat(0)
+    private val fractional = moneyFormat(2)
+
+    fun formattedMoney(amount: Long, cents: Boolean): FormattedMoney {
+        val formatter = if (amount % 100 != 0L || (cents && currency?.defaultFractionDigits != 0)) fractional else whole
         val fraction = FieldPosition(NumberFormat.FRACTION_FIELD)
         val text = formatter.format(BigDecimal.valueOf(amount, 2), StringBuffer(), fraction).toString()
         val range = if (fraction.endIndex > fraction.beginIndex && fraction.beginIndex > 0) {
