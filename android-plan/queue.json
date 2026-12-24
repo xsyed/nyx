@@ -1,5 +1,5 @@
 {
-  "approved": true,
+  "approved": false,
   "avd": "Pixel-9",
   "component": "ca.scorptech.nyx.debug/ca.scorptech.nyx.MainActivity",
   "gradleRoot": ".",
@@ -68,9 +68,7 @@
           "wait": 2
         }
       ]
-    }
-  ],
-  "deferred": [
+    },
     {
       "id": "16-insights-picker",
       "unit": "selectionSurvivesZeroSpend",

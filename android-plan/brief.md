@@ -8,7 +8,7 @@ Automated feature batches require the live proof and separate review, with one o
 
 ## Synthetic Android batch 11–15
 
-The owner approved the reviewed baseline at `9f59c0c` and tasks 11 through 15 in that order for local synthetic implementation and review before task 10. This exception takes precedence over the sequencing in the plan, task dependencies and automation notes for this batch only. Tasks 03–10 remain open. Keep the release entry point covered. Keep fixtures, fake sessions, simulated failures and simulated browser returns in debug or tests only. Use the existing repository boundary with synthetic snapshots and no live requests. Leave Django, production scripts, authentication and deployment untouched. The live proof is still required for integration and further batches. Deferred queue entries have no approval.
+The owner approved one synthetic batch on the reviewed baseline at `9f59c0c`. Tasks 11–15 passed local review and Pixel-9 replay before task 10. That exception is complete. Tasks 03–10 remain open. The live proof is still required for integration and further batches. Keep the release entry point covered and simulated sessions, browser returns and failures confined to debug or tests.
 
 ## Agreed scope
 
