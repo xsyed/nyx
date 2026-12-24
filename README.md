@@ -14,7 +14,9 @@ Balance, Activity and Insights share one selected month. The website handles imp
 
 Use the same signing identity and application ID for each update. Increase the version code, run `./gradlew :app:assembleRelease :app:lintRelease :app:testReleaseUnitTest`, then sign the unsigned output with the private key outside the checkout. Verify the APK certificate against the website’s Android association before installing an update. Keep the keystore and its recovery credentials separate and outside Git.
 
-The live Django image needs the `expense_month.nyx_personal` settings module, migrated OAuth and receipt tables, and the `register_phone` command. The server enables changes only when `NYX_MOBILE_WRITES=1` and the caller has an active write grant. To suspend changes, disable that flag and recreate the web container. Preserve the receipt table and any newer entries during rollback. The previous automatic deployment workflow can replace the private image and its Compose settings. Integrate the Nyx server branch before deploying from master again.
+The [Django deployment workflow](https://github.com/xsyed/expense-tracker/blob/master/deploy/README.md) runs on pushes to `master`. It tests Nyx sign-in and transactions with synthetic data and deploys the tested revision. Web startup uses `expense_month.nyx_personal`, runs migrations and verifies the Android client with `register_phone`.
+
+Mobile changes require `NYX_MOBILE_WRITES=1` on the server and an active write grant. To suspend changes, set the flag to `0` in the server’s `.env` and recreate the web container. A failed release check restores the previous Compose configuration. Preserve the receipt table and any newer entries during database recovery.
 
 ### Run the debug app
 
