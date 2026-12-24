@@ -12,6 +12,10 @@ The owner approved tasks 11–15 on the reviewed baseline at `9f59c0c` and tasks
 
 The owner approved preparing tasks 20–23 before completing the physical checks in task 10. Receipt, Add, Edit and Delete services passed independent review in the separate Django lab using synthetic databases. Only tests supply write permission. The Android editor still uses simulated data, and the staging phone grant remains read-only. The [approved sequence](plan.md) leaves the physical sign-in checks, live integration and joint rehearsal open.
 
+## Batch E · Read-only Android integration
+
+[Batch E](batch-e.md) connects the staging session to Balance, Activity and Insights. The five steps passed independent review with synthetic data on the dedicated emulator. In this scope the duplicate notice has no website action, entries are read-only, and Account offers Refresh and Sign out. Simulated editing remains in debug. The live sign-in gate, joint rehearsal and private release still require separate authorization.
+
 ## Agreed scope
 
 - Plan the Android client here and the server changes in the existing django-expense-month project together. Keep both sets of tasks here. Execute and commit changes separately within their owning repositories.

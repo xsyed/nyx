@@ -26,6 +26,8 @@ Launch `add`, `edit` or `delete` to inspect the editor or confirmation prompt. F
 
 ### Offline session checks on an emulator
 
+The [Batch E](android-plan/batch-e.md) read-only session opens Balance, Activity and Insights for the same selected month. Pull to refresh or choose Refresh in Account on Balance. A duplicate count is informational. Entries have no edit action and the tabs have no Add button. Sign out clears the session. For a visual check, append `--ez readOnly true` to a debug screen launch above. The staging window blocks screenshots.
+
 Build the session screen and its instrumentation APK with the isolated emulator option. It uses the debug signing identity, the package `ca.scorptech.nyx.staging.emulator` and the reserved host `nyx-emulator.invalid`. It needs no tunnel, staging key or phone login. Synthetic account and clock behavior live in the test APK.
 
 ```sh
@@ -42,12 +44,12 @@ Use a disposable Android virtual device. Set `AVD_SERIAL` to its emulator serial
   adb -s "$AVD_SERIAL" install -r app/build/emulator/outputs/apk/staging/app-staging.apk
   adb -s "$AVD_SERIAL" install -r app/build/emulator/outputs/apk/androidTest/staging/app-staging-androidTest.apk
   adb -s "$AVD_SERIAL" shell am instrument -w \
-    -e class ca.scorptech.nyx.EmulatorSessionTest,ca.scorptech.nyx.EmulatorCallbackTest \
+    -e class ca.scorptech.nyx.EmulatorSessionTest,ca.scorptech.nyx.EmulatorCallbackTest,ca.scorptech.nyx.EmulatorInsightsTest,ca.scorptech.nyx.EmulatorPrivacyTest,ca.scorptech.nyx.EmulatorAccessibilityTest,ca.scorptech.nyx.EmulatorPerformanceTest \
     ca.scorptech.nyx.staging.emulator.test/androidx.test.runner.AndroidJUnitRunner
 )
 ```
 
-The session tests advance an injected clock across a real activity pause and resume. They simulate local unlock results, read failures, account denial and the website disconnect action. The callback test delivers a synthetic denial through the Android callback and AppAuth. These checks leave real browser, biometric, sleep and hardware timing verification to supervised testing.
+The session tests advance an injected clock across a real activity pause and resume. They simulate unlock results, read failures, account changes and the website disconnect action. The callback test delivers a synthetic denial through AppAuth. The accessibility and performance tests use synthetic months. Emulator timing includes test automation and cannot establish release performance. Real browser, biometric, sleep and hardware checks remain open.
 
 ### Supervised read-only staging
 
