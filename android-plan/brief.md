@@ -6,7 +6,11 @@ The approved launcher icon is [H · Violet Veil](../design/nyx-icons/violet-veil
 
 ## Completed synthetic Android batches
 
-The owner approved tasks 11–15 on the reviewed baseline at `9f59c0c` and tasks 16–19 on `08ec084`. Tasks 24–27 used simulated server writes on the reviewed baseline at `9b10739`. All three batches passed independent review and Pixel-9 replay with synthetic data. Tasks 03–10 and 20–23 remain open. Live integration requires the staging proof and separate server verification. Keep the release entry point covered and simulated sessions, browser returns and failures confined to debug or tests.
+The owner approved tasks 11–15 on the reviewed baseline at `9f59c0c` and tasks 16–19 on `08ec084`. Tasks 24–27 used simulated server writes on the reviewed baseline at `9b10739`. All three batches passed independent review and Pixel-9 replay with synthetic data. Keep the release entry point covered and simulated sessions, browser returns and failures confined to debug or tests.
+
+## Batch D · Isolated Django preparation
+
+The owner approved preparing tasks 20–23 before completing the physical checks in task 10. Receipt, Add, Edit and Delete services passed independent review in the separate Django lab using synthetic databases. Only tests supply write permission. The Android editor still uses simulated data, and the staging phone grant remains read-only. The [approved sequence](plan.md) leaves the physical sign-in checks, live integration and joint rehearsal open.
 
 ## Agreed scope
 
