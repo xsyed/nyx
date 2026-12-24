@@ -99,6 +99,8 @@ private fun MonthTabs(
 ) {
     val nav = rememberNavController()
     val tab by shell.tab.collectAsStateWithLifecycle()
+    // A new host must draw the selected tab immediately, including after a month change or unlock.
+    val startRoute = remember(nav) { tab.name }
     val format by rememberUpdatedState(remember(locale) { DisplayFormat(locale) })
     Box(Modifier.fillMaxSize().starField()) {
         Column(Modifier.safeDrawingPadding()) {
@@ -146,7 +148,7 @@ private fun MonthTabs(
                     }
                 }
                 NavHost(
-                    nav, startDestination = Tab.Balance.name, modifier = Modifier.fillMaxSize(),
+                    nav, startDestination = startRoute, modifier = Modifier.fillMaxSize(),
                     enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None },
                 ) {
                     composable(Tab.Balance.name) {
@@ -183,7 +185,8 @@ private fun MonthTabs(
     LaunchedEffect(tab) {
         if (nav.currentDestination?.route != tab.name) {
             nav.navigate(tab.name) {
-                popUpTo(Tab.Balance.name) { saveState = true }
+                // ShellState owns Back. Keep the graph and save each outgoing tab's scroll state.
+                popUpTo(nav.graph.id) { saveState = true }
                 launchSingleTop = true
                 restoreState = true
             }

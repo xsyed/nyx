@@ -8,7 +8,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
@@ -18,9 +17,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.currentStateAsState
 import ca.scorptech.nyx.designsystem.*
 import ca.scorptech.nyx.month.Day
 import ca.scorptech.nyx.month.Month
@@ -60,13 +56,14 @@ internal fun Trace(month: Month, format: DisplayFormat, selected: Int?, select: 
     val current by rememberUpdatedState(selected)
     val reveal = remember { Animatable(0f) }
     LaunchedEffect(Unit) { reveal.animateTo(1f, tween(280)) }
-    val ambient = ambientPhase()
+    val sky = remember { SkyMotion() }
+    val ambient = if (selected == null) sky.phase(17_000) else null
     val artwork = remember(days, ambient) {
         Modifier.traceArtwork(days, { current }, { reveal.value }, ambient)
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(
-            Modifier.fillMaxWidth().height(188.dp).testTag("balanceTrace").semantics {
+            Modifier.fillMaxWidth().height(188.dp).then(sky.trackVisibility).testTag("balanceTrace").semantics {
                 contentDescription = "Daily balances, ${format.month(month.period)}"
                 stateDescription = if (day == null) "Monthly balance" else
                     (listOf(format.day(day.date), format.money(day.closing, true)) + notes).joinToString(", ")
@@ -173,16 +170,6 @@ private fun Modifier.traceArtwork(
             }
         }
     }
-}
-
-@Composable
-private fun ambientPhase(): State<Float>? {
-    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]
-    if (lifecycle != Lifecycle.State.RESUMED || scale?.scaleFactor == 0f) return null
-    return rememberInfiniteTransition(label = "Stars").animateFloat(
-        0f, 17000f, infiniteRepeatable(tween(17000, easing = LinearEasing)), label = "Sky time",
-    )
 }
 
 private fun DrawScope.drawStars(time: Float) {

@@ -2,9 +2,12 @@ package ca.scorptech.nyx.feature.balance
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,6 +21,7 @@ import ca.scorptech.nyx.month.Budgets
 import ca.scorptech.nyx.month.Month
 import ca.scorptech.nyx.month.activityGroups
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun BalanceScreen(month: Month, format: DisplayFormat, period: @Composable () -> Unit,
     profile: @Composable () -> Unit, onOpen: (Long?) -> Unit, onBudget: () -> Unit, onRecent: () -> Unit,
@@ -46,7 +50,8 @@ internal fun BalanceScreen(month: Month, format: DisplayFormat, period: @Composa
             }
             Trace(month, format, selected) { selected = it }
             period()
-            Row(Modifier.fillMaxWidth().padding(horizontal = Edge), horizontalArrangement = Arrangement.SpaceBetween) {
+            FlowRow(Modifier.fillMaxWidth().padding(horizontal = Edge),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Flow("Income", "+" + format.money(month.summary.income), income = true)
                 Flow("Expenses", "−" + format.money(month.summary.expenses), income = false)
             }
@@ -82,7 +87,12 @@ private fun Flow(label: String, amount: String, income: Boolean) {
         Orb(if (income) Icons.Outlined.SouthWest else Icons.Outlined.NorthEast, color, 35.dp)
         Column(Modifier.padding(start = 9.dp)) {
             Text(label, color = Mist, fontSize = 14.sp)
-            Text(amount, color = color, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+            BasicText(
+                amount,
+                style = LocalTextStyle.current.copy(color = color, fontWeight = FontWeight.SemiBold),
+                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 18.sp),
+                maxLines = 1,
+            )
         }
     }
 }

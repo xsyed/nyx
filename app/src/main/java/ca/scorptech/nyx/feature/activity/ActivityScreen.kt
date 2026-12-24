@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
@@ -32,7 +33,8 @@ internal fun ActivityScreen(
     val month = state.snapshot
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().height(119.dp)) {
-            Planet(Modifier.fillMaxSize().clipToBounds(), closeUp = false)
+            Planet(Modifier.fillMaxSize().clipToBounds().alpha(if (LocalHighContrast.current) .32f else 1f),
+                closeUp = false)
             Row(
                 Modifier.fillMaxSize().padding(start = Edge, end = Edge - 5.dp, top = 18.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,

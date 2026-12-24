@@ -6,25 +6,20 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.currentStateAsState
 import ca.scorptech.nyx.R
 import ca.scorptech.nyx.designsystem.Night
+import ca.scorptech.nyx.designsystem.SkyMotion
 import kotlin.math.*
 
 internal data class Study(
@@ -67,8 +62,8 @@ internal fun Scene(world: World, direction: Int, modifier: Modifier) {
     val satellite = remember { Animatable(travel.value) }
     LaunchedEffect(Unit) { travel.animateTo(0f, tween(620)) }
     LaunchedEffect(Unit) { satellite.animateTo(0f, tween(780)) }
-    var visible by remember { mutableStateOf(false) }
-    Box(modifier.clipToBounds().onGloballyPositioned { visible = !it.boundsInWindow().isEmpty }) {
+    val sky = remember { SkyMotion() }
+    Box(modifier.clipToBounds().then(sky.trackVisibility)) {
         AnimatedContent(
             world, Modifier.fillMaxSize().graphicsLayer { translationX = size.width * travel.value * .38f },
             transitionSpec = {
@@ -76,12 +71,7 @@ internal fun Scene(world: World, direction: Int, modifier: Modifier) {
                     (fadeOut(tween(330)) + slideOutHorizontally(tween(330)) { -it / 3 })
             }, label = "Category",
         ) { target -> Sphere(target) }
-        val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-        val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]
-        val active = visible && lifecycle == Lifecycle.State.RESUMED && scale?.scaleFactor != 0f
-        val clock = if (active) rememberInfiniteTransition(label = "Orbit").animateFloat(
-            0f, 34_000f, infiniteRepeatable(tween(34_000, easing = LinearEasing)), label = "Sky time",
-        ) else null
+        val clock = sky.phase(34_000)
         Canvas(Modifier.fillMaxSize()) {
             val time = clock?.value ?: 0f
             if (clock != null) drawSky(time % 17_000f)

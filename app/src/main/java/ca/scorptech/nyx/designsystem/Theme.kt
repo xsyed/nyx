@@ -1,15 +1,17 @@
 package ca.scorptech.nyx.designsystem
 
+import android.app.UiModeManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -20,7 +22,9 @@ import ca.scorptech.nyx.R
 
 internal val Night = Color(0xFF010205)
 internal val Snow = Color(0xFFF9F8FF)
-internal val Mist = Color(0xFFAFAEC7)
+internal val LocalHighContrast = staticCompositionLocalOf { false }
+internal val Mist: Color
+    @Composable get() = if (LocalHighContrast.current) Color.White else Color(0xFFAFAEC7)
 internal val Ice = Color(0xFFBBA5FF)
 internal val Mint = Color(0xFF64EFBC)
 internal val Coral = Color(0xFFFF947B)
@@ -34,10 +38,25 @@ private val Copy = FontFamily(
 private val Scheme = darkColorScheme(background = Night, onBackground = Snow, primary = Ice)
 
 @Composable
-internal fun NyxTheme(content: @Composable () -> Unit) {
+private fun systemContrast(): Float {
+    val context = LocalContext.current
+    val manager = remember(context) { context.getSystemService(UiModeManager::class.java) } ?: return 0f
+    var contrast by remember(manager) { mutableFloatStateOf(manager.contrast) }
+    DisposableEffect(manager) {
+        val listener = UiModeManager.ContrastChangeListener { contrast = it }
+        manager.addContrastChangeListener(context.mainExecutor, listener)
+        onDispose { manager.removeContrastChangeListener(listener) }
+    }
+    return contrast
+}
+
+@Composable
+internal fun NyxTheme(contrast: Float = systemContrast(), content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = Scheme) {
         Surface(modifier = Modifier.fillMaxSize(), color = Night, contentColor = Snow) {
-            ProvideTextStyle(TextStyle(fontFamily = Copy, fontSize = 15.sp), content)
+            CompositionLocalProvider(LocalHighContrast provides (contrast > 0f)) {
+                ProvideTextStyle(TextStyle(fontFamily = Copy, fontSize = 15.sp), content)
+            }
         }
     }
 }

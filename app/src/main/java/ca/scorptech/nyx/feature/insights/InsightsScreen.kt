@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -69,7 +70,8 @@ private fun Planets(
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Box(Modifier.fillMaxWidth().heightIn(min = width * .93f)) {
-                if (selected != null) Scene(state.world(selected.key), direction, Modifier.matchParentSize().testTag("planetScene"))
+                if (selected != null) Scene(state.world(selected.key), direction,
+                    Modifier.matchParentSize().testTag("planetScene").alpha(if (LocalHighContrast.current) .32f else 1f))
                 Column(
                     Modifier.padding(start = Edge, top = width * .2f, end = Edge).widthIn(max = width * .68f),
                     verticalArrangement = Arrangement.spacedBy(8.dp),

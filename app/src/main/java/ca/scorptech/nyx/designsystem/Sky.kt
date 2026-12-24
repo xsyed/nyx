@@ -1,16 +1,40 @@
 package ca.scorptech.nyx.designsystem
 
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.Box
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import kotlin.random.Random
+
+/** Drop the infinite transition entirely when a scene is clipped or the app is paused. */
+internal class SkyMotion {
+    private var visible by mutableStateOf(false)
+    val trackVisibility = Modifier.onGloballyPositioned { visible = !it.boundsInWindow().isEmpty }
+
+    @Composable
+    fun phase(durationMillis: Int): State<Float>? {
+        val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+        val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]
+        if (!visible || lifecycle != Lifecycle.State.RESUMED || scale?.scaleFactor == 0f) return null
+        return rememberInfiniteTransition(label = "Sky").animateFloat(
+            0f, durationMillis.toFloat(),
+            infiniteRepeatable(tween(durationMillis, easing = LinearEasing)), label = "Sky time",
+        )
+    }
+}
 
 internal fun Modifier.starField() = drawWithCache {
     val random = Random(517)
