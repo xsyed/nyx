@@ -1,4 +1,4 @@
-# Expense Android · Detailed design and delivery plan
+# Nyx · Detailed design and delivery plan
 
 **Planning draft for a personal Pixel 9 running Android 17**  
 [Stream · combined preview](stream-v1/Stream.html)  ·  [Flyby · Insights reference](flyby-v1/Flyby.html)  ·  [Architecture and recovery](architecture.md)  ·  [Domain glossary](../CONTEXT.md)

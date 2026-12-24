@@ -1,4 +1,4 @@
-# Expense Android · Proposed architecture
+# Nyx · Proposed Android architecture
 
 [Detailed design, milestones and acceptance checks](detailed-design.md) · [Domain terms](../CONTEXT.md)
 

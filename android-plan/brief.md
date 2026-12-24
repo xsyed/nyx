@@ -1,4 +1,6 @@
-# Expense Android delivery brief
+# Nyx · Android delivery brief
+
+The official app name is **Nyx**. Use this exact spelling for the Android launcher label and wherever the app names itself. Stream and Flyby remain the names of the design references.
 
 Interview in progress. Implementation and automation runs await explicit approval.
 

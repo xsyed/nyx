@@ -1,6 +1,6 @@
-# Monthly expense tracking
+# Nyx · Monthly expense tracking
 
-This is the language of the personal Android companion and the expense records it shares with the website. The website handles imports and setup. The phone shows monthly results and handles individual entries.
+Nyx is the personal Android app that shares expense records with the website. The website handles imports and setup. Nyx shows monthly results and handles individual entries.
 
 ## Language
 
