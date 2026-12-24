@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="1080" height="1080">
+  <title>Nyx · Twin Worlds</title>
+  <defs>
+    <radialGradient id="night" cx=".38" cy=".35" r=".5">
+      <stop stop-color="#302356"/><stop offset=".7" stop-color="#0c0920"/><stop offset="1" stop-color="#050518"/>
+    </radialGradient>
+    <linearGradient id="lilac" x1=".14" y1=".07" x2=".85" y2=".95">
+      <stop stop-color="#f6e6ff"/><stop offset=".29" stop-color="#c2a6ff"/><stop offset=".62" stop-color="#9470ff"/><stop offset="1" stop-color="#5824cd"/>
+    </linearGradient>
+    <linearGradient id="jade" x1=".15" y1="0" x2=".73" y2=".99">
+      <stop stop-color="#e2fff4"/><stop offset=".49" stop-color="#72ffca"/><stop offset="1" stop-color="#0fc5a5"/>
+    </linearGradient>
+    <mask id="transit" maskUnits="userSpaceOnUse" x="20" y="20" width="70" height="70">
+      <circle cx="50" cy="57" r="22" fill="white"/>
+      <circle cx="70" cy="38" r="14.5" fill="black"/>
+    </mask>
+  </defs>
+  <style>
+    #themed:target ~ #background path {fill:#c7e7dc}
+    #themed:target ~ #foreground circle {fill:#103e38}
+  </style>
+  <g id="themed"/>
+  <g id="background"><path fill="url(#night)" d="M0 0H108V108H0Z"/></g>
+  <g id="foreground">
+    <circle cx="50" cy="57" r="22" fill="url(#lilac)" mask="url(#transit)"/>
+    <circle cx="70" cy="38" r="10" fill="url(#jade)"/>
+  </g>
+</svg>

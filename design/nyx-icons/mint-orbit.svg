@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="1080" height="1080">
+  <title>Nyx · Mint Orbit</title>
+  <defs>
+    <linearGradient id="mint" gradientUnits="userSpaceOnUse" x1="-8" y1="-20" x2="7" y2="20">
+      <stop stop-color="#aeffda"/><stop offset=".52" stop-color="#65f5bd"/><stop offset="1" stop-color="#27d7a4"/>
+    </linearGradient>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="-33" y="-33" width="66" height="66">
+      <circle r="20" fill="white"/>
+      <path d="M-26-1C-26 13 26 13 26-1" fill="none" stroke="black" stroke-width="10.5"/>
+    </mask>
+  </defs>
+  <style>
+    #themed:target ~ #background path {fill:#c7e7dc}
+    #themed:target ~ #foreground {fill:#103e38}
+  </style>
+  <g id="themed"/>
+  <g id="background"><path fill="#041614" d="M0 0H108V108H0Z"/></g>
+  <g id="foreground" transform="translate(54 54) rotate(-34)" fill="url(#mint)">
+    <circle r="20" mask="url(#cut)"/>
+    <path d="M-22-9.4C-36-6-35 5.5-20 9.6Q0 15.3 20 9.6C35 5.5 36-6 22-9.4L23.4-4.6C35 1 18 7 0 7S-35 1-23.4-4.6Z"/>
+  </g>
+</svg>

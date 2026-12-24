@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="1080" height="1080">
+  <title>Nyx · Nightfall</title>
+  <defs>
+    <linearGradient id="dawn" x1=".28" y1=".16" x2=".69" y2=".86">
+      <stop stop-color="#b4ffe0"/><stop offset=".56" stop-color="#59efb5"/><stop offset="1" stop-color="#20d4ab"/>
+    </linearGradient>
+  </defs>
+  <style>
+    #themed:target ~ #background path {fill:#c7e7dc}
+    #themed:target ~ #foreground {fill:#103e38}
+  </style>
+  <g id="themed"/>
+  <g id="background"><path fill="url(#dawn)" d="M0 0H108V108H0Z"/></g>
+  <g id="foreground" fill="#061723">
+    <path d="M55.5 30A24 24 0 1 0 78 55.5C64.8 70.4 40.6 46.8 55.5 30Z"/>
+    <path d="M67 28C68.6 37.3 70.5 39.2 79 41C70.5 42.8 68.6 44.7 67 54C65.4 44.7 63.5 42.8 55 41C63.5 39.2 65.4 37.3 67 28Z"/>
+  </g>
+</svg>

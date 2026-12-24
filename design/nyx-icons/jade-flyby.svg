@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="1080" height="1080">
+  <title>Nyx · Jade Flyby</title>
+  <defs>
+    <radialGradient id="sky" cx=".4" cy=".37" r=".48">
+      <stop stop-color="#0d5148"/><stop offset=".45" stop-color="#092027"/><stop offset=".78" stop-color="#060912"/><stop offset="1" stop-color="#03040a"/>
+    </radialGradient>
+    <radialGradient id="gas" cx=".33" cy=".03" r=".97">
+      <stop stop-color="#edfff7"/><stop offset=".1" stop-color="#95ffdc"/><stop offset=".27" stop-color="#49dfae"/>
+      <stop offset=".49" stop-color="#0c947b"/><stop offset=".7" stop-color="#064144"/><stop offset=".91" stop-color="#05121d"/><stop offset="1" stop-color="#113340"/>
+    </radialGradient>
+    <radialGradient id="rim" cx=".5" cy=".5" r=".5">
+      <stop offset=".93" stop-color="#befff5" stop-opacity="0"/><stop offset="1" stop-color="#befff5" stop-opacity=".4"/>
+    </radialGradient>
+    <linearGradient id="ice">
+      <stop stop-color="#79b8e5"/><stop offset=".16" stop-color="#ebffff"/><stop offset=".43" stop-color="#95ffdc"/>
+      <stop offset=".7" stop-color="#49dfae"/><stop offset=".86" stop-color="#398ba2"/><stop offset="1" stop-color="#b3a4ea"/>
+    </linearGradient>
+    <clipPath id="disc"><circle r="18.6"/></clipPath>
+    <path id="belt" d="M-31 0A31 9.8 0 0 0 31 0H23A23 6.6 0 0 1-23 0Z"/>
+    <path id="edge" d="M-32 0A32 10.9 0 0 0 32 0" fill="none" stroke-width=".55"/>
+    <mask id="ring-gap" maskUnits="userSpaceOnUse" x="-21" y="-21" width="42" height="42">
+      <circle r="18.6" fill="white"/>
+      <path d="M-27 0A27 8 0 0 0 27 0" fill="none" stroke="black" stroke-width="9"/>
+    </mask>
+  </defs>
+  <style>
+    #themed, #themed:target ~ g {display:none}
+    #themed:target {display:inline}
+  </style>
+  <g id="themed">
+    <path fill="#c7e7dc" d="M0 0H108V108H0Z"/>
+    <g fill="#103e38" transform="translate(54 54) rotate(-27)">
+      <circle r="18.6" mask="url(#ring-gap)"/>
+      <path d="M-21-8C-37-5-37 10 0 10S37-5 21-8L22-4C32-1 26 6 0 6S-32-1-22-4Z"/>
+      <circle cx="-6" cy="-24" r="3"/>
+    </g>
+  </g>
+  <g id="background"><path fill="url(#sky)" d="M0 0H108V108H0Z"/></g>
+  <g id="foreground" transform="translate(54 54) rotate(-27)">
+    <g transform="scale(1 -1)" opacity=".57">
+      <use href="#belt" fill="url(#ice)"/><use href="#edge" stroke="url(#ice)"/>
+    </g>
+    <circle r="18.6" fill="url(#gas)"/>
+    <g clip-path="url(#disc)">
+      <path fill="#056b61" opacity=".19" d="M-20-14Q-5-8 18-13V-10Q0-6-20-11Z"/>
+      <path fill="#d4fff1" opacity=".26" d="M-20-10Q0-5 20-10V-8Q-1-3-20-9Z"/>
+      <path fill="#013639" opacity=".21" d="M-20-7Q-3-2 20-6V-2Q-4 3-20-4Z"/>
+      <path fill="#aefde3" opacity=".13" d="M-20-3Q-2 2 20-3V-2Q0 4-20-1Z"/>
+      <path fill="#000b17" opacity=".46" d="M-19 5Q0 15 19 5V9Q0 19-19 10Z"/>
+      <circle r="18.6" fill="url(#rim)"/>
+    </g>
+    <use href="#belt" fill="url(#ice)"/><use href="#edge" stroke="url(#ice)"/>
+    <circle cx="-6" cy="-24" r="2.65" fill="url(#gas)"/>
+  </g>
+</svg>
