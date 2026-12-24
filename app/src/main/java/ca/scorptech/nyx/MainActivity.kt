@@ -22,7 +22,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         setContent {
             NyxTheme {
-                if (covered) PrivacyCover() else AppContent()
+                val shell = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+                if (covered) PrivacyCover() else shell.SaveableStateProvider("shell") { AppContent() }
             }
         }
     }

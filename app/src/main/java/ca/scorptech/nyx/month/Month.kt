@@ -9,10 +9,14 @@ internal data class Month(
     @SerialName("owner_id") val ownerId: Long,
     val period: String,
     val today: String,
+    @SerialName("earliest_period") val earliestPeriod: String,
+    @SerialName("latest_period") val latestPeriod: String,
     val summary: Summary,
     val entries: List<Entry>,
     val spending: Spending,
     val budgets: Budgets,
+    @SerialName("month_id") val monthId: Long? = null,
+    @SerialName("possible_duplicate_count") val possibleDuplicateCount: Int = 0,
 )
 
 @Serializable
@@ -24,7 +28,11 @@ internal data class Summary(
 )
 
 @Serializable
-internal data class Day(val date: String, @SerialName("closing_hundredths") val closing: Long)
+internal data class Day(
+    val date: String,
+    @SerialName("closing_hundredths") val closing: Long,
+    @SerialName("adjusted_entry_ids") val adjustedEntryIds: List<Long> = emptyList(),
+)
 
 @Serializable
 internal data class Entry(
@@ -58,3 +66,8 @@ internal data class Budgets(
     @SerialName("covered_hundredths") val covered: Long,
     @SerialName("left_hundredths") val left: Long,
 )
+
+// Wire dates are full ISO calendar dates, including the year.
+internal fun Month.activityGroups() = entries
+    .sortedWith(compareByDescending<Entry> { it.date }.thenByDescending { it.id })
+    .groupBy { it.date }

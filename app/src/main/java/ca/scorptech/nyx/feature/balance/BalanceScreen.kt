@@ -7,50 +7,47 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ca.scorptech.nyx.designsystem.*
 import ca.scorptech.nyx.month.Budgets
-import ca.scorptech.nyx.month.Day
 import ca.scorptech.nyx.month.Month
+import ca.scorptech.nyx.month.activityGroups
 
 @Composable
-internal fun BalanceScreen(month: Month, format: DisplayFormat, onRecent: () -> Unit) {
+internal fun BalanceScreen(month: Month, format: DisplayFormat, period: @Composable () -> Unit,
+    profile: @Composable () -> Unit, onOpen: (Long?) -> Unit, onRecent: () -> Unit,
+) {
     val label = format.month(month.period)
-    val amount = format.money(month.summary.net, cents = true)
+    val days = month.summary.daily
+    var selected by remember(month.period, days) { mutableStateOf<Int?>(null) }
+    val day = selected?.let { days[it] }
+    val amount = format.formattedMoney(day?.closing ?: month.summary.net, cents = true)
+    val description = if (day == null) "Monthly balance, $label, ${amount.text}"
+        else "Daily balance, ${format.day(day.date)}, ${amount.text}"
     BoxWithConstraints(Modifier.fillMaxSize()) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly,
         ) {
-            Text(
-                buildAnnotatedString {
-                    append(amount.dropLast(3))
-                    withStyle(SpanStyle(fontSize = 37.sp, color = Color(0xFFDDDAF1), letterSpacing = (-1.4).sp)) {
-                        append(amount.takeLast(3))
-                    }
-                },
-                Modifier.padding(top = 18.dp).clearAndSetSemantics {
-                    contentDescription = "Monthly balance, $label, $amount"
-                },
-                fontFamily = Figures, fontSize = 60.sp, letterSpacing = (-3.1).sp,
-            )
-            Trace(month.summary.daily, format)
-            Period(label)
+            Box(
+                Modifier.fillMaxWidth().padding(top = 18.dp, start = 8.dp, end = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                key(day == null) {
+                    BalanceAmount(amount, description, roll = day == null)
+                }
+                Box(Modifier.align(Alignment.CenterEnd)) { profile() }
+            }
+            Trace(month, format, selected) { selected = it }
+            period()
             Row(Modifier.fillMaxWidth().padding(horizontal = Edge), horizontalArrangement = Arrangement.SpaceBetween) {
                 Flow("Income", "+" + format.money(month.summary.income), income = true)
                 Flow("Expenses", "−" + format.money(month.summary.expenses), income = false)
@@ -66,9 +63,15 @@ internal fun BalanceScreen(month: Month, format: DisplayFormat, onRecent: () -> 
                         Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = Mist)
                     }
                     Spacer(Modifier.weight(1f))
-                    Orb(Icons.Outlined.Add, Ice, 31.dp)
+                    androidx.compose.material3.IconButton(onClick = { onOpen(null) },
+                        modifier = Modifier.semantics { contentDescription = "Add entry" }) {
+                        Orb(Icons.Outlined.Add, Ice, 31.dp)
+                    }
                 }
-                month.entries.take(2).forEach { EntryRow(it, format, recent = true) }
+                val recent = remember(month.entries) { month.activityGroups().values.asSequence().flatten().take(2).toList() }
+                recent.forEach { entry ->
+                    EntryRow(entry, format, month.period, recent = true) { onOpen(entry.id) }
+                }
             }
         }
     }
@@ -101,60 +104,6 @@ private fun Budget(budgets: Budgets, format: DisplayFormat) {
         Box(Modifier.fillMaxWidth().height(6.dp).background(Snow.copy(.11f), CircleShape)) {
             val fill = Brush.verticalGradient(listOf(Color(0xFFE3DCFF), Ice, Color(0xFF9273EA)))
             Spacer(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(fill, CircleShape))
-        }
-    }
-}
-
-@Composable
-private fun Trace(days: List<Day>, format: DisplayFormat) {
-    if (days.isEmpty()) return
-    Column {
-        Spacer(
-            Modifier.fillMaxWidth().height(188.dp).drawWithCache {
-                val min = days.minOf { it.closing }
-                val span = days.maxOf { it.closing }.toDouble() - min
-                val pad = 13.dp.toPx()
-                val points = days.mapIndexed { index, day ->
-                    val ratio = if (span == 0.0) .5f else ((day.closing.toDouble() - min) / span).toFloat()
-                    Offset(
-                        pad + (size.width - pad * 2) * index / days.lastIndex.coerceAtLeast(1),
-                        pad + (size.height - pad * 2) * (1f - ratio),
-                    )
-                }
-                val last = points.last()
-                val line = Path().apply {
-                    moveTo(points.first().x, points.first().y)
-                    points.drop(1).forEach { lineTo(it.x, it.y) }
-                }
-                val area = Path().apply {
-                    addPath(line)
-                    lineTo(last.x, size.height)
-                    lineTo(pad, size.height)
-                    close()
-                }
-                val wash = Brush.verticalGradient(
-                    0f to Ice.copy(.38f), .5f to Ice.copy(.05f), 1f to Color.Transparent,
-                )
-                val glow = Brush.radialGradient(listOf(Ice.copy(.8f), Color.Transparent), last, 16.dp.toPx())
-                onDrawBehind {
-                    drawPath(area, wash)
-                    for (i in 12 downTo 1) {
-                        drawPath(
-                            line, Ice.copy(.022f + .11f / i),
-                            style = Stroke(i * 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-                        )
-                    }
-                    drawPath(line, Ice, style = Stroke(2.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                    drawPath(line, Snow.copy(.73f), style = Stroke(.85.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                    drawCircle(glow, 16.dp.toPx(), last)
-                    drawCircle(Ice, 6.dp.toPx(), last)
-                    drawCircle(Snow, 3.8.dp.toPx(), last)
-                }
-            },
-        )
-        Row(Modifier.fillMaxWidth().padding(horizontal = Edge), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(format.day(days.first().date), color = Mist, fontSize = 13.sp)
-            Text(format.day(days.last().date), color = Mist, fontSize = 13.sp)
         }
     }
 }
