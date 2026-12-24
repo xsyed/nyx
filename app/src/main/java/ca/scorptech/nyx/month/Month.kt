@@ -26,7 +26,11 @@ internal data class Summary(
 )
 
 @Serializable
-internal data class Day(val date: String, @SerialName("closing_hundredths") val closing: Long)
+internal data class Day(
+    val date: String,
+    @SerialName("closing_hundredths") val closing: Long,
+    @SerialName("adjusted_entry_ids") val adjustedEntryIds: List<Long> = emptyList(),
+)
 
 @Serializable
 internal data class Entry(
