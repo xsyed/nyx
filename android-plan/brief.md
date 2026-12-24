@@ -2,7 +2,11 @@
 
 The official app name is **Nyx**. Use this exact spelling for the Android launcher label and wherever the app names itself. Stream and Flyby remain the names of the design references.
 
-Supervised implementation has started. Automated feature batches require the live proof and separate review.
+Automated feature batches require the live proof and separate review, with one owner-approved exception.
+
+## Synthetic Android batch 11–15
+
+The owner approved the reviewed baseline at `9f59c0c` and tasks 11 through 15 in that order for local synthetic implementation and review before task 10. This exception takes precedence over the sequencing in the plan, task dependencies and automation notes for this batch only. Tasks 03–10 remain open. Keep the release entry point covered. Keep fixtures, fake sessions, simulated failures and simulated browser returns in debug or tests only. Use the existing repository boundary with synthetic snapshots and no live requests. Leave Django, production scripts, authentication and deployment untouched. The live proof is still required for integration and further batches. Deferred queue entries have no approval.
 
 ## Agreed scope
 
