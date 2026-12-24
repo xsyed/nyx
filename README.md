@@ -6,7 +6,7 @@ Nyx uses [Violet Veil](design/nyx-icons/violet-veil.svg) (H) as its launcher ico
 
 Balance, Activity and Insights share one selected month. The website handles imports and setup.
 
-**Synthetic debug app.** Open Balance with the December 2026 example, inspect the daily chart, change months across tabs or open Recent to browse Activity. Insights lets you choose a category, explore the spending split, inspect dated budget entries and track goals. Account supports simulated sign-out. Add, Edit and Delete use an in-memory simulated server. Restarting the debug process resets the examples. The release variant stays covered until authorization is implemented. Neither variant connects to a live account. The Pixel-9 feature queue remains disabled after the three synthetic batches. The [first live read](android-plan/tasks/10-first-proof.md) and server writes still need separate verification.
+**Synthetic debug app.** Open Balance with the December 2026 example, inspect the daily chart, change months across tabs or open Recent to browse Activity. Insights lets you choose a category, explore the spending split, inspect dated budget entries and track goals. Account supports simulated sign-out. Add, Edit and Delete use an in-memory simulated server. Restarting the debug process resets the examples. The release variant stays covered until authorization is implemented. Neither debug nor release connects to a live account. The Pixel-9 feature queue remains disabled after the three synthetic batches. The [first live read](android-plan/tasks/10-first-proof.md) and server writes still need separate verification.
 
 ### Run the debug app
 
@@ -23,6 +23,19 @@ Use `activity`, `empty`, `load-error`, `review` or `privacy` in place of `balanc
 Launch `housing`, `travel` or `all` to inspect the category picker. Select Travel and step back to November to see the selection persist at zero. Use `split`, `detail`, `budgets` or `goals` for the corresponding Insights screens. Scroll Goals to see the remaining examples.
 
 Launch `add`, `edit` or `delete` to inspect the editor or confirmation prompt. For `save-retry`, edit Groceries to 50.20, save and tap Retry save, then Reload totals. December should show $1,655 on Balance and $1,006 left in Budgets. For `delete-retry`, open Groceries and confirm deletion to try the same recovery steps. Use `save-error` to open an unconfirmed Metro pass edit directly.
+
+### Supervised read-only staging
+
+The opt-in `ca.scorptech.nyx.staging` build connects only to the synthetic Django phone lab. The staging-only signing identity and assigned ngrok host live outside Git in the owner's private Android staging folder. The ordinary debug and release builds do not require these settings. Build the app and its supervised test APK separately from the synthetic debug suite.
+
+```sh
+./gradlew -PnyxStaging=true :app:assembleStaging :app:testStagingUnitTest :app:lintStaging
+./gradlew -PnyxStaging=true -PnyxPixelTest=true :app:assembleStagingAndroidTest
+```
+
+On a physical Pixel 9 running Android 17, start the authorized Django phone test window and verify the staging host with `adb shell pm get-app-links ca.scorptech.nyx.staging`. Continue only when the system reports `verified`. Run the supervised `PhoneJourneyTest.verifiedReturnDisplaysMonthNet` and `PhoneJourneyTest.privacyCoverPrecedesFinancialContent` methods in separate instrumentation processes, in that order. Complete the fresh browser challenge with the lab's synthetic recovery code and perform the cold-start unlock on the phone. The current sample balance should be 770.00. No mobile write controls or simulated identity helpers are present on this screen.
+
+Website control and the signed phone return require independent verification. The staging app has a separate local grant. Ending the lab discards it on the server. Keep staging credentials, account records, signing material and browser traces out of Git and evidence.
 
 ### Project references
 

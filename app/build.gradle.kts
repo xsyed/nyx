@@ -17,6 +17,31 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    val staging = providers.gradleProperty("nyxStaging").orNull == "true"
+    if (staging) {
+        val folder = file(System.getProperty("user.home") + "/.android/nyx-staging")
+        val host = folder.resolve("host").readText().trim()
+        require(host.matches(Regex("""[a-z0-9][a-z0-9-]{0,62}\.ngrok-free\.(dev|app)""")))
+        val testKey = signingConfigs.create("nyxStaging") {
+            storeFile = folder.resolve("test.p12")
+            storeType = "PKCS12"
+            storePassword = folder.resolve("pass").readText().trim()
+            keyPassword = storePassword
+            keyAlias = "nyx-staging"
+        }
+        buildTypes.create("staging") {
+            applicationIdSuffix = ".staging"
+            signingConfig = testKey
+            manifestPlaceholders["nyxTestHost"] = host
+            buildConfigField("String", "NYX_ORIGIN", "\"https://$host\"")
+            matchingFallbacks += "release"
+        }
+        if (providers.gradleProperty("nyxPixelTest").orNull == "true") {
+            testBuildType = "staging"
+            sourceSets.getByName("androidTest").setRoot("src/phoneTest")
+        }
+        sourceSets.getByName("testStaging").resources.directories.add("../android-plan/fixtures")
+    }
     buildTypes {
         debug { applicationIdSuffix = ".debug" }
     }
@@ -25,7 +50,10 @@ android {
         getByName("debug").assets.directories.add(fixtures)
         getByName("testDebug").resources.directories.add(fixtures)
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -58,4 +86,10 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.compose.test)
     debugImplementation(libs.compose.test.manifest)
+}
+
+androidComponents {
+    beforeVariants(selector().withBuildType("staging")) { variant ->
+        variant.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
+    }
 }
