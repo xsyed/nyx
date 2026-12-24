@@ -22,6 +22,7 @@ internal data class Month(
     @SerialName("extra_budget_entries") val extraBudgetEntries: List<Entry> = emptyList(),
     // Joined by the repository, separate from the month wire response.
     @Transient val choices: Choices? = null,
+    @SerialName("mobile_writes_enabled") val mobileWritesEnabled: Boolean = false,
 )
 
 @Serializable
@@ -63,6 +64,9 @@ internal data class Entry(
     @SerialName("assigned_period") val assignedPeriod: String? = null,
     val account: Account? = null,
 )
+
+// Legacy expenses can have an income category. Budgets still use the actual category.
+internal val Entry.spendingCategory get() = category?.takeIf { it.direction == "expense" }
 
 @Serializable
 internal data class Category(val id: Long, val name: String, val direction: String = "expense")

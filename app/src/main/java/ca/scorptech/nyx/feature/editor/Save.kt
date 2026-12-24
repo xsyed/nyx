@@ -77,6 +77,7 @@ internal sealed interface SaveResult {
     enum class Failure(val message: String) : SaveResult {
         Unconfirmed("Save unconfirmed"),
         Expired("Sign in again to save."),
+        Invalid("Check the entry and try again."),
         Changed("Entry changed on the web"),
         Missing("Entry deleted"),
         Denied("You don’t have permission to change this entry."),

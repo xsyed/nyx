@@ -56,7 +56,7 @@ internal class PhoneSession(private val context: Context) : PhoneAccess {
         )
         // AppAuth generates fresh state and PKCE verifier for each new builder.
         val request = AuthorizationRequest.Builder(config, CLIENT, ResponseTypeValues.CODE, Uri.parse(api.callback))
-            .setScope("read")
+            .setScope(PHONE_SCOPE)
             .setNonce(null)
             .build()
         check(request.codeVerifierChallengeMethod == "S256" && !request.state.isNullOrEmpty())

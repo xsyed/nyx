@@ -62,7 +62,9 @@ internal fun MainActivity.SessionScreen(
             InMemoryShell(visible = visible && open) {
                 NyxShell(
                     active, LocalConfiguration.current.locales[0], shell, model::step, model::refresh,
-                    readOnly = true, signOut = { model.signOut() },
+                    readOnly = !model.writable,
+                    showReadOnlyNotice = BuildConfig.BUILD_TYPE == "release" && active.snapshot != null,
+                    signOut = { model.signOut() },
                 )
             }
         }
@@ -80,7 +82,7 @@ internal fun MainActivity.SessionScreen(
             Icon(painterResource(R.drawable.nyx_mark), null, Modifier.size(98.dp), tint = Color.Unspecified)
             Text("Nyx", fontFamily = Figures, fontSize = 34.sp)
         }
-        Text("Read-only test  ·  Synthetic data", color = Ice)
+        if (BuildConfig.BUILD_TYPE == "staging") Text("Read-only test  ·  Synthetic data", color = Ice)
         if (open && active != null) {
             Text(DisplayFormat(LocalConfiguration.current.locales[0]).month(active.period.toString()))
         }

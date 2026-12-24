@@ -16,7 +16,7 @@ internal fun Spending.options(): List<Bucket> {
 internal val spendingRank = compareByDescending<Bucket> { it.amount }.thenBy { it.label }.thenBy { it.key }
 
 internal fun Month.spendingEntries(key: Long) = entries.filter {
-    it.direction == "expense" && (it.category?.id ?: 0L) == key &&
+    it.direction == "expense" && (it.spendingCategory?.id ?: 0L) == key &&
         (it.assignedPeriod == null || it.assignedPeriod == period)
 }.sortedWith(compareByDescending<Entry> { it.date }.thenByDescending { it.id })
 

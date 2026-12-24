@@ -1,5 +1,6 @@
 package ca.scorptech.nyx.access
 
+import ca.scorptech.nyx.BuildConfig
 import java.io.IOException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
@@ -16,7 +17,8 @@ import okhttp3.RequestBody
 import okhttp3.Response
 import okio.BufferedSink
 
-internal const val CLIENT = "nyx-lab"
+internal val CLIENT = if (BuildConfig.BUILD_TYPE == "release") "nyx-android" else "nyx-lab"
+internal val PHONE_SCOPE = if (BuildConfig.BUILD_TYPE == "release") "read write" else "read"
 
 internal class RenewalNotSent : IOException()
 
@@ -68,7 +70,9 @@ internal class GrantApi(origin: String, client: OkHttpClient = OkHttpClient()) {
         } catch (_: SerializationException) {
             return null
         }
-        if (!reply.type.equals("Bearer", ignoreCase = true) || reply.scope != "read") return null
+        if (!reply.type.equals("Bearer", ignoreCase = true) ||
+            reply.scope.split(' ').toSet() != PHONE_SCOPE.split(' ').toSet()
+        ) return null
         if (reply.access.any { it !in '!'..'~' }) return null
         return Grant(reply.access, reply.refresh, reply.seconds)
     }

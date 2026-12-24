@@ -14,7 +14,7 @@ internal class PhoneCredentials(context: Context, origin: String) : RefreshStore
     private val file = AtomicFile(context.noBackupFilesDir.resolve("nyx.refresh"))
     private val binding = origin.toByteArray()
     private val keys by lazy { KeyStore.getInstance("AndroidKeyStore").apply { load(null) } }
-    private val alias = "nyx.staging.refresh"
+    private val alias = if (context.packageName == "ca.scorptech.nyx") "nyx.release.refresh" else "nyx.staging.refresh"
 
     override val present: Boolean get() = file.baseFile.exists()
 

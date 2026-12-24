@@ -54,8 +54,17 @@ android {
     }
     buildTypes {
         debug { applicationIdSuffix = ".debug" }
+        release {
+            manifestPlaceholders["nyxTestHost"] = "scorptech.ca"
+            manifestPlaceholders["nyxVerifyLinks"] = true
+            buildConfigField("String", "NYX_ORIGIN", "\"https://scorptech.ca\"")
+        }
     }
     sourceSets {
+        getByName("release") {
+            kotlin.directories.add("src/staging/java")
+            manifest.srcFile("src/staging/AndroidManifest.xml")
+        }
         val fixtures = "../android-plan/fixtures"
         getByName("debug").assets.directories.add(fixtures)
         getByName("testDebug").resources.directories.add(fixtures)
@@ -102,7 +111,8 @@ dependencies {
 }
 
 androidComponents {
-    beforeVariants(selector().withBuildType("staging")) { variant ->
+    beforeVariants { variant ->
+        if (variant.buildType !in setOf("staging", "release")) return@beforeVariants
         variant.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
     }
 }

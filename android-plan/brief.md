@@ -16,6 +16,10 @@ The owner approved preparing tasks 20–23 before completing the physical checks
 
 [Batch E](batch-e.md) connects the staging session to Balance, Activity and Insights. The five steps passed independent review with synthetic data on the dedicated emulator. In this scope the duplicate notice has no website action, entries are read-only, and Account offers Refresh and Sign out. Simulated editing remains in debug. The live sign-in gate, joint rehearsal and private release still require separate authorization.
 
+## Batch F · Private installation
+
+The owner approved connecting the live website, signing a private APK and installing it on the Pixel 9. The revised access rule allows any active user to authorize Nyx with a fresh second factor. Each grant can read and change only that user’s own records. The signed release shares the authenticated screens with staging. Only release enables the editor when Django confirms write access. Debug remains simulated and staging remains read-only. The original extended rehearsal and update checklists are separate from the first install.
+
 ## Agreed scope
 
 - Plan the Android client here and the server changes in the existing django-expense-month project together. Keep both sets of tasks here. Execute and commit changes separately within their owning repositories.

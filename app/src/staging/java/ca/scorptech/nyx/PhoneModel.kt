@@ -7,9 +7,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ca.scorptech.nyx.access.PhoneAccess
 import ca.scorptech.nyx.access.PhoneSession
-import ca.scorptech.nyx.month.LoadStatus
-import ca.scorptech.nyx.month.Month
-import ca.scorptech.nyx.month.MonthState
+import ca.scorptech.nyx.feature.editor.EntryDraft
+import ca.scorptech.nyx.feature.editor.Field
+import ca.scorptech.nyx.feature.editor.SaveRequest
+import ca.scorptech.nyx.feature.editor.SaveResult
+import ca.scorptech.nyx.feature.editor.SaveResult.Failure
+import ca.scorptech.nyx.month.*
 import java.io.IOException
 import java.time.LocalDate
 import java.time.YearMonth
@@ -33,22 +36,33 @@ private fun monthReader(session: PhoneSession): suspend (Long?, YearMonth, Local
     return { owner, period, day -> owner?.let { source.read(it, period, day) } ?: source.first(day) }
 }
 
+internal interface PhoneEditor {
+    suspend fun withChoices(month: Month): Month
+    suspend fun save(ownerId: Long, request: SaveRequest): SaveResult
+}
+
 internal class PhoneModel(
     private val session: PhoneAccess,
     private val read: suspend (Long?, YearMonth, LocalDate) -> Month,
     private val elapsed: () -> Long,
     private val currentDate: () -> LocalDate,
+    private val remote: PhoneEditor? = null,
 ) : ViewModel() {
-    constructor(session: PhoneSession) : this(session, monthReader(session), SystemClock::elapsedRealtime, LocalDate::now)
+    constructor(session: PhoneSession) : this(
+        session, monthReader(session), SystemClock::elapsedRealtime, LocalDate::now,
+        if (BuildConfig.BUILD_TYPE == "release") RemoteEditor(BuildConfig.NYX_ORIGIN, session::token) else null,
+    )
 
     private val away = AwayTime()
     private var request: Job? = null
+    private var write: Job? = null
+    private var suspendedDraft: Pair<YearMonth, EntryDraft>? = null
     private var requestedDay: LocalDate? = null
     private var selected = false
     private var lockOnReturn = false
     var phase by mutableStateOf(if (session.hasGrant) Phase.Locked else Phase.SignedOut)
         private set
-    var shell by mutableStateOf(ShellState(Tab.Balance))
+    var shell by mutableStateOf(newShell())
         private set
     var state by mutableStateOf<MonthState?>(null)
         private set
@@ -59,6 +73,7 @@ internal class PhoneModel(
     var denials by mutableIntStateOf(0)
         private set
     val month get() = state?.snapshot
+    val writable get() = remote != null && shellAllowed && month?.mobileWritesEnabled == true
     var notice by mutableStateOf<String?>(null)
         private set
     var busy by mutableStateOf(false)
@@ -75,7 +90,7 @@ internal class PhoneModel(
             session.signIn(launch)
         } catch (_: RuntimeException) {
             phase = Phase.SignedOut
-            notice = "Check that Android verified the Nyx test link and that a browser is available."
+            notice = "Check that Android verified the Nyx link and that a browser is available."
         }
     }
 
@@ -106,6 +121,8 @@ internal class PhoneModel(
         if (phase != Phase.Open) return
         if (needsLock) {
             request?.cancel()
+            write?.cancel()
+            if (shell.editor.draft.value?.saving == true) shell.editor.fail(Failure.Unconfirmed)
             busy = false
             phase = Phase.Locked
         } else if ((returning && !busy) || requestedDay?.let { it != currentDate() } == true) {
@@ -121,13 +138,15 @@ internal class PhoneModel(
     }
 
     fun refresh() {
-        if (phase != Phase.Open) return
+        val draft = shell.editor.draft.value
+        if (phase != Phase.Open || draft?.saving == true) return
         val today = currentDate()
-        load(state?.period?.takeIf { selected } ?: YearMonth.from(today), today)
+        val retain = selected || draft != null || state?.savedAwaitingRead == true
+        load(state?.period?.takeIf { retain } ?: YearMonth.from(today), today)
     }
 
     fun step(months: Int) {
-        if (phase != Phase.Open || !shellAllowed) return
+        if (phase != Phase.Open || !shellAllowed || shell.editor.draft.value != null) return
         require(months == -1 || months == 1)
         val active = state ?: return
         val target = active.period.plusMonths(months.toLong())
@@ -136,7 +155,75 @@ internal class PhoneModel(
         load(target, currentDate())
     }
 
-    private fun load(target: YearMonth, today: LocalDate) {
+    private fun newShell(): ShellState {
+        lateinit var current: ShellState
+        current = ShellState(
+            Tab.Balance,
+            save = { if (shell === current) submit(delete = false) },
+            delete = { if (shell === current) submit(delete = true) },
+            editorOpened = { if (shell === current) refreshChoices() },
+        )
+        return current
+    }
+
+    private fun refreshChoices() {
+        val active = state ?: return
+        if (phase != Phase.Open || !writable || active.status != LoadStatus.Ready) return
+        val draft = shell.editor.draft.value ?: return
+        if (draft.ownerId != active.ownerId || draft.saving) return
+        val today = currentDate()
+        load(active.period, today, choicesOnly = month?.today == today.toString())
+    }
+
+    private fun submit(delete: Boolean) {
+        val service = remote ?: return
+        val active = state ?: return
+        if (phase != Phase.Open || !writable || active.status != LoadStatus.Ready ||
+            active.savedAwaitingRead || active.snapshot?.choices == null) return
+        val editor = shell.editor
+        val operation = (if (delete) editor.beginDelete(active.ownerId) else editor.beginSave(active.ownerId))
+            ?: return
+        write = viewModelScope.launch {
+            val result = try {
+                service.save(active.ownerId, operation)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: SignInRequired) {
+                Failure.Expired
+            } catch (_: IOException) {
+                Failure.Unconfirmed
+            }
+            ensureActive()
+            val draft = editor.draft.value ?: return@launch
+            if (shell.editor !== editor || draft.pending !== operation || draft.ownerId != active.ownerId) return@launch
+            when (result) {
+                is SaveResult.Receipt -> {
+                    if (!result.matches(operation, draft.period)) {
+                        editor.fail(Failure.Unconfirmed)
+                        return@launch
+                    }
+                    editor.clear()
+                    val change = if (delete) ConfirmedChange.Deleted else ConfirmedChange.Saved
+                    state = active.copy(awaitingRead = change)
+                    load(active.period, currentDate())
+                }
+                is SaveResult.Invalid -> {
+                    editor.reject(result)
+                    if (Field.Category in result.fields || Field.Account in result.fields) refreshChoices()
+                }
+                Failure.Denied -> {
+                    editor.clear()
+                    state = active.copy(snapshot = active.snapshot.copy(mobileWritesEnabled = false, choices = null))
+                }
+                is Failure -> {
+                    editor.fail(result)
+                    if (result == Failure.Expired) signOut(expired = true)
+                }
+            }
+        }
+    }
+
+    private fun load(target: YearMonth, today: LocalDate, choicesOnly: Boolean = false) {
         request?.cancel()
         requestedDay = today
         val local = YearMonth.from(today)
@@ -150,6 +237,7 @@ internal class PhoneModel(
                 latest = maxOf(active.latest, local),
                 direction = target.compareTo(active.period).coerceIn(-1, 1),
                 snapshot = active.snapshot?.takeIf { active.period == target },
+                awaitingRead = active.awaitingRead.takeIf { active.period == target },
                 status = if (retry) LoadStatus.Retrying else LoadStatus.Loading,
             )
         }
@@ -158,19 +246,37 @@ internal class PhoneModel(
         busy = true
         request = viewModelScope.launch {
             try {
-                val loaded = read(loading?.ownerId, target, today)
+                val snapshot = if (choicesOnly) requireNotNull(loading?.snapshot) else read(loading?.ownerId, target, today)
                 ensureActive()
-                require(loaded.ownerId > 0 && (loading == null || loaded.ownerId == loading.ownerId))
-                require(loaded.period == target.toString() && loaded.today == today.toString())
-                val first = YearMonth.parse(loaded.earliestPeriod)
-                val last = YearMonth.parse(loaded.latestPeriod)
+                require(snapshot.ownerId > 0 && (loading == null || snapshot.ownerId == loading.ownerId))
+                require(snapshot.period == target.toString() && snapshot.today == today.toString())
+                val first = YearMonth.parse(snapshot.earliestPeriod)
+                val last = YearMonth.parse(snapshot.latestPeriod)
                 require(first <= last)
+                val service = remote?.takeIf { snapshot.mobileWritesEnabled }
+                val loaded = if (service != null && shell.editor.draft.value != null) {
+                    val joined = service.withChoices(snapshot)
+                    ensureActive()
+                    require(joined.ownerId == snapshot.ownerId && joined.period == snapshot.period)
+                    snapshot.copy(choices = requireNotNull(joined.choices))
+                } else snapshot
+                if (service == null) shell.editor.clear() else shell.editor.refreshChoices(loaded)
                 shell.insights.accept(loaded.spending)
                 state = MonthState(
                     loaded.ownerId, target, minOf(first, local, target), maxOf(last, local, target),
                     snapshot = loaded, direction = loading?.direction ?: 0, status = LoadStatus.Ready,
                 )
                 shellAllowed = true
+                // First verify the new grant on today's month, before even requesting the old period.
+                val previous = suspendedDraft
+                suspendedDraft = null
+                if (service != null && previous != null && previous.second.ownerId == loaded.ownerId) {
+                    shell.editor.restore(previous.second.copy(failure = null), loaded.ownerId)
+                    if (previous.first != target) {
+                        selected = true
+                        load(previous.first, today)
+                    } else refreshChoices()
+                }
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: SignInRequired) {
@@ -195,6 +301,8 @@ internal class PhoneModel(
 
     private fun hideShell(loading: MonthState?, message: String) {
         shellAllowed = false
+        suspendedDraft = null
+        shell.editor.clear()
         denials++
         state = loading?.copy(snapshot = null, status = LoadStatus.Failed)
         notice = message
@@ -204,12 +312,16 @@ internal class PhoneModel(
         if (phase != Phase.Open && phase != Phase.Locked) return
         phase = Phase.SigningOut
         request?.cancel()
+        write?.cancel()
+        suspendedDraft = if (expired && writable) {
+            shell.editor.draft.value?.let { requireNotNull(state).period to it }
+        } else null
         state = null
         requestedDay = null
         shellAllowed = false
         selected = false
         shell.clear()
-        shell = ShellState(Tab.Balance)
+        shell = newShell()
         busy = false
         notice = null
         viewModelScope.launch {

@@ -1,5 +1,7 @@
 package ca.scorptech.nyx
 
+import ca.scorptech.nyx.feature.insights.spendingEntries
+import ca.scorptech.nyx.month.budgetEntries
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.runBlocking
@@ -26,6 +28,20 @@ class RemoteMonthTest {
     private val today = LocalDate.parse("2026-12-01")
 
     @After fun stop() = server.shutdown()
+
+    @Test fun writePermissionRequiresAnExplicitBoolean() {
+        val body = body("five_rows") - "mobile_writes_enabled"
+        fun enabled(value: JsonElement? = null): Boolean {
+            val json = if (value == null) body else body + ("mobile_writes_enabled" to value)
+            return JsonObject(json).decodeSnapshot(null, YearMonth.from(today), today).mobileWritesEnabled
+        }
+        assertFalse(enabled())
+        assertFalse(enabled(JsonPrimitive(false)))
+        assertTrue(enabled(JsonPrimitive(true)))
+        for (invalid in listOf(JsonPrimitive("true"), JsonPrimitive(1), JsonNull)) {
+            assertTrue(runCatching { enabled(invalid) }.isFailure)
+        }
+    }
 
     @Test fun snapshotDecodesExactAmounts() = runBlocking {
         for (name in listOf("stream", "five_rows", "cross_month", "one_point", "absent_month", "empty_month")) {
@@ -230,6 +246,57 @@ class RemoteMonthTest {
         assertEquals(-12525L, snapshot.budgets.lines.single().remaining)
         assertEquals(0L, snapshot.goals.last().target)
         assertEquals(exact, snapshot.goals.last().progress)
+    }
+
+    @Test fun legacyMarkersRequireTheExactException() = runBlocking {
+        val zero = body("one_point").toString()
+            .replace("45500", "50000")
+            .replace("\"expenses_hundredths\":4500", "\"expenses_hundredths\":0")
+            .replace("\"total_hundredths\":4500", "\"total_hundredths\":0")
+            .replace("\"amount_hundredths\":4500", "\"amount_hundredths\":0")
+            .replaceFirst("\"id\":302", "\"id\":302,\"legacy_zero\":true")
+        send(zero)
+        assertEquals(0L, source.first(today).spendingEntries(1L).single().amount)
+        val savings = body("five_rows").toString().replace("\"progress_hundredths\":10000",
+            "\"progress_hundredths\":-125,\"legacy_negative_progress\":true")
+        send(savings)
+        assertEquals(-125L, source.first(today).goals.last().progress)
+        for (bad in listOf(
+            zero.replace("\"legacy_zero\":true", "\"legacy_zero\":\"true\""),
+            zero.replaceFirst("\"amount_hundredths\":0", "\"amount_hundredths\":-1"),
+            savings.replace(",\"legacy_negative_progress\":true", ""),
+            savings.replace("\"kind\":\"savings\"", "\"kind\":\"debt\""),
+        )) {
+            send(bad)
+            assertTrue(runCatching { source.first(today) }.isFailure)
+        }
+        rejectChanges("five_rows",
+            "\"id\":205" to "\"id\":205,\"legacy_zero\":true",
+            "\"id\":202" to "\"id\":202,\"legacy_category\":true",
+            "\"id\":22," to "\"id\":22,\"legacy_negative_progress\":true,",
+        )
+    }
+
+    @Test fun mismatchedExpenseIsUncategorizedButKeepsItsDatedBudgetLine() = runBlocking {
+        val food = body("one_point").getValue("spending").jsonObject.getValue("categories").jsonArray.single()
+        val salary = """{"id":3,"name":"Salary","direction":"income","expense_type":null}"""
+        fun legacy(name: String) = body(name).toString()
+            .replace("\"buckets\":[{\"category\":$food", "\"buckets\":[{\"category\":null")
+            .replace("\"category\":$food", "\"category\":$salary")
+            .replace("\"id\":302", "\"id\":302,\"legacy_category\":true")
+        val december = legacy("one_point")
+        send(december)
+        val purchase = source.first(today).spendingEntries(0L).single()
+        assertEquals("income", purchase.category?.direction)
+        val january = legacy("absent_month")
+        send(january)
+        val month = source.first(LocalDate.of(2027, 1, 1))
+        assertEquals(4500L, month.budgets.covered)
+        assertEquals(purchase, month.budgetEntries(month.budgets.lines.single()).single())
+        send(december.replace(",\"legacy_category\":true", ""))
+        assertTrue(runCatching { source.first(today) }.isFailure)
+        send(january.replaceFirst("\"name\":\"Salary\"", "\"name\":\"Different\""))
+        assertTrue(runCatching { source.first(LocalDate.of(2027, 1, 1)) }.isFailure)
     }
 
     @Test fun retriesOnceOnlyAfterUnauthorized() = runBlocking {

@@ -6,7 +6,15 @@ Nyx uses [Violet Veil](design/nyx-icons/violet-veil.svg) (H) as its launcher ico
 
 Balance, Activity and Insights share one selected month. The website handles imports and setup.
 
-**Synthetic debug app.** Open Balance with the December 2026 example, inspect the daily chart, change months across tabs or open Recent to browse Activity. Insights lets you choose a category, explore the spending split, inspect dated budget entries and track goals. Account supports simulated sign-out. Add, Edit and Delete use an in-memory simulated server. Restarting the debug process resets the examples. The release variant stays covered until authorization is implemented. Neither debug nor release connects to a live account. The Pixel-9 feature queue remains disabled after the three synthetic batches. The [first live read](android-plan/tasks/10-first-proof.md) and server writes still need separate verification.
+**Private Android release.** Install the signed `ca.scorptech.nyx` APK. Choose Sign in with browser, approve access and complete the website’s two-factor check. Android verifies the return link to scorptech.ca. Add, Edit and Delete affect your own website entries. Pull down to refresh or use Account on Balance. If a save is unconfirmed, retry the existing operation. After a restart, check Activity before entering it again. Account also lets you sign out. [Disconnect Nyx](https://scorptech.ca/expense-tracker/o/disconnect/) to revoke the account’s phone grants.
+
+**Synthetic debug app.** Open Balance with the December 2026 example, inspect the daily chart, change months across tabs or open Recent to browse Activity. Insights lets you choose a category, explore the spending split, inspect dated budget entries and track goals. Account supports simulated sign-out. Add, Edit and Delete use an in-memory simulated server. Restarting the debug process resets the examples. The debug app has no live account access. The Pixel-9 feature queue remains disabled.
+
+### Private updates
+
+Use the same signing identity and application ID for each update. Increase the version code, run `./gradlew :app:assembleRelease :app:lintRelease :app:testReleaseUnitTest`, then sign the unsigned output with the private key outside the checkout. Verify the APK certificate against the website’s Android association before installing an update. Keep the keystore and its recovery credentials separate and outside Git.
+
+The live Django image needs the `expense_month.nyx_personal` settings module, migrated OAuth and receipt tables, and the `register_phone` command. The server enables changes only when `NYX_MOBILE_WRITES=1` and the caller has an active write grant. To suspend changes, disable that flag and recreate the web container. Preserve the receipt table and any newer entries during rollback. The previous automatic deployment workflow can replace the private image and its Compose settings. Integrate the Nyx server branch before deploying from master again.
 
 ### Run the debug app
 

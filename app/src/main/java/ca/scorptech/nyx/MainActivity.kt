@@ -23,14 +23,14 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setRecentsScreenshotEnabled(false)
-        val staging = BuildConfig.BUILD_TYPE == "staging"
-        if (staging) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        val authenticated = BuildConfig.BUILD_TYPE != "debug"
+        if (authenticated) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         setContent {
             NyxTheme {
                 // Keep the browser result launcher registered while the financial UI is covered.
-                if (staging) AppContent() else InMemoryShell(visible = !covered) { AppContent() }
+                if (authenticated) AppContent() else InMemoryShell(visible = !covered) { AppContent() }
                 if (covered) PrivacyCover()
             }
         }
