@@ -4,11 +4,15 @@ The official app name is **Nyx**. Use this exact spelling for the Android launch
 
 The approved launcher icon is [H · Violet Veil](../design/nyx-icons/violet-veil.svg) for both debug and release. Keep the dark sky separate from the ringed violet planet, moon and glint. The privacy cover uses the same foreground. The [adaptive icon](../app/src/main/res/mipmap-anydpi/nyx.xml) supplies a distinct monochrome silhouette for themed launchers.
 
-Automated feature batches require the live proof and separate review, with one owner-approved exception.
+Automated feature batches require the live proof and separate review, except for the owner-approved synthetic batches below.
 
 ## Synthetic Android batch 11–15
 
 The owner approved one synthetic batch on the reviewed baseline at `9f59c0c`. Tasks 11–15 passed local review and Pixel-9 replay before task 10. That exception is complete. Tasks 03–10 remain open. The live proof is still required for integration and further batches. Keep the release entry point covered and simulated sessions, browser returns and failures confined to debug or tests.
+
+## Synthetic Android batch 16–19
+
+On the reviewed baseline at `08ec084`, the owner approved tasks 16, 17, 18 and 19 in order for synthetic Android implementation, independent review and Pixel-9 verification. This approval supersedes the staging sequence for these four tasks only. Tasks 11–15 passed and are present in this baseline. Keep all synthetic inputs in debug or tests, release covered and Django, production scripts and live access untouched. Keep real server calculations outside the client. Use supplied snapshot values and debug examples. Preserve earlier journeys. The four tasks own the picker, spending, budgets and goals respectively. Check each destination fully when its task runs.
 
 ## Agreed scope
 
