@@ -4,7 +4,9 @@ Read the [brief](brief.md), [contract](contract.md), [test strategy](testing.md)
 
 **Android** means supervised client work. **Django** runs in its own checkout. **Joint** covers both sides and device or operator evidence. **Loop** means a source-only Android task eligible for a reviewed local batch. Only Loop tasks appear in the disabled [queue](queue.json).
 
-Tasks 01 and 02 passed. Task 03 is partial. Tasks 11–19 and 24–27 passed in [three synthetic Android batches](brief.md#completed-synthetic-android-batches). Tasks 24–27 used simulated writes. The disabled queue retains their verification definitions. Tasks 03–10 and 20–23 still require separate work before the joint staging rehearsal at 28. Never treat task order as approval. Use the launch limit and exact reviewed queue subset described in the workflow.
+Tasks 01 and 02 passed. Task 03 is partial. Tasks 11–19 and 24–27 passed in [three synthetic Android batches](brief.md#completed-synthetic-android-batches). Tasks 24–27 used simulated writes. The disabled queue retains their verification definitions. Never treat task order as approval. Use the launch limit and exact reviewed queue subset described in the workflow.
+
+**Batch D.** The owner approved preparing 20 → 21 → 22 → 23 in the separate Django lab before the physical checks in 10. The fifth step rehearses the shared examples and read-only boundary from 28. Use only internal service calls against disposable synthetic databases. Keep the phone grant read-only and reject mobile writes. Task 10 is still required before connecting writes. The device, proxy and operational checks in 28 remain separate.
 
 ## D0 · Contract
 
@@ -54,7 +56,7 @@ Tasks 01 and 02 passed. Task 03 is partial. Tasks 11–19 and 24–27 passed in 
 
 | Task | Owner | Depends on |
 | --- | --- | --- |
-| [20 · Protect writes against repetition](tasks/20-receipts.md) | Django | 10 |
+| [20 · Protect writes against repetition](tasks/20-receipts.md) | Django | 01 for isolated preparation, 10 for integration |
 | [21 · Add an entry atomically](tasks/21-create.md) | Django | 20 |
 | [22 · Edit and learn a category](tasks/22-edit.md) | Django | 21 |
 | [23 · Delete one confirmed entry](tasks/23-delete.md) | Django | 20 |
@@ -67,7 +69,7 @@ Tasks 01 and 02 passed. Task 03 is partial. Tasks 11–19 and 24–27 passed in 
 | Task | Owner | Depends on |
 | --- | --- | --- |
 | [27 · Replay the complete synthetic journey](tasks/27-regression.md) | Loop | 26 |
-| [28 · Rehearse website and phone together](tasks/28-joint-rehearsal.md) | Joint | 27 |
+| [28 · Rehearse website and phone together](tasks/28-joint-rehearsal.md) | Joint | 10, 20–23, 27 for live rehearsal |
 | [29 · Verify a private APK update](tasks/29-private-release.md) | Joint | 28 |
 
 ## Coverage of the original design

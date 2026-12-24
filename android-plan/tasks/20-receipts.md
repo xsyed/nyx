@@ -24,4 +24,5 @@ Use the [brief](../brief.md), [contract](../contract.md) and [test scenarios](..
 
 ## Dependencies
 
-- [Verify sign-in through Balance](10-first-proof.md)
+- [Confirm wire examples](01-contract-examples.md) for isolated Batch D service tests.
+- [Verify sign-in through Balance](10-first-proof.md) before connecting mobile writes. Batch D leaves access disabled.

@@ -8,7 +8,9 @@ Prove real staging writes, performance and recovery.
 
 ## Description
 
-Enable writes for isolated staging accounts only. Use a release-like Pixel build and the existing web UI. Verify the testing strategy scenarios against actual rows.
+Batch D covers only a synthetic rehearsal of the shared examples and read-only boundary in Django tests. Keep mobile writes disabled. This leaves the joint rehearsal open.
+
+For the later, separately authorized rehearsal, enable writes for isolated staging accounts only. Use a release-like Pixel build and the existing web UI. Verify the testing strategy scenarios against actual rows.
 
 Use the [brief](../brief.md), [contract](../contract.md) and [test scenarios](../testing.md).
 
@@ -24,4 +26,6 @@ Use the [brief](../brief.md), [contract](../contract.md) and [test scenarios](..
 
 ## Dependencies
 
+- [Verify sign-in through Balance](10-first-proof.md) before the live rehearsal
+- [Create](21-create.md), [Edit](22-edit.md) and [Delete](23-delete.md)
 - [Replay the complete synthetic journey](27-regression.md)
