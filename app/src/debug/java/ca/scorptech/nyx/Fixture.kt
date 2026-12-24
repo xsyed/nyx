@@ -27,7 +27,7 @@ internal class Fixture private constructor(val start: Tab?, val month: Month) {
         fun startTab(name: String?) = when (name) {
             "balance", "review", null -> Tab.Balance
             "activity", "empty", "load-error" -> Tab.Activity
-            "housing", "travel", "all", "split", "detail", "budgets" -> Tab.Insights
+            "housing", "travel", "all", "split", "detail", "budgets", "goals" -> Tab.Insights
             else -> null // Privacy and unknown states stay covered.
         }
 

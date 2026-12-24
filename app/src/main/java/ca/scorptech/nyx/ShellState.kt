@@ -32,7 +32,7 @@ internal class ShellState(start: Tab) {
     fun back() {
         if (budgetCategory != null) budgetCategory = null
         else if (budgetsOpen) budgetsOpen = false
-        else if (tab.value == Tab.Insights && (insights.detail != null || insights.split)) {
+        else if (tab.value == Tab.Insights && (insights.detail != null || insights.split || insights.goalsOpen)) {
             insights.back()
         } else select(Tab.Balance)
     }

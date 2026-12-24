@@ -40,6 +40,7 @@ internal fun InsightsScreen(
     val pages = rememberSaveableStateHolder()
     val detail = state.detail
     when {
+        state.goalsOpen -> pages.SaveableStateProvider("goals") { GoalsScreen(month, format, period, state::back) }
         detail != null -> SpendingDetail(month, detail, state.split, format, period, state::back, open)
         state.split -> pages.SaveableStateProvider("split") { SpendingSplit(month.spending, format, period, state) }
         else -> pages.SaveableStateProvider("planets") { Planets(month, format, period, state, direction, showBudgets) }
@@ -107,7 +108,7 @@ private fun Planets(
                 LabelWithIcon("Budgets", Icons.Outlined.AccountBalanceWallet, Modifier.clickable {
                     if (month.budgets.allocated > 0) showBudgets() else state.panel = Panel.Budgets
                 })
-                LabelWithIcon("Goals", Icons.Outlined.TrackChanges, Modifier.clickable { state.panel = Panel.Goals })
+                LabelWithIcon("Goals", Icons.Outlined.TrackChanges, Modifier.clickable { state.goalsOpen = true })
             }
         }
     }
@@ -217,10 +218,6 @@ private fun InsightsPanel(
             when (panel) {
                 Panel.Budgets -> Text(if (month.budgets.allocated == 0L) "No category budgets"
                     else format.money(month.budgets.left) + " left")
-                Panel.Goals -> {
-                    if (month.goals.isEmpty()) Text("No goals")
-                    else LazyColumn { items(month.goals) { Text(it.name) } }
-                }
                 Panel.Categories -> Search(options, format, state)
             }
         }

@@ -32,7 +32,7 @@ internal fun Spending.share(amount: Long): String? = when {
     else -> "${(amount * 100.0 / total).roundToInt()}%"
 }
 
-internal enum class Panel { Categories, Budgets, Goals }
+internal enum class Panel { Categories, Budgets }
 
 internal class InsightsState {
     var choice by mutableStateOf<Long?>(null)
@@ -40,11 +40,16 @@ internal class InsightsState {
     var selectionVersion by mutableIntStateOf(0)
         private set
     var panel by mutableStateOf<Panel?>(null)
+    var goalsOpen by mutableStateOf(false)
     var split by mutableStateOf(false)
     var detail by mutableStateOf<Long?>(null)
 
     fun back() {
-        if (detail != null) detail = null else split = false
+        when {
+            goalsOpen -> goalsOpen = false
+            detail != null -> detail = null
+            else -> split = false
+        }
     }
 
     private val worlds = mutableMapOf<Long, World>()
@@ -77,6 +82,7 @@ internal class InsightsState {
         panel = null
         split = false
         detail = null
+        goalsOpen = false
         worlds.clear()
     }
 }

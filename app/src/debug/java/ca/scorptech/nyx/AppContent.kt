@@ -34,6 +34,7 @@ internal fun MainActivity.AppContent() {
         MonthViewModel(1L, Fixture.fixedClock, session.repository, start = start).apply {
             if (fixture == "travel" || fixture == "all") shell.insights.choose(25L)
             if (fixture == "split" || fixture == "detail") shell.insights.split = true
+            if (fixture == "goals") shell.insights.goalsOpen = true
             if (fixture == "budgets") shell.showBudgets()
             if (fixture == "detail") shell.insights.detail = 25L
             if (fixture == "all") shell.insights.panel = Panel.Categories

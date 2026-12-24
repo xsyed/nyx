@@ -24,7 +24,7 @@ internal class FixtureRepository(private val assets: AssetManager, private val f
             }
             val base = snapshot.copy(spending = snapshot.spending.copy(categories = catalog))
             require(ownerId == base.ownerId && today.toString() == base.today)
-            when {
+            val month = when {
                 period.toString() != base.period -> historicalMonth(base, period, source("stream.json"))
                 failNext.getAndSet(false) -> throw java.io.IOException("Simulated connection loss")
                 fixture == "empty" -> base.copy(
@@ -44,6 +44,7 @@ internal class FixtureRepository(private val assets: AssetManager, private val f
                 }
                 else -> base
             }
+            if (fixture == "empty") month else month.copy(goals = exampleGoals(month.period))
         }
 }
 
@@ -94,5 +95,20 @@ internal fun historicalMonth(base: Month, period: YearMonth, source: String): Mo
         summary = Summary(income, total, income - total, daily),
         spending = Spending(total, buckets, base.spending.categories),
         budgets = Budgets(allocated, covered, allocated - covered, lines),
+    )
+}
+
+// Synthetic snapshot values, independent of the category catalog.
+internal fun exampleGoals(period: String): List<Goal> {
+    val spent = when (period) {
+        "2026-12" -> 20500L
+        "2026-11" -> 0L
+        else -> return emptyList()
+    }
+    return listOf(
+        Goal(4, "New equipment", "savings", 0, 0, "to_date"),
+        Goal(3, "Loan", "debt", 200000, 75000, "to_date"),
+        Goal(2, "Travel cap", "spending", 50000, spent, "month", period, "2027-02-28"),
+        Goal(1, "Emergency fund", "savings", 400000, 240000, "to_date", deadline = "2027-01-31"),
     )
 }

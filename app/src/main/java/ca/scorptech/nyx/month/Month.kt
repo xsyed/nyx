@@ -22,7 +22,16 @@ internal data class Month(
 )
 
 @Serializable
-internal data class Goal(val name: String)
+internal data class Goal(
+    val id: Long,
+    val name: String,
+    val kind: String,
+    @SerialName("target_hundredths") val target: Long,
+    @SerialName("progress_hundredths") val progress: Long,
+    val basis: String,
+    val period: String? = null,
+    val deadline: String? = null,
+)
 
 @Serializable
 internal data class Summary(
