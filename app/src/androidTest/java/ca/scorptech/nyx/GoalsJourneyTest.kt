@@ -40,11 +40,11 @@ class GoalsJourneyTest {
         compose.runOnIdle { model.foreground() }
         awaitText("Recent")
         compose.onNodeWithText("Insights").performClick()
-        awaitText("43%")
+        awaitText("$1,100")
         val travel = compose.onNode(hasContentDescription("Travel") and hasClickAction())
         compose.onNodeWithTag("categoryRail").performScrollToNode(hasContentDescription("Travel"))
         travel.performClick()
-        awaitText("8%")
+        awaitText("$205")
         compose.onNodeWithText("Goals").performScrollTo().performClick()
         val list = compose.onNodeWithTag("goalList")
         fun checkGoals(period: String, amount: String, percent: String) {

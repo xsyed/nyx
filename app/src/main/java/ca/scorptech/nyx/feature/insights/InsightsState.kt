@@ -2,7 +2,6 @@ package ca.scorptech.nyx.feature.insights
 
 import androidx.compose.runtime.*
 import ca.scorptech.nyx.month.*
-import kotlin.math.roundToInt
 
 // Wire IDs are positive. Zero distinguishes explicit Uncategorized from automatic selection.
 internal val Bucket.key get() = category?.id ?: 0L
@@ -33,12 +32,6 @@ internal fun List<Bucket>.focusIndex(choice: Long?): Int {
 
 internal fun Spending.focus(choice: Long?): Bucket? =
     rankedOptions(choice == 0L).run { getOrNull(focusIndex(choice)) }
-
-internal fun Spending.share(amount: Long): String? = when {
-    total <= 0 -> null
-    amount > 0 && amount * 100.0 < total -> "<1%"
-    else -> "${(amount * 100.0 / total).roundToInt()}%"
-}
 
 internal enum class Panel { Categories, Budgets }
 

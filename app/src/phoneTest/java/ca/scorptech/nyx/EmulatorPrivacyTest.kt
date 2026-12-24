@@ -22,7 +22,7 @@ internal class EmulatorPrivacyTest : EmulatorSessionHarness() {
         compose.onNodeWithText("Paycheck").assertDoesNotExist()
         compose.onNodeWithText(format.money(110000L)).assertDoesNotExist()
         compose.onNodeWithContentDescription("Housing").assertDoesNotExist()
-        compose.onNodeWithContentDescription(format.money(166000L, true), substring = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription(format.money(166000L), substring = true).assertDoesNotExist()
     }
 
     @Test fun readOnlyPrivacyAndRecovery() {
@@ -34,7 +34,7 @@ internal class EmulatorPrivacyTest : EmulatorSessionHarness() {
             summary = example.summary.copy(daily = stream.summary.daily.map { Day(it.date, example.summary.net) }),
         )
         assertNotEquals(stream.ownerId, other.ownerId)
-        val last = hasText("Paycheck") and hasText("+" + format.money(210000L, true))
+        val last = hasText("Paycheck") and hasText("+" + format.money(210000L))
         val stale = compose.onNodeWithText("Out of date. Check your connection.")
         var reply: suspend () -> Month = { stream }
         lateinit var late: Continuation<Month>

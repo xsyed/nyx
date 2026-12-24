@@ -19,7 +19,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ca.scorptech.nyx.access.PhoneSession
-import ca.scorptech.nyx.access.unlock
+import ca.scorptech.nyx.access.unlockPrompt
 import ca.scorptech.nyx.designsystem.*
 
 @Composable
@@ -28,10 +28,12 @@ internal fun MainActivity.AppContent() {
     val browser = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         model.complete(it.data.takeIf { _ -> it.resultCode == android.app.Activity.RESULT_OK })
     }
+    // Reattach the callback to any running system prompt on activity recreation.
+    val launchUnlock = remember(this, model) { unlockPrompt(this, model::unlocked) }
     SessionScreen(
         model,
         launchBrowser = { browser.launch(it) },
-        requestUnlock = { unlock(this@AppContent, it) },
+        launchUnlock = launchUnlock,
         openWebsite = { intent -> runCatching { startActivity(intent) } },
     )
 }
@@ -40,7 +42,7 @@ internal fun MainActivity.AppContent() {
 internal fun MainActivity.SessionScreen(
     model: PhoneModel,
     launchBrowser: (Intent) -> Unit,
-    requestUnlock: ((Boolean) -> Unit) -> Unit,
+    launchUnlock: () -> Unit,
     openWebsite: (Intent) -> Unit,
 ) {
     var checked by remember { mutableStateOf(false) }
@@ -99,7 +101,17 @@ internal fun MainActivity.SessionScreen(
                     }) { Text("Disconnect on the website") }
                 }
             }
-            Phase.Locked -> Button(onClick = { requestUnlock(model::unlocked) }) { Text("Unlock Nyx") }
+            Phase.Locked -> {
+                LaunchedEffect(model) {
+                    if (!covered && checked && !supportFragmentManager.isStateSaved) {
+                        model.requestUnlock(automatic = true, launchUnlock)
+                    }
+                }
+                Button(
+                    enabled = !model.unlocking,
+                    onClick = { model.requestUnlock(automatic = false, launchUnlock) },
+                ) { Text("Unlock Nyx") }
+            }
             Phase.Open -> if (model.busy) CircularProgressIndicator() else {
                 Button(onClick = model::refresh) { Text(if (model.notice == null) "Refresh" else "Retry") }
             }

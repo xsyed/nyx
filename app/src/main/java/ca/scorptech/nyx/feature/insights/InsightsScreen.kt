@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.*
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -27,9 +29,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import ca.scorptech.nyx.designsystem.*
 import ca.scorptech.nyx.month.*
@@ -93,7 +97,8 @@ private fun Planets(
         ) {
             Box(Modifier.fillMaxWidth().heightIn(min = width * .93f)) {
                 if (selected != null) Scene(state.world(selected.key), month.period, direction,
-                    Modifier.matchParentSize().testTag("planetScene").alpha(if (LocalHighContrast.current) .32f else 1f),
+                    Modifier.matchParentSize().testTag("planetScene")
+                        .alpha(if (LocalHighContrast.current || largeText) .32f else 1f),
                     previous = options.getOrNull(index - 1)?.let { state.world(it.key) },
                     next = options.getOrNull(index + 1)?.let { state.world(it.key) },
                     ambient = panel == null,
@@ -107,14 +112,19 @@ private fun Planets(
                             InsightIcon(selected.label, selected.category?.id)
                             Text(selected.label, Modifier.padding(start = 8.dp), fontSize = 15.sp, fontWeight = FontWeight.Medium)
                         }
+                        // Keep the headline clear of the illuminated edge of the planet.
+                        BasicText(
+                            format.money(selected.amount),
+                            Modifier.widthIn(max = width * (if (largeText) .68f else .34f)),
+                            style = TextStyle(color = Snow, fontFamily = Figures, letterSpacing = (-.05).em),
+                            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 54.sp),
+                            maxLines = 1,
+                        )
                     }
-                    val share = selected?.let { spending.share(it.amount) }
-                    val figureWidth = if (largeText) Modifier.fillMaxWidth() else Modifier
-                    Text(share ?: "No spending", figureWidth, fontSize = if (share == null) 28.sp else 54.sp,
-                        fontFamily = Figures, letterSpacing = if (share == null) 0.sp else (-2.7).sp)
+                    if (selected == null || spending.total == 0L) {
+                        Text("No spending", fontFamily = Figures, fontSize = if (selected == null) 28.sp else 16.sp)
+                    }
                     if (selected != null) {
-                        Text(format.money(selected.amount), figureWidth,
-                            fontFamily = Figures, fontSize = 26.sp, color = Snow.copy(.86f))
                         LabelWithIcon("View entries", Icons.Outlined.ChevronRight,
                             Modifier.clickable(role = Role.Button) { state.detail = selected.key }, trailing = true)
                     }

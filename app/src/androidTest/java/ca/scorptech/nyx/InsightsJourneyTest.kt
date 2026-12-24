@@ -92,7 +92,7 @@ class InsightsJourneyTest {
         val middle = planet("Uncategorized").fetchSemanticsNode().boundsInRoot.left
         assertTrue(left < middle && middle < planet("Food").fetchSemanticsNode().boundsInRoot.left)
         planet("Uncategorized").performClick()
-        awaitText("20%")
+        awaitText("$30")
         compose.onNodeWithText("All").performClick()
         awaitText("Search 3 categories")
         fun top(name: String, amount: String) = compose.onNode(hasText(name) and hasText(amount))
@@ -122,7 +122,8 @@ class InsightsJourneyTest {
         compose.runOnIdle { model.foreground() }
         awaitText("Recent")
         compose.onNodeWithText("Insights").performClick()
-        awaitText("43%")
+        awaitText("$1,100")
+        compose.onNodeWithText("%", substring = true).assertDoesNotExist()
         planet("Housing").assertIsSelected()
         val scene = compose.onNodeWithTag("planetScene").fetchSemanticsNode().boundsInRoot
         val arrow = compose.onNodeWithContentDescription("Previous month").fetchSemanticsNode().boundsInRoot
@@ -145,14 +146,14 @@ class InsightsJourneyTest {
         } finally {
             compose.mainClock.autoAdvance = true
         }
-        awaitText("8%")
+        awaitText("$205")
         compose.onNodeWithText("$520").assertDoesNotExist()
-        compose.onNodeWithText("$205").assertIsDisplayed()
+        compose.onNodeWithText("%", substring = true).assertDoesNotExist()
         compose.onNodeWithContentDescription("Previous month").performClick()
-        awaitText("0%")
+        awaitText("$0")
         planet("Travel").assertIsSelected()
         compose.onNodeWithText("November 2026").assertIsDisplayed()
-        compose.onNodeWithText("$0").assertIsDisplayed()
+        compose.onNodeWithText("%", substring = true).assertDoesNotExist()
         compose.onNodeWithText("$205").assertDoesNotExist()
 
         compose.onNodeWithText("All").performClick()
@@ -207,16 +208,17 @@ class InsightsJourneyTest {
         }
         compose.runOnIdle { model.foreground() }
         fun travel(origin: String) {
-            awaitText("8% of spending")
+            awaitText("Flight to Lisbon")
+            compose.onNodeWithText("%", substring = true).assertDoesNotExist()
             compose.onNodeWithTag("spendingBack").assertTextEquals(origin)
             compose.onNodeWithText("$205").assertIsDisplayed()
-            compose.onNodeWithText("Flight to Lisbon").assertIsDisplayed().assert(hasText("−$205.00"))
+            compose.onNodeWithText("Flight to Lisbon").assertIsDisplayed().assert(hasText("−$205"))
             compose.onNodeWithText("Metro pass").assertDoesNotExist()
             compose.onNodeWithText("Cashback").assertDoesNotExist()
         }
-        awaitText("43%")
+        awaitText("$1,100")
         planet("Travel").performClick()
-        awaitText("8%")
+        awaitText("$205")
         compose.onNodeWithText("View entries").performClick()
         travel("Insights")
         compose.onNodeWithText("Flight to Lisbon").performClick()
@@ -224,7 +226,8 @@ class InsightsJourneyTest {
         compose.onNodeWithText("Close").performScrollTo().performClick()
         travel("Insights")
         compose.onNodeWithTag("spendingBack").performClick()
-        awaitText("8%")
+        awaitText("View entries")
+        compose.onNodeWithText("$205").assertIsDisplayed()
         planet("Travel").assertIsSelected()
         compose.onNodeWithText("Spending split").performScrollTo().performClick()
         val chart = compose.onNodeWithTag("spendingDonut")
@@ -242,15 +245,16 @@ class InsightsJourneyTest {
         compose.onNodeWithText("Travel").performClick()
         travel("Spending")
         compose.onNodeWithContentDescription("Previous month").performClick()
-        awaitText("0% of spending")
+        awaitText("No spending")
         compose.onNodeWithText("$0").assertIsDisplayed()
-        compose.onNodeWithText("No spending").assertIsDisplayed()
+        compose.onNodeWithText("%", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Flight to Lisbon").assertDoesNotExist()
         compose.onNodeWithText("Cash purchase").assertDoesNotExist()
         compose.onNodeWithTag("spendingBack").performClick()
         compose.onNodeWithText("Uncategorized").performClick()
         awaitText("Cash purchase")
-        compose.onNodeWithText("100% of spending").assertIsDisplayed()
+        compose.onNodeWithText("$9").assertIsDisplayed()
+        compose.onNodeWithText("%", substring = true).assertDoesNotExist()
         compose.onNodeWithTag("spendingBack").performClick()
         compose.onNodeWithContentDescription("Previous month").performClick()
         awaitText("No spending")

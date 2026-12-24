@@ -8,14 +8,22 @@ import org.junit.Test
 class ActivityTest {
     @Test
     fun descriptionPreviewIncludesEllipsisInTwentyVisibleCharacters() {
-        val twenty = "12345678901234567890"
-        assertEquals("Metro pass", descriptionPreview("Metro pass"))
-        assertEquals(twenty, descriptionPreview(twenty))
-        assertEquals("1234567890123456789…", descriptionPreview(twenty + "1"))
+        checkPreview("12345678901234567890", recent = true)
+    }
+
+    @Test
+    fun activityIncludesEllipsisInThirtyVisibleCharacters() {
+        checkPreview("123456789012345678901234567890", recent = false)
+    }
+
+    private fun checkPreview(exact: String, recent: Boolean) {
+        assertEquals("Metro pass", descriptionPreview("Metro pass", recent))
+        assertEquals(exact, descriptionPreview(exact, recent))
+        assertEquals(exact.dropLast(1) + "…", descriptionPreview(exact + "1", recent))
         for (character in listOf("🌕", "e\u0301")) {
-            val prefix = twenty.take(18) + character
-            assertEquals(prefix + "1", descriptionPreview(prefix + "1"))
-            assertEquals(prefix + "…", descriptionPreview(prefix + "12"))
+            val prefix = exact.dropLast(2) + character
+            assertEquals(prefix + "1", descriptionPreview(prefix + "1", recent))
+            assertEquals(prefix + "…", descriptionPreview(prefix + "12", recent))
         }
     }
 

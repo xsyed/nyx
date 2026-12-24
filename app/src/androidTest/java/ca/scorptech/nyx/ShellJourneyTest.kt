@@ -38,9 +38,9 @@ class ShellJourneyTest {
     @Test
     fun interruptedTabSwitchesShowOneDestinationAndRestoreTheLedger() {
         ActivityScenario.launch(MainActivity::class.java).use {
-            awaitBalance("December 2026, $1,660.00")
+            awaitBalance("December 2026, $1,660")
             tab("Activity").performClick()
-            val last = hasText("Paycheck") and hasText("+$2,100.00")
+            val last = hasText("Paycheck") and hasText("+$2,100")
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(last)
             compose.onNode(last).assertIsDisplayed()
             compose.mainClock.autoAdvance = false
@@ -78,7 +78,7 @@ class ShellJourneyTest {
     @Test
     fun tabsAndProfileRespectNavigation() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            awaitBalance("December 2026, $1,660.00")
+            awaitBalance("December 2026, $1,660")
             compose.onAllNodes(tabs).assertCountEquals(3)
             compose.onNodeWithContentDescription("Next month").assertIsNotEnabled()
             profile().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).performClick()
@@ -86,7 +86,7 @@ class ShellJourneyTest {
             back()
             compose.onNodeWithText("Sign out").assertDoesNotExist()
             compose.onNodeWithContentDescription("Previous month").performClick()
-            val november = "November 2026, $1,827.59"
+            val november = "November 2026, $1,827"
             awaitBalance(november)
             compose.onNodeWithContentDescription("Next month").assertIsEnabled()
 

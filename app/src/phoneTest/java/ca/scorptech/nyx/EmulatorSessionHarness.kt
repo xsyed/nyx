@@ -121,12 +121,14 @@ internal abstract class EmulatorSessionHarness(
 
     protected fun session(
         date: LocalDate = today,
+        automaticSuccess: Boolean = false,
         respond: suspend (Long?, YearMonth, LocalDate) -> Month = { _, period, day ->
             assertEquals(YearMonth.from(today), period)
             read(day)
         },
         test: (ActivityScenario<MainActivity>) -> Unit,
     ) {
+        allowUnlock = automaticSuccess
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 assertTrue(activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
@@ -139,14 +141,14 @@ internal abstract class EmulatorSessionHarness(
                         activity.SessionScreen(
                             model,
                             launchBrowser = { model.complete(browserReturn) },
-                            requestUnlock = { result -> prompts++; result(allowUnlock) },
+                            launchUnlock = { prompts++; model.unlocked(allowUnlock) },
                             openWebsite = { website = it },
                         )
                         if (activity.covered) PrivacyCover()
                     }
                 }
             }
-            visible("Unlock Nyx")
+            if (!automaticSuccess) visible("Unlock Nyx").assertIsEnabled()
             test(scenario)
         }
     }
@@ -187,7 +189,7 @@ internal abstract class EmulatorSessionHarness(
     }
 
     protected fun balance(net: Long, period: String = "2026-12") {
-        val label = "Monthly balance, ${format.month(period)}, ${format.money(net, true)}"
+        val label = "Monthly balance, ${format.month(period)}, ${format.money(net)}"
         compose.onNodeWithContentDescription(label).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("balanceTrace").assertExists()
         compose.onNodeWithText("Unlock Nyx").assertDoesNotExist()

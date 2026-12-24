@@ -6,6 +6,8 @@ Nyx uses [Violet Veil](design/nyx-icons/violet-veil.svg) (H) as its launcher ico
 
 Balance, Activity and Insights share one selected month. The website handles imports and setup.
 
+On a cold launch with saved access, Nyx opens Android’s unlock prompt automatically. After cancellation, tap Unlock Nyx to retry. Summary and list amounts drop cents toward zero, except for nonzero amounts smaller than one unit. Editing and delete confirmation show the exact amount. Nyx matches category names to icons on the phone and keeps a small planet for unfamiliar names.
+
 **Private Android release.** Install the signed `ca.scorptech.nyx` APK. Choose Sign in with browser, approve access and complete the website’s two-factor check. Android verifies the return link to scorptech.ca. Add, Edit and Delete affect your own website entries. Pull down to refresh or use Account on Balance. If a save is unconfirmed, retry the existing operation. After a restart, check Activity before entering it again. Account also lets you sign out. [Disconnect Nyx](https://scorptech.ca/expense-tracker/o/disconnect/) to revoke the account’s phone grants.
 
 **Synthetic debug app.** Open Balance with the December 2026 example, inspect the daily chart, change months across tabs or open Recent to browse Activity. Insights lets you choose a category, explore the spending split, inspect dated budget entries and track goals. Account supports simulated sign-out. Add, Edit and Delete use an in-memory simulated server. Restarting the debug process resets the examples. The debug app has no live account access. The Pixel-9 feature queue remains disabled.
@@ -61,6 +63,14 @@ Use a disposable Android virtual device. Set `AVD_SERIAL` to its emulator serial
 
 The session tests advance an injected clock across a real activity pause and resume. They simulate unlock results, read failures, account changes and the website disconnect action. The callback test delivers a synthetic denial through AppAuth. The accessibility and performance tests use synthetic months. Emulator timing includes test automation and cannot establish release performance. Real browser, biometric, sleep and hardware checks remain open.
 
+### Isolated Pixel prompt check
+
+On an unlocked test Pixel with a screen lock, install the two isolated APKs built with `-PnyxEmulatorTest=true` above. The following opt-in test uses a synthetic grant, waits for Android’s own Unlock Nyx prompt and dismisses it. Leave the prompt unanswered. No browser or server is involved.
+
+```sh
+adb -d shell am instrument -w -e systemPrompt true -e class ca.scorptech.nyx.PixelUnlockTest ca.scorptech.nyx.staging.emulator.test/androidx.test.runner.AndroidJUnitRunner
+```
+
 ### Supervised read-only staging
 
 The opt-in `ca.scorptech.nyx.staging` build connects only to the synthetic Django phone lab. The staging-only signing identity and assigned ngrok host live outside Git in the owner's private Android staging folder. The ordinary debug and release builds do not require these settings. Build the app and its supervised test APK separately from the synthetic debug suite.
@@ -73,7 +83,7 @@ The opt-in `ca.scorptech.nyx.staging` build connects only to the synthetic Djang
 On a physical Pixel 9 running Android 17, start the authorized Django phone test window and install the staging app and test APK. Check the staging host with `adb -d shell pm get-app-links --user current ca.scorptech.nyx.staging`. Continue only when the system reports `verified` and link handling is enabled. Run these supervised `PhoneJourneyTest` methods individually in separate instrumentation processes. Keep the same lab and app data throughout.
 
 1. Start signed out. For `browserCancellationReturnsSignedOut`, tap Cancel on the browser consent page. Confirm no saved grant appears.
-2. For `verifiedReturnDisplaysMonthNet`, complete the fresh browser challenge with the temporary Nyx password and one unused synthetic recovery code. The expected monthly balance is 770.00.
+2. For `verifiedReturnDisplaysMonthNet`, complete the fresh browser challenge with the temporary Nyx password and one unused synthetic recovery code. The expected monthly balance displays as 770.
 3. For `privacyCoverPrecedesFinancialContent`, perform the cold-start unlock privately on the phone. The test checks for hidden financial labels before unlock and verifies the monthly balance afterward.
 
 Run `realTimeLockBoundaryAfterFreshSignIn` separately in a fresh 15-minute window, starting signed out. Complete the synthetic browser challenge promptly, then leave Nyx alone. The test recreates the activity, backgrounds it for 4:59 and again for 5:00, and checks that the latter return requires unlock. A short interval that crosses five minutes is inconclusive and fails the run. Do not change the phone clock or disable its screen lock.

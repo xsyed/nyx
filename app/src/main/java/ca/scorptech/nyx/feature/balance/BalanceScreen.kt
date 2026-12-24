@@ -31,7 +31,7 @@ internal fun BalanceScreen(month: Month, format: DisplayFormat, period: @Composa
     var selected by remember(month.period, days) { mutableStateOf<Int?>(null) }
     val day = selected?.let { days[it] }
     val closing = day?.closing ?: month.summary.net
-    val amount = remember(format, closing) { format.formattedMoney(closing, cents = true) }
+    val amount = remember(format, closing) { format.formattedMoney(closing) }
     val description = if (day == null) "Monthly balance, $label, ${amount.text}"
         else "Daily balance, ${format.day(day.date)}, ${amount.text}"
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -49,13 +49,13 @@ internal fun BalanceScreen(month: Month, format: DisplayFormat, period: @Composa
                 }
                 Box(Modifier.align(Alignment.CenterEnd)) { profile() }
             }
-            Trace(month, format, selected) { selected = it }
-            period()
             FlowRow(Modifier.fillMaxWidth().padding(horizontal = Edge),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Flow("Income", month.summary.income, format, income = true)
                 Flow("Expenses", month.summary.expenses, format, income = false)
             }
+            Trace(month, format, selected) { selected = it }
+            period()
             Budget(month.budgets, format, onBudget)
             Column(Modifier.fillMaxWidth().padding(horizontal = Edge)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

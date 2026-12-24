@@ -3,7 +3,7 @@ package ca.scorptech.nyx
 import ca.scorptech.nyx.feature.editor.*
 import ca.scorptech.nyx.feature.editor.SaveResult.Failure
 import ca.scorptech.nyx.feature.insights.focus
-import ca.scorptech.nyx.feature.insights.share
+import ca.scorptech.nyx.feature.insights.spendingEntries
 import ca.scorptech.nyx.month.*
 import java.io.IOException
 import java.time.LocalDate
@@ -246,7 +246,7 @@ class SaveTest {
         assertEquals(254500L, month.spending.total)
         val food = month.spending.focus(16L)!!
         assertEquals(52500L, food.amount)
-        assertEquals("21%", month.spending.share(food.amount))
+        assertEquals(food.amount, month.spendingEntries(16L).sumOf { it.amount })
         assertEquals(199400L, month.budgets.covered)
         assertEquals(100600L, month.budgets.left)
         assertEquals(7500L, month.budgets.lines.single { it.category.id == 16L }.remaining)

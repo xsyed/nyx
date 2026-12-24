@@ -495,17 +495,85 @@ class PhoneModelTest {
         assertEquals(3, reads.size)
     }
 
+    @Test fun automaticPromptOnlyForColdLaunchWithSavedGrant() = runTest {
+        val signedOut = model(Account(hasGrant = false))
+        signedOut.resume()
+        signedOut.requestUnlock(automatic = true) { fail("No saved grant") }
+        val phone = model()
+        phone.resume()
+        phone.requestUnlock(automatic = true) { phone.unlocked(true) }
+        runCurrent()
+        assertEquals(Phase.Open, phone.phase)
+        reads.single().respond()
+        runCurrent()
+        phone.pause()
+        elapsed += 300_000L
+        phone.resume()
+        assertEquals(Phase.Locked, phone.phase)
+        phone.requestUnlock(automatic = true) { fail("Not a cold launch") }
+        assertFalse(phone.unlocking)
+        assertEquals(1, reads.size)
+    }
+
+    @Test fun resultWhilePausedDefersReadingAndRespectsLockBoundary() = runTest {
+        for (delay in listOf(300_000L, 299_999L)) {
+            val phone = model()
+            phone.resume()
+            phone.requestUnlock(automatic = true) {}
+            phone.pause()
+            elapsed += 60_000L
+            phone.unlocked(true)
+            runCurrent()
+            assertTrue(reads.isEmpty())
+            elapsed += delay
+            phone.resume()
+            runCurrent()
+            if (delay == 300_000L) {
+                assertEquals(Phase.Locked, phone.phase)
+                assertTrue(reads.isEmpty())
+            } else {
+                assertEquals(Phase.Open, phone.phase)
+                reads.single().respond()
+                runCurrent()
+                assertEquals(77000L, phone.month!!.summary.net)
+            }
+        }
+    }
+
+    @Test fun failedPromptLaunchLeavesManualRetryAvailable() = runTest {
+        val phone = model()
+        phone.requestUnlock(automatic = true) { error("Activity state saved") }
+        assertFalse(phone.unlocking)
+        assertEquals(Phase.Locked, phone.phase)
+        phone.requestUnlock(automatic = true) { fail("Unexpected repeat") }
+        phone.requestUnlock(automatic = false) { phone.unlocked(true) }
+        runCurrent()
+        assertEquals(1, reads.size)
+    }
+
     @Test fun savedGrantAndCanceledPromptStayLockedUntilUnlock() = runTest {
         val phone = model()
         phone.resume()
+        var prompts = 0
+        phone.requestUnlock(automatic = true) { prompts++ }
+        assertEquals(1, prompts)
+        assertTrue(phone.unlocking)
+        phone.pause()
+        phone.resume()
+        phone.requestUnlock(automatic = true) { fail("Prompt in progress") }
+        phone.requestUnlock(automatic = false) { fail("Prompt in progress") }
         phone.unlocked(false)
+        assertFalse(phone.unlocking)
+        phone.pause()
+        phone.resume()
+        phone.requestUnlock(automatic = true) { fail("Canceled prompt must wait for a tap") }
         phone.refresh()
         runCurrent()
         assertEquals(Phase.Locked, phone.phase)
         assertNull(phone.month)
         assertTrue(reads.isEmpty())
 
-        phone.unlocked(true)
+        phone.requestUnlock(automatic = false) { phone.unlocked(true) }
         runCurrent()
         reads.single().respond()
         runCurrent()

@@ -36,9 +36,9 @@ internal class EmulatorSessionTest : EmulatorSessionHarness() {
 
             tab("Activity").performClick()
             readOnlyTab("Activity")
-            compose.onNode(hasText("Metro pass") and hasText("−" + format.money(2800L, true)))
+            compose.onNode(hasText("Metro pass") and hasText("−" + format.money(2800L)))
                 .assertIsDisplayed().assertHasNoClickAction()
-            compose.onNode(hasText("Groceries") and hasText("−" + format.money(4520L, true)))
+            compose.onNode(hasText("Groceries") and hasText("−" + format.money(4520L)))
                 .assertIsDisplayed().assertHasNoClickAction().performTouchInput { click() }
             compose.onNodeWithText("Edit entry").assertDoesNotExist()
 
@@ -81,9 +81,9 @@ internal class EmulatorSessionTest : EmulatorSessionHarness() {
         )
         val january = missingJanuary()
         val requested = mutableListOf<String>()
-        val market = hasText("Market") and hasText("−" + format.money(4500L, true)) and
+        val market = hasText("Market") and hasText("−" + format.money(4500L)) and
             hasText("Jan 1, 2027 · Assigned to December 2026", substring = true)
-        val pay = hasText("Early pay") and hasText("+" + format.money(50000L, true)) and
+        val pay = hasText("Early pay") and hasText("+" + format.money(50000L)) and
             hasText("Nov 30, 2026 · Assigned to December 2026", substring = true)
         session(respond = { _, period, day ->
             assertEquals(today, day)
@@ -101,7 +101,7 @@ internal class EmulatorSessionTest : EmulatorSessionHarness() {
             compose.onNodeWithTag("balanceTrace").performTouchInput { click() }
             val early = "Includes +${format.money(50000L)} from Nov 30"
             val late = "Includes −${format.money(4500L)} from Jan 1"
-            val daily = "Dec 1, ${format.money(45500L, true)}"
+            val daily = "Dec 1, ${format.money(45500L)}"
             compose.onNodeWithContentDescription("Daily balance, $daily").assertIsDisplayed()
             compose.onNodeWithTag("balanceTrace").assert(
                 SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "$daily, $late, $early"),
@@ -125,7 +125,7 @@ internal class EmulatorSessionTest : EmulatorSessionHarness() {
             assertTrue(purchase.getUnclippedBoundsInRoot().bottom <= second.getUnclippedBoundsInRoot().top)
             assertTrue(second.getUnclippedBoundsInRoot().bottom <= income.getUnclippedBoundsInRoot().top)
             val neutral = hasText("Pending import") and hasText("Unassigned", substring = true) and
-                hasText(format.money(1250L, true))
+                hasText(format.money(1250L))
             val firstImport = compose.onAllNodes(neutral).onFirst().assertIsDisplayed().assertHasNoClickAction()
             assertTrue(income.getUnclippedBoundsInRoot().bottom <= firstImport.getUnclippedBoundsInRoot().top)
             purchase.performTouchInput { click() }
@@ -163,10 +163,18 @@ internal class EmulatorSessionTest : EmulatorSessionHarness() {
         }
     }
 
+    @Test fun savedGrantOpensAfterAutomaticUnlockWithoutATap() = session(automaticSuccess = true) {
+        balance(77000L)
+        readOnlyTab("Balance")
+        assertEquals(1, prompts)
+        assertEquals(listOf<Long?>(null), reads)
+    }
+
     @Test fun cancelAndLockAtFiveMinutesWithInjectedClock() = session { scenario ->
         hidden()
-        visible("Unlock Nyx").performClick()
-        visible("Unlock Nyx")
+        assertEquals(1, prompts)
+        background(scenario, 1_000L)
+        visible("Unlock Nyx").assertIsEnabled()
         hidden()
         assertEquals(1, prompts)
         assertTrue(reads.isEmpty())

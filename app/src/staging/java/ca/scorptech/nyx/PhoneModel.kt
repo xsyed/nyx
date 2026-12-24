@@ -56,6 +56,7 @@ internal class PhoneModel(
     )
 
     private val away = AwayTime()
+    private var paused = false
     private val neighbors = if (preloadNeighbors) MonthNeighbors(viewModelScope, read, ::preloadFailed) else null
 
     // An unavailable adjacent month must not interrupt the current view. Access loss applies to all months.
@@ -77,6 +78,10 @@ internal class PhoneModel(
     private var selected = false
     private var lockOnReturn = false
     var phase by mutableStateOf(if (session.hasGrant) Phase.Locked else Phase.SignedOut)
+        private set
+    // Survive activity recreation and prompt-related pauses without prompting again.
+    private var initialUnlockPending = phase == Phase.Locked
+    var unlocking by mutableStateOf(false)
         private set
     var shell by mutableStateOf(newShell())
         private set
@@ -127,11 +132,13 @@ internal class PhoneModel(
     }
 
     fun pause() {
+        paused = true
         neighbors?.clear()
         if (phase == Phase.Open || phase == Phase.Verifying) away.leave(elapsed())
     }
 
     fun resume() {
+        paused = false
         val returning = away.started
         val needsLock = away.expired(elapsed())
         if (phase == Phase.Verifying && needsLock) lockOnReturn = true
@@ -148,10 +155,25 @@ internal class PhoneModel(
         }
     }
 
+    fun requestUnlock(automatic: Boolean, launch: () -> Unit) {
+        if (phase != Phase.Locked || paused || unlocking || (automatic && !initialUnlockPending)) return
+        initialUnlockPending = false
+        unlocking = true
+        try {
+            launch()
+        } catch (_: IllegalStateException) {
+            // The host may have saved its state between composition and the system call.
+            unlocking = false
+        }
+    }
+
     fun unlocked(success: Boolean) {
+        initialUnlockPending = false
+        unlocking = false
         if (phase != Phase.Locked || !success) return
         phase = Phase.Open
-        refresh()
+        // Android may return a credential result before the activity resumes.
+        if (paused) away.leave(elapsed()) else refresh()
     }
 
     fun refresh() {

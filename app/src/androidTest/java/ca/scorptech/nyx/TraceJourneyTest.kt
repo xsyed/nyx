@@ -33,7 +33,7 @@ class TraceLaunchTest {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .putExtra("fixture", "balance")
         ActivityScenario.launch<MainActivity>(intent).use { scenario ->
-            val monthly = "Monthly balance, December 2026, $1,660.00"
+            val monthly = "Monthly balance, December 2026, $1,660"
             compose.waitUntil(10_000) {
                 compose.onAllNodesWithContentDescription(monthly).fetchSemanticsNodes().isNotEmpty()
             }
@@ -45,7 +45,7 @@ class TraceLaunchTest {
             }
             val trace = compose.onNodeWithTag("balanceTrace")
             trace.performTouchInput { click(Offset(1f, center.y)) }
-            compose.onNodeWithContentDescription("Daily balance, Dec 1, $2,100.00").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Daily balance, Dec 1, $2,100").assertIsDisplayed()
             compose.onNodeWithContentDescription(monthly).assertDoesNotExist()
             scenario.onActivity { assertTrue("Pinned trace lost focus", it.hasWindowFocus()) }
             trace.performSemanticsAction(SemanticsActions.OnClick)
@@ -95,27 +95,27 @@ class TraceJourneyTest {
             }
         }
         compose.runOnIdle { model.foreground() }
-        val december = "December 2026, $1,660.00"
+        val december = "December 2026, $1,660"
         monthly(december)
         trace().performTouchInput {
             down(center)
             moveTo(Offset(1f, center.y))
         }
-        daily("Dec 1, $2,100.00")
+        daily("Dec 1, $2,100")
         trace().performTouchInput { moveTo(Offset(width - 1f, center.y)) }
-        daily("Dec 24, $1,660.00")
+        daily("Dec 24, $1,660")
         trace().performTouchInput { up() }
         monthly(december)
         trace().performTouchInput { click(Offset(1f, center.y)) }
-        daily("Dec 1, $2,100.00")
+        daily("Dec 1, $2,100")
         trace().performTouchInput { click(Offset(1f, center.y)) }
         monthly(december)
         navigate("Previous day")
-        daily("Dec 24, $1,660.00")
+        daily("Dec 24, $1,660")
         navigate("Previous day")
-        daily("Dec 23, $1,708.20")
+        daily("Dec 23, $1,708")
         compose.onNodeWithContentDescription("Previous month").performClick()
-        monthly("November 2026, $1,827.59")
+        monthly("November 2026, $1,827")
         compose.onNodeWithContentDescription("Next month").performClick()
         monthly(december)
 
@@ -131,27 +131,27 @@ class TraceJourneyTest {
                     month.ownerId, YearMonth.parse(month.period), snapshot = month, status = LoadStatus.Ready,
                 )
             }
-            monthly("December 2026, $455.00")
+            monthly("December 2026, $455")
             compose.onNodeWithText("Includes", substring = true).assertDoesNotExist()
         }
         val early = "Includes +$500 from Nov 30"
         val late = "Includes −$45 from Jan 1"
         show("cross_month")
         navigate("Next day")
-        daily("Dec 1, $500.00", early)
+        daily("Dec 1, $500", early)
         compose.onNodeWithText(late).assertDoesNotExist()
         navigate("Next day")
-        daily("Dec 2, $455.00", late)
+        daily("Dec 2, $455", late)
         compose.onNodeWithText(early).assertDoesNotExist()
         navigate("Previous day")
-        daily("Dec 1, $500.00", early)
+        daily("Dec 1, $500", early)
         trace().performSemanticsAction(SemanticsActions.OnClick)
-        monthly("December 2026, $455.00")
+        monthly("December 2026, $455")
         show("one_point")
         trace().performSemanticsAction(SemanticsActions.OnClick)
-        daily("Dec 1, $455.00", late, early)
+        daily("Dec 1, $455", late, early)
         trace().performSemanticsAction(SemanticsActions.OnClick)
-        monthly("December 2026, $455.00")
+        monthly("December 2026, $455")
         compose.onNodeWithText("Includes", substring = true).assertDoesNotExist()
     }
 }

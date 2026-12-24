@@ -50,7 +50,7 @@ class ActivityJourneyTest {
     fun recentToActivityAndReview() {
         launch("review").use {
             awaitText("Recent")
-            val neutral = hasText("Imported purchase ", substring = true) and hasText("$50.00")
+            val neutral = hasText("Imported purchase ", substring = true) and hasText("$50")
             val original = "Imported purchase " + "with a long description ".repeat(8)
             compose.onNode(neutral).assertIsDisplayed().assert(hasText(original))
             compose.onNodeWithText("Metro pass").performScrollTo().assertIsDisplayed()
@@ -67,8 +67,8 @@ class ActivityJourneyTest {
                 .assert(hasText("Assigned to December 2026", substring = true))
             assertMetroHierarchy(inActivity = true)
             // A prefetched Building fee also costs $50. Check the unassigned purchase itself.
-            compose.onNode(hasText(original) and hasText("−$50.00")).assertDoesNotExist()
-            compose.onNode(hasText(original) and hasText("+$50.00")).assertDoesNotExist()
+            compose.onNode(hasText(original) and hasText("−$50")).assertDoesNotExist()
+            compose.onNode(hasText(original) and hasText("+$50")).assertDoesNotExist()
             compose.onNode(neutral).performClick()
             awaitText("Edit entry")
             compose.onNode(hasSetTextAction() and hasText("Imported purchase " + "with a long description ".repeat(8)))
@@ -80,13 +80,13 @@ class ActivityJourneyTest {
             compose.waitUntil(10_000) { compose.onAllNodesWithText(notice).fetchSemanticsNodes().isEmpty() }
             compose.onNodeWithText("Review on web", substring = true).assertDoesNotExist()
             tab.assertIsSelected()
-            val metro = compose.onNode(hasText("Metro pass") and hasText("−$28.00"))
-            val cashback = compose.onNode(hasText("Cashback") and hasText("+$25.00"))
-            val groceries = compose.onNode(hasText("Groceries") and hasText("−$45.20"))
+            val metro = compose.onNode(hasText("Metro pass") and hasText("−$28"))
+            val cashback = compose.onNode(hasText("Cashback") and hasText("+$25"))
+            val groceries = compose.onNode(hasText("Groceries") and hasText("−$45"))
             assertTrue(metro.assertIsDisplayed().getUnclippedBoundsInRoot().bottom <=
                 cashback.assertIsDisplayed().getUnclippedBoundsInRoot().top)
             assertTrue(cashback.getUnclippedBoundsInRoot().bottom <= groceries.assertIsDisplayed().getUnclippedBoundsInRoot().top)
-            val last = hasText("Paycheck") and hasText("+$2,100.00")
+            val last = hasText("Paycheck") and hasText("+$2,100")
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(last)
             val bounds = compose.onNode(last).assertIsDisplayed().getUnclippedBoundsInRoot()
             assertTrue(bounds.bottom <= tab.getUnclippedBoundsInRoot().top)

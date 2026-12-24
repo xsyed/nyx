@@ -75,7 +75,7 @@ internal fun Trace(month: Month, format: DisplayFormat, selected: Int?, select: 
                 Modifier.matchParentSize().testTag("balanceTrace").semantics {
                     contentDescription = "Daily balances, ${format.month(month.period)}"
                     stateDescription = if (day == null) "Monthly balance" else
-                        (listOf(format.day(day.date), format.money(day.closing, true)) + notes).joinToString(", ")
+                        (listOf(format.day(day.date), format.money(day.closing)) + notes).joinToString(", ")
                     onClick(if (selected == null) "Inspect last day" else "Unpin") {
                         select(if (selected == null) days.lastIndex else null)
                         true

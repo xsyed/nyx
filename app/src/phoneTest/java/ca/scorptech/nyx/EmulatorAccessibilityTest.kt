@@ -45,9 +45,11 @@ internal class EmulatorAccessibilityTest : EmulatorSessionHarness(
     }
 
     // Inspect the actual text layout, even when the row groups its children for TalkBack.
-    private fun legible(label: String): TextLayoutResult {
+    private fun legible(label: String, inActivity: Boolean = false): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText(label, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        // Recent is still present in the unmerged tree when Activity is on screen.
+        val matcher = if (inActivity) hasText(label) and hasAnyAncestor(hasScrollToIndexAction()) else hasText(label)
+        compose.onNode(matcher, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
         val layout = results.single()
         assertFalse(
@@ -66,7 +68,7 @@ internal class EmulatorAccessibilityTest : EmulatorSessionHarness(
         session(date = LocalDate.parse(stream.today), respond = { _, _, _ -> stream }) {
             unlock()
             checkDock("Balance")
-            val monthly = compose.onNodeWithContentDescription("Monthly balance, December 2026, $1,660.00")
+            val monthly = compose.onNodeWithContentDescription("Monthly balance, December 2026, $1,660")
             val bounds = monthly.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
             val profile = compose.onNodeWithContentDescription("Account").assertIsDisplayed()
                 .assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
@@ -74,10 +76,10 @@ internal class EmulatorAccessibilityTest : EmulatorSessionHarness(
 
             val trace = compose.onNodeWithContentDescription("Daily balances, December 2026")
             trace.performSemanticsAction(SemanticsActions.OnClick)
-            compose.onNodeWithContentDescription("Daily balance, Dec 24, $1,660.00").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Daily balance, Dec 24, $1,660").assertIsDisplayed()
             val actions = trace.fetchSemanticsNode().config[SemanticsActions.CustomActions]
             compose.runOnIdle { assertTrue(actions.single { it.label == "Previous day" }.action()) }
-            compose.onNodeWithContentDescription("Daily balance, Dec 23, $1,708.20").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Daily balance, Dec 23, $1,708").assertIsDisplayed()
             trace.performSemanticsAction(SemanticsActions.OnClick)
             monthly.assertIsDisplayed()
             val expenses = legible("Expenses")
@@ -91,15 +93,15 @@ internal class EmulatorAccessibilityTest : EmulatorSessionHarness(
             checkDock("Activity")
             compose.onNodeWithText("Thursday · Dec 24").assertIsDisplayed()
                 .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
-            compose.onNode(hasText("Metro pass") and hasText("Transport") and hasText("−$28.00"))
+            compose.onNode(hasText("Metro pass") and hasText("Transport") and hasText("−$28"))
                 .assertIsDisplayed().assertHasNoClickAction()
-            legible("−$28.00")
-            legible("+$25.00")
+            legible("−$28", inActivity = true)
+            legible("+$25", inActivity = true)
 
             tab("Insights").performClick()
             checkDock("Insights")
             compose.onNode(hasContentDescription("Housing") and isSelected()).assertIsDisplayed()
-            legible("43%")
+            compose.onNodeWithText("%", substring = true).assertDoesNotExist()
             legible("$1,100")
             compose.onNodeWithTag("categoryRail").performScrollToNode(hasContentDescription("Food"))
             compose.mainClock.autoAdvance = false

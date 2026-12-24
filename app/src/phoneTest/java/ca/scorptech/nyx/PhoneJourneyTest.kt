@@ -47,7 +47,7 @@ class PhoneJourneyTest {
     private fun awaitBalance(timeout: Long = 240_000) {
         val locale = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.locales[0]
         val format = DisplayFormat(locale)
-        val label = "Monthly balance, ${format.month(YearMonth.now().toString())}, ${format.money(77000, true)}"
+        val label = "Monthly balance, ${format.month(YearMonth.now().toString())}, ${format.money(77000)}"
         // The external browser can temporarily leave the app without a Compose root.
         compose.waitUntil(timeout) {
             compose.onAllNodesWithContentDescription(label).fetchSemanticsNodes(false).isNotEmpty()
@@ -69,13 +69,14 @@ class PhoneJourneyTest {
     @Test fun privacyCoverPrecedesFinancialContent() {
         ActivityScenario.launch(MainActivity::class.java).use {
             awaitControl("Unlock Nyx")
+            compose.onNodeWithText("Unlock Nyx").assertIsNotEnabled()
             compose.onNodeWithContentDescription("Monthly balance", substring = true).assertDoesNotExist()
             compose.onNodeWithText("Income", substring = true).assertDoesNotExist()
             compose.onNodeWithText("Expenses", substring = true).assertDoesNotExist()
             it.recreate()
             awaitControl("Unlock Nyx")
             compose.onNodeWithContentDescription("Monthly balance", substring = true).assertDoesNotExist()
-            compose.onNodeWithText("Unlock Nyx").performClick()
+            compose.onNodeWithText("Unlock Nyx").assertIsNotEnabled()
             awaitBalance()
         }
     }

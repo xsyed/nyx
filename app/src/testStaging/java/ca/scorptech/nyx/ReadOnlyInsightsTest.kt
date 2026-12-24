@@ -42,7 +42,7 @@ class ReadOnlyInsightsTest {
         val stream = snapshot("stream")
         assertEquals("Housing", stream.spending.focus(null)?.label)
         val travel = stream.spending.buckets.single { it.label == "Travel" }
-        assertEquals("8%", stream.spending.share(travel.amount))
+        assertEquals(20500L, travel.amount)
         assertEquals("Flight to Lisbon", stream.spendingEntries(travel.key).single().description)
         assertEquals(101100L, stream.budgets.left)
         assertEquals(-4000L, stream.budgets.lines.single { it.category.name == "Transport" }.remaining)
@@ -85,7 +85,7 @@ class ReadOnlyInsightsTest {
         assertEquals(food.key, state.choice)
         assertEquals(food.key, state.detail)
         assertEquals(food.copy(amount = 0), january.spending.focus(state.choice))
-        assertNull(january.spending.share(0))
+        assertNull(january.spending.focus(null))
         assertTrue(january.spendingEntries(food.key).isEmpty())
         shell.back()
         assertNull(state.detail)
@@ -120,7 +120,7 @@ class ReadOnlyInsightsTest {
         phone.refresh()
         runCurrent()
         assertEquals(other.key, state.choice)
-        assertEquals("0%", month.spending.share(other.amount))
+        assertEquals(0L, month.spending.focus(state.choice)?.amount)
         assertEquals(204L, month.spendingEntries(0).single().id)
 
         response = month.copy(spending = month.spending.copy(

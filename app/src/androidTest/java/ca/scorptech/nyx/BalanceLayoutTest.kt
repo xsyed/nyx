@@ -32,7 +32,7 @@ class BalanceLayoutTest {
         compose.setContent {
             NyxTheme { NyxShell(state, Locale.US, shell, step = {}, refresh = {}, signOut = {}) }
         }
-        val amount = compose.onNodeWithContentDescription("Monthly balance, December 2026, -$99,999,999.99")
+        val amount = compose.onNodeWithContentDescription("Monthly balance, December 2026, -$99,999,999")
             .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val profile = compose.onNodeWithContentDescription("Account")
             .assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)

@@ -23,7 +23,7 @@ internal class EmulatorInsightsTest : EmulatorSessionHarness() {
     private fun planet(name: String) = compose.onNode(hasContentDescription(name) and hasClickAction())
 
     private fun inertPurchase() {
-        compose.onNode(hasText("Market") and hasText("−$45.00") and
+        compose.onNode(hasText("Market") and hasText("−$45") and
             hasText("Food · Jan 1, 2027 · Assigned to December 2026"))
             .assertIsDisplayed().assertHasNoClickAction().performTouchInput { click() }
         compose.onNodeWithText("Edit entry").assertDoesNotExist()
@@ -69,7 +69,8 @@ internal class EmulatorInsightsTest : EmulatorSessionHarness() {
             planet("Food").assertIsSelected()
             planet("Travel").performClick()
             planet("Travel").assertIsSelected()
-            visible("0%")
+            visible("$0")
+            compose.onNodeWithText("%", substring = true).assertDoesNotExist()
             visible("All").performClick()
             val search = compose.onNodeWithTag("categorySearch")
             search.performTextInput("missing")
@@ -78,7 +79,8 @@ internal class EmulatorInsightsTest : EmulatorSessionHarness() {
             compose.onNode(hasText("Food") and hasText("$45")).performClick()
             search.assertDoesNotExist()
             planet("Food").assertIsSelected()
-            visible("100%")
+            compose.onNode(hasTextExactly("$45")).assertIsDisplayed()
+            compose.onNodeWithText("%", substring = true).assertDoesNotExist()
             visible("View entries").performClick()
             compose.onNodeWithTag("spendingBack").assertTextEquals("Insights")
             inertPurchase()

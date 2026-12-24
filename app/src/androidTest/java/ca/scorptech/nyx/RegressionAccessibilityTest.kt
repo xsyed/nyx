@@ -100,17 +100,17 @@ class RegressionAccessibilityTest {
             }
         }
         compose.runOnIdle { model.foreground() }
-        val balance = compose.onNodeWithContentDescription("Monthly balance, December 2026, -$99,995,799.99")
+        val balance = compose.onNodeWithContentDescription("Monthly balance, December 2026, -$99,995,799")
         val bounds = balance.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val profile = compose.onNodeWithContentDescription("Account")
             .assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         assertTrue(bounds.width > 0 && bounds.right <= profile.fetchSemanticsNode().boundsInRoot.left)
         compose.onNodeWithTag("balanceTrace").performSemanticsAction(SemanticsActions.OnClick)
-        compose.onNodeWithContentDescription("Daily balance, Dec 24, -$99,995,799.99").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Daily balance, Dec 24, -$99,995,799").assertIsDisplayed()
         val label = layout("Expenses")
         assertEquals(1.6f, label.layoutInput.density.fontScale, 0.01f)
         assertEquals(Color.White, label.layoutInput.style.color)
-        val total = "−$99,999,999.99"
+        val total = "−$99,999,999"
         val amount = layout(total)
         assertFalse(
             "Expenses overflow at ${amount.layoutInput.style.fontSize} in ${amount.size}, " +
@@ -125,7 +125,7 @@ class RegressionAccessibilityTest {
         compose.onNodeWithContentDescription("Description").performTextReplacement("First owner draft")
         compose.onNodeWithContentDescription("Description").assert(hasText("First owner draft"))
         compose.runOnIdle { model.changeOwner(2L) }
-        compose.onNodeWithContentDescription("Monthly balance, December 2026, $0.00").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Monthly balance, December 2026, $0").assertIsDisplayed()
         compose.onNodeWithText("First owner draft").assertDoesNotExist()
         compose.onNodeWithText("Edit entry").assertDoesNotExist()
         compose.onNodeWithText("Metro pass").assertDoesNotExist()
@@ -172,11 +172,11 @@ class RegressionAccessibilityTest {
         } finally {
             november.complete(Unit)
         }
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("$613.60").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("$613").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("October 2026").assertIsDisplayed()
-        compose.onNodeWithText("$613.60").assertIsDisplayed()
+        compose.onNodeWithText("$613").assertIsDisplayed()
         compose.onNode(hasContentDescription("Food") and isSelected()).assertIsDisplayed()
-        compose.onNodeWithText("$598.01").assertDoesNotExist()
+        compose.onNodeWithText("$598").assertDoesNotExist()
         previous.assertIsNotEnabled()
     }
 

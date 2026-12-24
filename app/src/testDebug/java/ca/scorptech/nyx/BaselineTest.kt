@@ -26,7 +26,7 @@ class BaselineTest {
         assertEquals(300000L, month.budgets.allocated)
         assertEquals(101100L, month.budgets.left)
         assertEquals("Housing", month.spending.buckets.maxBy { it.amount }.category?.name)
-        assertEquals("$1,660.00", DisplayFormat(baseline.locale).money(month.summary.net, cents = true))
+        assertEquals("$1,660", DisplayFormat(baseline.locale).money(month.summary.net))
 
         val starts = mapOf(
             "balance" to Tab.Balance, "activity" to Tab.Activity, "housing" to Tab.Insights,

@@ -78,7 +78,7 @@ internal class EmulatorPerformanceTest : EmulatorSessionHarness(
             assertEquals(initialReads, reads.size)
             compose.runOnIdle { allowUnlock = true }
             val unlock = visible("Unlock Nyx")
-            val label = "Monthly balance, ${format.month(month.period)}, ${format.money(month.summary.net, true)}"
+            val label = "Monthly balance, ${format.month(month.period)}, ${format.money(month.summary.net)}"
             val start = SystemClock.elapsedRealtime()
             unlock.performClick()
             compose.onNodeWithContentDescription(label).assertIsDisplayed()
@@ -86,17 +86,18 @@ internal class EmulatorPerformanceTest : EmulatorSessionHarness(
             val balanceMs = SystemClock.elapsedRealtime() - start
             readOnlyTab("Balance")
             compose.onNodeWithTag("balanceTrace").assertIsDisplayed()
-            assertEquals(initialPrompts + 1, prompts)
+            // The harness cancels the initial automatic prompt before timing the manual retry.
+            assertEquals(initialPrompts + 2, prompts)
             assertEquals(initialReads + 1, reads.size)
 
             tab("Activity").performClick()
             readOnlyTab("Activity")
             val first = month.entries.first()
-            compose.onNode(hasText(first.description) and hasText("−" + format.money(first.amount, true)))
+            compose.onNode(hasText(first.description) and hasText("−" + format.money(first.amount)))
                 .assertIsDisplayed().assertHasNoClickAction()
             val last = month.entries.last()
             val sign = if (last.direction == "income") "+" else "−"
-            val end = compose.onNode(hasText(last.description) and hasText(sign + format.money(last.amount, true)))
+            val end = compose.onNode(hasText(last.description) and hasText(sign + format.money(last.amount)))
             val list = compose.onNode(hasScrollToIndexAction())
             val scrollStart = SystemClock.elapsedRealtime()
             list.performTouchInput { swipeUp() }

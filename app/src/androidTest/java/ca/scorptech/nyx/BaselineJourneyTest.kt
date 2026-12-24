@@ -7,6 +7,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,13 +23,19 @@ class BaselineJourneyTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals("ca.scorptech.nyx.debug", context.packageName)
         assertEquals("Nyx", context.applicationInfo.loadLabel(context.packageManager).toString())
-        val balance = "Monthly balance, December 2026, $1,660.00"
+        val balance = "Monthly balance, December 2026, $1,660"
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitUntil(timeoutMillis = 10_000) {
                 compose.onAllNodesWithContentDescription(balance).fetchSemanticsNodes().isNotEmpty()
             }
             tab("Balance").assertIsSelected()
-            compose.onNodeWithContentDescription(balance).assertIsDisplayed()
+            val net = compose.onNodeWithContentDescription(balance).assertIsDisplayed().getUnclippedBoundsInRoot()
+            val chart = compose.onNodeWithTag("balanceTrace").assertIsDisplayed().getUnclippedBoundsInRoot()
+            for ((label, amount) in listOf("Income" to "+$4,200", "Expenses" to "−$2,540")) {
+                val heading = compose.onNode(hasTextExactly(label)).assertIsDisplayed().getUnclippedBoundsInRoot()
+                val figure = compose.onNodeWithText(amount).assertIsDisplayed().getUnclippedBoundsInRoot()
+                assertTrue(net.bottom <= heading.top && heading.bottom <= figure.top && figure.bottom <= chart.top)
+            }
             compose.onNodeWithText("$1,011 left").assertIsDisplayed()
             compose.onNodeWithText("Groceries").assertDoesNotExist()
 
@@ -36,11 +43,11 @@ class BaselineJourneyTest {
             compose.onNodeWithContentDescription(balance).assertDoesNotExist()
             compose.onNodeWithText("Thursday · Dec 24").assertIsDisplayed()
             compose.onNodeWithText("Groceries").assertIsDisplayed()
-            compose.onNodeWithText("−$45.20").assertIsDisplayed()
+            compose.onNodeWithText("−$45").assertIsDisplayed()
 
             tab("Insights").performClick().assertIsSelected()
             compose.onNodeWithText("Groceries").assertDoesNotExist()
-            compose.onNodeWithText("43%").assertIsDisplayed()
+            compose.onNodeWithText("%", substring = true).assertDoesNotExist()
             compose.onNodeWithText("$1,100").assertIsDisplayed()
             compose.onNodeWithText("Spending split").assertIsDisplayed()
 

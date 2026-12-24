@@ -93,7 +93,7 @@ internal class PhoneSession(private val context: Context) : PhoneAccess {
     }
 }
 
-internal fun unlock(activity: FragmentActivity, result: (Boolean) -> Unit) {
+internal fun unlockPrompt(activity: FragmentActivity, result: (Boolean) -> Unit): () -> Unit {
     val prompt = BiometricPrompt(activity, activity.mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
         override fun onAuthenticationSucceeded(authentication: BiometricPrompt.AuthenticationResult) = result(true)
         override fun onAuthenticationError(errorCode: Int, errString: CharSequence) = result(false)
@@ -102,5 +102,5 @@ internal fun unlock(activity: FragmentActivity, result: (Boolean) -> Unit) {
         .setTitle("Unlock Nyx")
         .setAllowedAuthenticators(BIOMETRIC_STRONG or DEVICE_CREDENTIAL)
         .build()
-    prompt.authenticate(info)
+    return { prompt.authenticate(info) }
 }

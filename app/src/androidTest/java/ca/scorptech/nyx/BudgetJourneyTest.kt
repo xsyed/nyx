@@ -51,7 +51,7 @@ class BudgetJourneyTest {
         awaitText("Recent")
 
         compose.onNodeWithText("Insights").performClick()
-        awaitText("43%")
+        awaitText("$1,100")
         compose.onNodeWithText("Budgets").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Next month").performClick()
         awaitText("Budget · $45 of $45")

@@ -88,41 +88,13 @@ internal fun Orb(icon: ImageVector, color: Color, diameter: Dp) {
 
 @Composable
 internal fun CategoryIcon(name: String, orb: Boolean = false, id: Long? = null) {
-    val (icon, tint) = when (name) {
-        "Transport" -> Icons.Outlined.Train to Color(0xFF66BBFF)
-        "Income" -> Icons.Outlined.AccountBalanceWallet to Mint
-        "Food" -> Icons.Outlined.Restaurant to Color(0xFFFFC788)
-        "Gifts" -> Icons.Outlined.CardGiftcard to Color(0xFFFF9888)
-        "Housing" -> Icons.Outlined.Home to Ice
-        "Travel" -> Icons.Outlined.Flight to Color(0xFF51F9DE)
-        "Books" -> Icons.Outlined.MenuBook to Color(0xFF859CFC)
-        "Childcare" -> Icons.Outlined.ChildCare to Color(0xFF9AA8FF)
-        "Clothes" -> Icons.Outlined.Checkroom to Color(0xFF88E6EC)
-        "Coffee" -> Icons.Outlined.LocalCafe to Color(0xFFFFDFA3)
-        "Concerts" -> Icons.Outlined.ConfirmationNumber to Color(0xFFF8D580)
-        "Dining out" -> Icons.Outlined.DinnerDining to Color(0xFFFDAA80)
-        "Donations" -> Icons.Outlined.FavoriteBorder to Color(0xFF74D8E2)
-        "Education" -> Icons.Outlined.School to Color(0xFFA4B6FF)
-        "Electricity" -> Icons.Outlined.Bolt to Coral
-        "Fitness" -> Icons.Outlined.FitnessCenter to Mint
-        "Health" -> Icons.Outlined.MonitorHeart to Mint
-        "Hobbies" -> Icons.Outlined.Palette to Ice
-        "Insurance" -> Icons.Outlined.Shield to Color(0xFFBFD6EB)
-        "Internet" -> Icons.Outlined.Wifi to Color(0xFFA3F6FF)
-        "Personal care" -> Icons.Outlined.Spa to Coral
-        "Pets" -> Icons.Outlined.Pets to Color(0xFFFAB680)
-        "Phone" -> Icons.Outlined.Smartphone to Color(0xFF55C6FE)
-        "Subscriptions" -> Icons.Outlined.Subscriptions to Ice
-        "Other" -> Icons.Outlined.MoreHoriz to Mist
-        "Unassigned" -> Icons.Outlined.Remove to Mist
-        else -> {
-            if (id != null) {
-                MiniPlanet(id, if (orb) null else name, orb)
-                return
-            }
-            Icons.Outlined.RadioButtonUnchecked to Mist
-        }
+    val symbol = remember(name) { categorySymbol(name) }
+    if (symbol == null && id != null) {
+        MiniPlanet(id, if (orb) null else name, orb)
+        return
     }
+    val icon = symbol?.icon?.invoke() ?: Icons.Outlined.RadioButtonUnchecked
+    val tint = symbol?.tint ?: Mist
     if (!orb) {
         Icon(icon, name, Modifier.size(20.dp), tint)
         return
@@ -146,17 +118,16 @@ internal fun CategoryIcon(name: String, orb: Boolean = false, id: Long? = null) 
     }
 }
 
-private const val DescriptionLimit = 20
-
 // Count user-visible characters, including the ellipsis. Most imports need no Unicode segmentation.
-internal fun descriptionPreview(description: String): String {
-    if (description.length <= DescriptionLimit) return description
-    if ((0..DescriptionLimit).all { description[it] in ' '..'~' }) {
-        return description.take(DescriptionLimit - 1) + "…"
+internal fun descriptionPreview(description: String, recent: Boolean = false): String {
+    val limit = if (recent) 20 else 30
+    if (description.length <= limit) return description
+    if ((0..limit).all { description[it] in ' '..'~' }) {
+        return description.take(limit - 1) + "…"
     }
     val boundaries = BreakIterator.getCharacterInstance(Locale.ROOT)
     boundaries.setText(description)
-    val end = boundaries.next(DescriptionLimit - 1)
+    val end = boundaries.next(limit - 1)
     if (end == BreakIterator.DONE || boundaries.next(2) == BreakIterator.DONE) return description
     return description.substring(0, end) + "…"
 }
@@ -175,7 +146,7 @@ internal fun LedgerEntryRow(
     entry: Entry, format: DisplayFormat, period: String, recent: Boolean = false, onOpen: ((Long) -> Unit)?,
 ) {
     TransactionRow(entry, format, onOpen, title = entry.categoryLabel) {
-        val preview = remember(entry.description) { descriptionPreview(entry.description) }
+        val preview = remember(entry.description, recent) { descriptionPreview(entry.description, recent) }
         val outsideMonth = !entry.date.startsWith(period)
         val accessible = if (preview == entry.description) Modifier else
             Modifier.clearAndSetSemantics { text = AnnotatedString(entry.description) }
@@ -226,9 +197,10 @@ private fun TransactionRow(
         else -> Mist to ""
     }
     val stacked = largeText
-    val value = remember(format, entry.amount, sign) { sign + format.money(entry.amount, cents = true) }
+    val value = remember(format, entry.amount, sign) { sign + format.money(entry.amount) }
     val amount: @Composable () -> Unit = {
-        Text(value, color = color, fontFamily = Figures, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(value, modifier = if (stacked) Modifier.fillMaxWidth() else Modifier,
+            color = color, fontFamily = Figures, fontSize = 14.sp, fontWeight = FontWeight.Medium)
     }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp)

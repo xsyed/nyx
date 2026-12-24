@@ -158,7 +158,6 @@ internal fun SpendingDetail(
                 Box(Modifier.clearAndSetSemantics { }) { InsightIcon(bucket.label, bucket.category?.id) }
                 Text(bucket.label, Modifier.weight(1f).padding(horizontal = 9.dp),
                     fontWeight = FontWeight.Medium, fontSize = 16.sp)
-                month.spending.share(bucket.amount)?.let { Text("$it of spending", color = Mist, fontSize = 14.sp) }
             }
             Text(format.money(bucket.amount), Modifier.padding(top = 6.dp, bottom = 24.dp),
                 fontFamily = Figures, fontSize = 42.sp, letterSpacing = (-1.5).sp)

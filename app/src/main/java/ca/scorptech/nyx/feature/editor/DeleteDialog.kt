@@ -37,7 +37,7 @@ internal fun DeleteDialog(
     Dialog(onDismissRequest = keep, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val safeAction = remember { FocusRequester() }
         val shape = RoundedCornerShape(26.dp)
-        val amount = DisplayFormat(locale).money(saved.amount, cents = true)
+        val amount = DisplayFormat(locale).exactMoney(saved.amount)
         Column(
             Modifier.widthIn(max = 420.dp).fillMaxWidth(.84f)
                 .background(Brush.verticalGradient(listOf(Color(0xFF241F38), Color(0xFF12111F))), shape)

@@ -35,9 +35,13 @@ internal class DisplayFormat(private val locale: Locale) {
         return percent.format(budget.covered.toDouble() / budget.allocated) + " used"
     }
 
-    // Plain list labels do not need the headline's fraction bounds.
-    fun money(amount: Long, cents: Boolean = false): String =
-        formatter(amount, cents).format(BigDecimal.valueOf(amount, 2))
+    // Divide signed hundredths before formatting to truncate toward zero, even for large totals.
+    private fun showFraction(amount: Long) = amount != 0L && amount in -99L..99L
+
+    fun money(amount: Long): String =
+        if (showFraction(amount)) exactMoney(amount) else whole.format(amount / 100)
+
+    fun exactMoney(amount: Long): String = fractional.format(BigDecimal.valueOf(amount, 2))
 
     // DisplayFormat belongs to the screen. Reuse its locale formatters as rows enter the viewport.
     private fun moneyFormat(digits: Int): NumberFormat {
@@ -52,12 +56,10 @@ internal class DisplayFormat(private val locale: Locale) {
     private val whole = moneyFormat(0)
     private val fractional = moneyFormat(2)
 
-    private fun formatter(amount: Long, cents: Boolean) =
-        if (amount % 100 != 0L || (cents && currency?.defaultFractionDigits != 0)) fractional else whole
-
-    fun formattedMoney(amount: Long, cents: Boolean): FormattedMoney {
+    fun formattedMoney(amount: Long): FormattedMoney {
+        if (!showFraction(amount)) return FormattedMoney(money(amount), null)
         val fraction = FieldPosition(NumberFormat.FRACTION_FIELD)
-        val text = formatter(amount, cents).format(BigDecimal.valueOf(amount, 2), StringBuffer(), fraction).toString()
+        val text = fractional.format(BigDecimal.valueOf(amount, 2), StringBuffer(), fraction).toString()
         val range = if (fraction.endIndex > fraction.beginIndex && fraction.beginIndex > 0) {
             (fraction.beginIndex - 1) until fraction.endIndex
         } else null
