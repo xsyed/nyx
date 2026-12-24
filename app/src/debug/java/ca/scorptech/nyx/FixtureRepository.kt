@@ -14,7 +14,7 @@ import kotlinx.serialization.json.*
 internal class FixtureRepository(private val assets: AssetManager, private val fixture: String? = null) : MonthRepository {
     private val failNext = AtomicBoolean(fixture == "load-error")
     private val firstWrite = AtomicBoolean(true)
-    private val failReload = AtomicBoolean(fixture == "save-retry")
+    private val failReload = AtomicBoolean(fixture == "save-retry" || fixture == "delete-retry")
     @Volatile var reviewed = false
 
     private fun source(name: String) = assets.open(name).bufferedReader().use { it.readText() }
@@ -72,14 +72,18 @@ internal class FixtureRepository(private val assets: AssetManager, private val f
                 "save-expired" -> return@withContext SaveResult.Failure.Expired
                 "save-rejected" -> return@withContext SaveResult.Invalid(
                     mapOf(Field.Description to "Check the description."))
-                "save-conflict" -> if (request is SaveRequest.Edit) {
+                "save-conflict", "delete-conflict" -> if (request is SaveRequest.Existing) {
                     ledger.save(ownerId, SaveRequest.Edit("web", request.entryId, request.expectedVersion,
                         description = "Web purchase"))
+                }
+                "delete-missing" -> if (request is SaveRequest.Delete) {
+                    ledger.save(ownerId, request.copy(key = "web"))
                 }
             }
             val result = ledger.save(ownerId, request)
             if (result is SaveResult.Receipt) {
-                if (first && (fixture == "save-error" || fixture == "save-retry")) throw IOException()
+                if (first && (fixture == "save-error" || fixture == "save-retry" || fixture == "delete-retry"))
+                    throw IOException()
                 if (failReload.getAndSet(false)) failNext.set(true)
             }
             result

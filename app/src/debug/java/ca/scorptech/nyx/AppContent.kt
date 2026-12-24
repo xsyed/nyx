@@ -91,6 +91,10 @@ internal fun MainActivity.AppContent() {
                 when (fixture) {
                     "add" -> model.shell.editor.add(month, locale)
                     "edit" -> model.shell.editor.open(month, 12001L, locale)
+                    "delete" -> {
+                        model.shell.editor.open(month, 12001L, locale)
+                        model.shell.editor.askDelete()
+                    }
                     "save-error" -> {
                         model.shell.editor.open(month, 12003L, locale)
                         model.shell.editor.edit("Metro pass", 3300L)

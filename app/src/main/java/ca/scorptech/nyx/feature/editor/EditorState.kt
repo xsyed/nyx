@@ -6,6 +6,7 @@ import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
+import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -25,13 +26,15 @@ internal data class EntryDraft(
     val category: Category? = original?.category,
     val account: Account? = original?.account,
     val attempted: Boolean = false,
+    val confirmingDelete: Boolean = false,
     val pending: SaveRequest? = null,
     val saving: Boolean = false,
     val failure: SaveResult.Failure? = null,
     val rejected: Map<Field, String> = emptyMap(),
 ) {
     val conflict = failure == SaveResult.Failure.Changed || failure == SaveResult.Failure.Missing
-    val frozen = pending != null || conflict
+    val deleting = pending is SaveRequest.Delete
+    val frozen = confirmingDelete || pending != null || conflict
     val amount = AmountFormat(amountLocale).parse(rawAmount)
     val categories = choices.categories.filter { it.direction == direction }
     val shortcuts = choices.recentCategoryIds.distinct().mapNotNull { id ->
@@ -122,9 +125,31 @@ internal class EditorState {
         copy(direction = value, category = category?.takeIf { it.direction == value })
     }
 
+    fun askDelete() = update {
+        if (original != null && !frozen) copy(confirmingDelete = true) else this
+    }
+
+    fun keep() = update { copy(confirmingDelete = false) }
+
+    fun beginDelete(ownerId: Long): SaveRequest.Delete? {
+        val draft = current.value ?: return null
+        val saved = draft.original ?: return null
+        if (draft.ownerId != ownerId || draft.saving || draft.conflict) return null
+        val request = when (val pending = draft.pending) {
+            is SaveRequest.Delete -> pending
+            null -> if (draft.confirmingDelete) {
+                SaveRequest.Delete(UUID.randomUUID().toString(), saved.id, saved.version)
+            } else return null
+            else -> return null
+        }
+        current.value = draft.copy(confirmingDelete = false, pending = request, saving = true, failure = null)
+        return request
+    }
+
     fun beginSave(ownerId: Long): SaveRequest? {
         val draft = current.value ?: return null
-        if (draft.ownerId != ownerId || draft.saving || draft.conflict) return null
+        if (draft.ownerId != ownerId || draft.saving || draft.conflict ||
+            draft.confirmingDelete || draft.deleting) return null
         if (draft.pending == null && draft.errors.isNotEmpty()) {
             current.value = draft.copy(attempted = true)
             return null

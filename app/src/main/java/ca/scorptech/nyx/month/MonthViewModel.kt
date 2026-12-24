@@ -24,6 +24,7 @@ internal fun interface MonthRepository {
 }
 
 internal enum class LoadStatus { Loading, Ready, Stale, Retrying, Failed }
+internal enum class ConfirmedChange { Saved, Deleted }
 
 internal data class MonthState(
     val ownerId: Long,
@@ -33,8 +34,10 @@ internal data class MonthState(
     val snapshot: Month? = null,
     val direction: Int = 0,
     val status: LoadStatus = LoadStatus.Loading,
-    val savedAwaitingRead: Boolean = false,
-)
+    val awaitingRead: ConfirmedChange? = null,
+) {
+    val savedAwaitingRead get() = awaitingRead != null
+}
 
 /** Main-thread events. The editor and tab navigation live outside the read lifecycle. */
 internal class MonthViewModel(
@@ -44,7 +47,7 @@ internal class MonthViewModel(
     private val dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
     start: Tab = Tab.Balance,
 ) : ViewModel() {
-    val shell = ShellState(start, ::save)
+    val shell = ShellState(start, ::save, ::delete)
     private val current = MutableStateFlow<MonthState?>(MonthState(ownerId, YearMonth.now(clock)))
     val state = current.asStateFlow()
     private var generation = 0L
@@ -91,10 +94,18 @@ internal class MonthViewModel(
     }
 
     fun save() {
+        submit(shell.editor::beginSave)
+    }
+
+    fun delete() {
+        submit(shell.editor::beginDelete)
+    }
+
+    private fun submit(begin: (Long) -> SaveRequest?) {
         val active = current.value ?: return
         if (active.status != LoadStatus.Ready) return
         val editor = shell.editor
-        val operation = editor.beginSave(active.ownerId) ?: return
+        val operation = begin(active.ownerId) ?: return
         val token = generation
         write = viewModelScope.launch(dispatcher) {
             val result = try {
@@ -117,7 +128,8 @@ internal class MonthViewModel(
                         return@launch
                     }
                     editor.clear()
-                    load(active.copy(savedAwaitingRead = true), active.period, LocalDate.now(clock))
+                    val change = if (operation is SaveRequest.Delete) ConfirmedChange.Deleted else ConfirmedChange.Saved
+                    load(active.copy(awaitingRead = change), active.period, LocalDate.now(clock))
                 }
                 is SaveResult.Invalid -> {
                     editor.reject(result)
@@ -157,7 +169,7 @@ internal class MonthViewModel(
             earliest = minOf(active.earliest, local),
             latest = maxOf(active.latest, local),
             snapshot = active.snapshot?.takeIf { target == active.period },
-            savedAwaitingRead = active.savedAwaitingRead && target == active.period,
+            awaitingRead = active.awaitingRead.takeIf { target == active.period },
             status = if (retrying) LoadStatus.Retrying else LoadStatus.Loading,
         )
         current.value = loading
@@ -173,7 +185,7 @@ internal class MonthViewModel(
                     earliest = minOf(first, target, local),
                     latest = maxOf(last, target, local),
                     snapshot = month,
-                    savedAwaitingRead = false,
+                    awaitingRead = null,
                     status = LoadStatus.Ready,
                 )
             } catch (cancelled: CancellationException) {

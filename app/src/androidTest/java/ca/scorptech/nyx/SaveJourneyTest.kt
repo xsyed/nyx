@@ -31,6 +31,91 @@ class SaveJourneyTest {
     private fun control(name: String) = compose.onNodeWithContentDescription(name)
     private val groceries = hasText("Groceries") and hasText("−$45.20")
 
+    private fun askDelete() {
+        control("Delete entry").performScrollTo().performClick()
+        await(hasText("Delete entry?"))
+        compose.onNodeWithText("Groceries · $45.20").assertIsDisplayed()
+        compose.onNodeWithText("This can’t be undone.").assertIsDisplayed()
+    }
+
+    private fun awaitRemoval() {
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(groceries).fetchSemanticsNodes().isEmpty() &&
+                compose.onAllNodesWithText("Reload totals").fetchSemanticsNodes().isEmpty()
+        }
+        action("Activity").assertIsSelected()
+        compose.onNodeWithText("Edit entry").assertDoesNotExist()
+        compose.onNode(groceries).assertDoesNotExist()
+        compose.onNode(hasText("Farmers market") and hasText("−$96.40")).assertIsDisplayed()
+    }
+
+    @Test
+    fun keepThenConfirmDelete() {
+        launch("delete-retry").use {
+            await(groceries)
+            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(2)
+            val neighbor = hasText("Cashback") and hasText("+$25.00")
+            val anchor = await(neighbor).fetchSemanticsNode().boundsInRoot.top
+            compose.onNode(groceries).performClick()
+            await(hasText("Edit entry"))
+            control("Amount").performTextReplacement("50.20")
+            control("Description").performTextReplacement("Draft purchase")
+            askDelete()
+            compose.onNodeWithText("Draft purchase · $50.20").assertDoesNotExist()
+            action("Keep").performClick()
+            compose.onNodeWithText("Delete entry?").assertDoesNotExist()
+            control("Amount").assert(hasText("50.20")).assertIsEnabled()
+            control("Description").assert(hasText("Draft purchase")).assertIsEnabled()
+            compose.onNodeWithText("Delete unconfirmed").assertDoesNotExist()
+            action("Save changes").assertIsEnabled()
+
+            askDelete()
+            action("Delete").performClick()
+            await(hasText("Delete unconfirmed"))
+            control("Amount").assert(hasText("50.20")).assertIsNotEnabled()
+            control("Description").assert(hasText("Draft purchase")).assertIsNotEnabled()
+            control("Delete entry").assertIsNotEnabled()
+            compose.onNodeWithText("Save changes").assertDoesNotExist()
+            compose.onNodeWithText("Reload totals").assertDoesNotExist()
+            action("Retry delete").performClick()
+            await(hasText("Deleted · Totals out of date"))
+            compose.onNodeWithText("Edit entry").assertDoesNotExist()
+            compose.onNodeWithText("Retry delete").assertDoesNotExist()
+            compose.onNode(groceries).assertIsDisplayed()
+            action("Reload totals").performClick()
+            awaitRemoval()
+            assertEquals(anchor, compose.onNode(neighbor).fetchSemanticsNode().boundsInRoot.top, 1f)
+            action("Balance").performClick()
+            await(hasContentDescription("Monthly balance, December 2026, $1,705.20"))
+            compose.onNodeWithText("−$2,494.80").assertIsDisplayed()
+            compose.onNodeWithText("$1,056.20 left").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun deleteConflictsRequireDiscardBeforeReload() {
+        for (missing in listOf(false, true)) {
+            launch(if (missing) "delete-missing" else "delete-conflict").use {
+                await(groceries).performClick()
+                await(hasText("Edit entry"))
+                control("Description").performTextReplacement("Phone draft")
+                askDelete()
+                action("Delete").performClick()
+                await(hasText(if (missing) "Entry deleted" else "Entry changed on the web"))
+                compose.onNodeWithText("Retry delete").assertDoesNotExist()
+                control("Delete entry").assertIsNotEnabled()
+                action("Reload").performClick()
+                action("Keep draft").performClick()
+                control("Description").assert(hasText("Phone draft")).assertIsNotEnabled()
+                action("Reload").performClick()
+                action("Discard and reload").performClick()
+                if (missing) awaitRemoval() else await(hasText("Web purchase") and hasText("−$45.20"))
+                compose.onNodeWithText("Phone draft").assertDoesNotExist()
+                compose.onNode(groceries).assertDoesNotExist()
+            }
+        }
+    }
+
     @Test
     fun saveRetryAndRefreshAllTabs() {
         launch("save-retry").use {

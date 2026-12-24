@@ -19,17 +19,28 @@ internal sealed interface SaveRequest {
         val accountId: Long?,
     ) : SaveRequest
 
+    sealed interface Existing : SaveRequest {
+        val entryId: Long
+        val expectedVersion: String
+    }
+
+    data class Delete(
+        override val key: String,
+        override val entryId: Long,
+        override val expectedVersion: String,
+    ) : Existing
+
     data class Edit(
         override val key: String,
-        val entryId: Long,
-        val expectedVersion: String,
+        override val entryId: Long,
+        override val expectedVersion: String,
         val date: String? = null,
         val description: String? = null,
         val amount: Long? = null,
         val direction: String? = null,
         val category: ChoiceChange? = null,
         val account: ChoiceChange? = null,
-    ) : SaveRequest
+    ) : Existing
 }
 
 internal fun EntryDraft.request(): SaveRequest {
@@ -51,13 +62,14 @@ internal fun EntryDraft.request(): SaveRequest {
 
 internal sealed interface SaveResult {
     data class Receipt(
-        val key: String, val action: String, val entryId: Long, val version: String,
+        val key: String, val action: String, val entryId: Long, val version: String?,
         val affectedPeriods: Set<String>,
     ) : SaveResult {
         fun matches(request: SaveRequest, period: String) =
-            key == request.key && version.isNotBlank() && period in affectedPeriods && when (request) {
-                is SaveRequest.Add -> action == "create" && entryId > 0
-                is SaveRequest.Edit -> action == "edit" && entryId == request.entryId
+            key == request.key && period in affectedPeriods && when (request) {
+                is SaveRequest.Add -> action == "create" && entryId > 0 && !version.isNullOrBlank()
+                is SaveRequest.Edit -> action == "edit" && entryId == request.entryId && !version.isNullOrBlank()
+                is SaveRequest.Delete -> action == "delete" && entryId == request.entryId && version == null
             }
     }
 
@@ -67,7 +79,7 @@ internal sealed interface SaveResult {
         Expired("Sign in again to save."),
         Changed("Entry changed on the web"),
         Missing("Entry deleted"),
-        Denied("You don’t have permission to save this entry."),
+        Denied("You don’t have permission to change this entry."),
         KeyMismatch("This request already belongs to another change."),
     }
 }

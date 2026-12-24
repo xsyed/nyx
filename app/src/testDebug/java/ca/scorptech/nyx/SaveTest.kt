@@ -65,6 +65,140 @@ class SaveTest {
     }
 
     @Test
+    fun deleteUsesSavedVersion() = runTest {
+        val server = Server(stream)
+        val model = launchModel(server)
+        val editor = model.shell.editor
+        editor.open(model.state.value!!.snapshot!!, groceries.id, Locale.US)
+        editor.edit("Draft purchase", 5020L)
+        val edited = editor.draft.value!!
+        editor.askDelete()
+        assertTrue(editor.draft.value!!.confirmingDelete)
+        assertEquals(groceries, editor.draft.value!!.original)
+        model.save()
+        editor.keep()
+        model.delete()
+        runCurrent()
+        assertEquals(edited, editor.draft.value)
+        assertTrue(server.writes.isEmpty())
+
+        // Even an invalid draft must never contribute fields to the deletion.
+        editor.editAmount("0")
+        editor.askDelete()
+        assertNull(editor.beginDelete(2L))
+        server.dropReply = true
+        model.delete()
+        model.delete()
+        runCurrent()
+        val request = server.writes.single() as SaveRequest.Delete
+        assertTrue(request.key.isNotBlank())
+        assertEquals(SaveRequest.Delete(request.key, groceries.id, groceries.version), request)
+        assertEquals(Failure.Unconfirmed, editor.draft.value!!.failure)
+        assertSame(request, editor.draft.value!!.pending)
+        assertEquals(1, server.reads.size)
+        editor.editDescription("Another change")
+        model.save()
+        runCurrent()
+        assertEquals("Draft purchase", editor.draft.value!!.description)
+        assertEquals(1, server.writes.size)
+        assertEquals(Failure.KeyMismatch, server.ledger.save(1, request.copy(entryId = 12002L)))
+        assertEquals(Failure.Denied, server.ledger.save(2, request))
+
+        server.offline = true
+        model.delete()
+        model.delete()
+        runCurrent()
+        assertEquals(2, server.writes.size)
+        assertSame(request, server.writes.last())
+        assertNull(editor.draft.value)
+        assertEquals(ConfirmedChange.Deleted, model.state.value!!.awaitingRead)
+        assertEquals(LoadStatus.Stale, model.state.value!!.status)
+        assertEquals(2, server.reads.size)
+        server.offline = false
+        model.refresh()
+        runCurrent()
+        assertEquals(2, server.writes.size)
+        assertEquals(List(3) { stream.period }, server.reads)
+        assertEquals(Tab.Activity, model.shell.tab.value)
+        assertNull(model.state.value!!.awaitingRead)
+        val month = model.state.value!!.snapshot!!
+        assertEquals(stream.entries.filterNot { it.id == groceries.id }, month.entries)
+        assertEquals(249480L, month.summary.expenses)
+        assertEquals(170520L, month.summary.net)
+        assertEquals(170520L, month.summary.daily.last().closing)
+        assertEquals(249480L, month.spending.total)
+        assertEquals(47480L, month.spending.focus(16L)!!.amount)
+        assertEquals(194380L, month.budgets.covered)
+        assertEquals(105620L, month.budgets.left)
+        assertNull(server.ledger.learnedCategory("Draft purchase"))
+    }
+
+    @Test
+    fun webChangesBlockDeletionAndNeverCreateAReplacement() = runTest {
+        for (missing in listOf(false, true)) {
+            val server = Server(stream)
+            val model = launchModel(server)
+            val editor = model.shell.editor
+            model.openEntry(groceries.id)
+            editor.editDescription("Phone draft")
+            editor.askDelete()
+            val web = if (missing) SaveRequest.Delete("web", groceries.id, groceries.version)
+                else SaveRequest.Edit("web", groceries.id, groceries.version, description = "Web purchase")
+            assertTrue(server.ledger.save(1, web) is SaveResult.Receipt)
+            model.delete()
+            runCurrent()
+            assertEquals(if (missing) Failure.Missing else Failure.Changed, editor.draft.value!!.failure)
+            assertEquals("Phone draft", editor.draft.value!!.description)
+            assertNull(editor.draft.value!!.pending)
+            editor.askDelete()
+            model.delete()
+            model.save()
+            runCurrent()
+            assertTrue(server.writes.single() is SaveRequest.Delete)
+            editor.clear()
+            model.refresh()
+            runCurrent()
+            val rows = model.state.value!!.snapshot!!.entries
+            assertEquals(if (missing) 29 else 30, rows.size)
+            assertEquals(if (missing) null else "Web purchase", rows.find { it.id == groceries.id }?.description)
+            assertFalse(rows.any { it.description == "Phone draft" })
+        }
+    }
+
+    @Test
+    fun deleteFromBudgetDetailRefreshesTheOriginAndPreservesLearning() = runTest {
+        val december = Fixture.example(source, "cross_month")
+        val january = Fixture.example(source, "absent_month")
+        val server = Server(december, january)
+        val model = launchModel(server, december.ownerId)
+        model.step(1)
+        runCurrent()
+        model.shell.showBudgets()
+        model.shell.budgetCategory = 1L
+        model.openEntry(302L)
+        model.shell.editor.askDelete()
+        model.delete()
+        runCurrent()
+        val request = server.writes.single() as SaveRequest.Delete
+        val replay = server.ledger.save(december.ownerId, request) as SaveResult.Receipt
+        assertNull(replay.version)
+        assertEquals(setOf(december.period, january.period), replay.affectedPeriods)
+        assertEquals(listOf(december.period, january.period, january.period), server.reads)
+        assertEquals(1L, model.shell.budgetCategory)
+        val budget = model.state.value!!.snapshot!!
+        assertEquals(january.period, budget.period)
+        assertEquals(0L, budget.budgets.covered)
+        assertTrue(budget.extraBudgetEntries.isEmpty())
+
+        val ledger = FixtureLedger(listOf(stream))
+        val edit = SaveRequest.Edit("learn", groceries.id, groceries.version, category = ChoiceChange(25L))
+        val learned = ledger.save(1, edit) as SaveResult.Receipt
+        val delete = SaveRequest.Delete("remove", groceries.id, checkNotNull(learned.version))
+        assertTrue(ledger.save(1, delete) is SaveResult.Receipt)
+        assertEquals(25L, ledger.learnedCategory("Groceries"))
+    }
+
+    @Test
     fun unconfirmedSaveReusesOriginalKey() = runTest {
         val server = Server(stream)
         val model = launchModel(server)

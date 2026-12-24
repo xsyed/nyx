@@ -14,6 +14,7 @@ internal class FixtureLedger(seed: List<Month>) {
     private val rows = seed.flatMap { month ->
         month.entries.map { it.copy(assignedPeriod = it.assignedPeriod ?: month.period) } + month.extraBudgetEntries
     }.associateBy { it.id }.toMutableMap()
+    private var nextId = (rows.keys.maxOrNull() ?: 0L) + 1
     private val receipts = mutableMapOf<String, Pair<SaveRequest, SaveResult.Receipt>>()
     private val rules = mutableMapOf<String, Long>()
 
@@ -34,7 +35,7 @@ internal class FixtureLedger(seed: List<Month>) {
         }
         val old = when (request) {
             is SaveRequest.Add -> null
-            is SaveRequest.Edit -> {
+            is SaveRequest.Existing -> {
                 val row = rows[request.entryId] ?: return Failure.Missing
                 if (row.version != request.expectedVersion) return Failure.Changed
                 row
@@ -42,18 +43,24 @@ internal class FixtureLedger(seed: List<Month>) {
         }
         val period = when (request) {
             is SaveRequest.Add -> request.period
-            is SaveRequest.Edit -> checkNotNull(old?.assignedPeriod)
+            is SaveRequest.Existing -> checkNotNull(old?.assignedPeriod)
         }
-        val month = months[period] ?: return Failure.Missing
-        val choices = month.editorChoices()
         val version = Instant.parse("2027-01-01T17:00:00Z").plusNanos((receipts.size + 1) * 1000L).toString()
         val categoryId: Long?
         val accountId: Long?
         val entry = when (request) {
+            is SaveRequest.Delete -> {
+                checkNotNull(old)
+                val receipt = SaveResult.Receipt(request.key, "delete", old.id, null,
+                    setOf(period, old.date.take(7)))
+                rows.remove(old.id)
+                receipts[request.key] = request to receipt
+                return receipt
+            }
             is SaveRequest.Add -> {
                 categoryId = request.categoryId
                 accountId = request.accountId
-                Entry((rows.keys.maxOrNull() ?: 0L) + 1, version, request.date, request.description.trim(),
+                Entry(nextId, version, request.date, request.description.trim(),
                     request.direction, request.amount, null, period)
             }
             is SaveRequest.Edit -> {
@@ -65,6 +72,8 @@ internal class FixtureLedger(seed: List<Month>) {
                     direction = request.direction ?: old.direction, amount = request.amount ?: old.amount)
             }
         }
+        val month = months[period] ?: return Failure.Missing
+        val choices = month.editorChoices()
         val category = choices.categories.find { it.id == categoryId && it.direction == entry.direction }
         val account = choices.accounts.find { it.id == accountId }
         val errors = buildMap {
@@ -86,6 +95,7 @@ internal class FixtureLedger(seed: List<Month>) {
         if (month.monthId == null && old == null) {
             months[period] = month.copy(monthId = (months.values.mapNotNull { it.monthId }.maxOrNull() ?: 0L) + 1)
         }
+        if (old == null) nextId++
         rows[entry.id] = entry.copy(category = category, account = account)
         if (old != null && categoryId != null && old.category?.id != categoryId) {
             rules[entry.description.trim().lowercase()] = categoryId
@@ -133,6 +143,9 @@ internal fun Month.recalculate(rows: Collection<Entry>): Month {
     }
     return copy(
         entries = ledger, summary = Summary(income, total, income - total, daily),
+        possibleDuplicateCount = if (possibleDuplicateCount == 0) 0 else ledger.size - ledger.distinctBy {
+            listOf(it.date, it.description, it.amount, it.account?.id)
+        }.size,
         spending = spending.copy(total = total, buckets = buckets),
         budgets = Budgets(allocated, covered, allocated - covered, lines),
         extraBudgetEntries = rows.filter { it.assignedPeriod != period && it.id in budgetIds },

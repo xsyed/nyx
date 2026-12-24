@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 internal enum class Tab { Balance, Activity, Insights }
 
 /** Account UI state survives replacement of the loaded month. */
-internal class ShellState(start: Tab, val save: () -> Unit = {}) {
+internal class ShellState(start: Tab, val save: () -> Unit = {}, val delete: () -> Unit = {}) {
     private val selected = MutableStateFlow(start)
     val tab = selected.asStateFlow()
     val insights = InsightsState()

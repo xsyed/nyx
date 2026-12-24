@@ -36,6 +36,7 @@ import ca.scorptech.nyx.feature.editor.EntrySheet
 import ca.scorptech.nyx.feature.balance.BalanceScreen
 import ca.scorptech.nyx.feature.insights.InsightsScreen
 import ca.scorptech.nyx.feature.insights.BudgetPages
+import ca.scorptech.nyx.month.ConfirmedChange
 import ca.scorptech.nyx.month.MonthState
 import ca.scorptech.nyx.month.LoadStatus
 import java.util.Locale
@@ -66,7 +67,7 @@ internal fun NyxShell(
         LaunchedEffect(locale, it.amountLocale, it.rawAmount.isEmpty(), it.amount != null) {
             if (it.amountLocale != locale) shell.editor.localize(locale)
         }
-        EntrySheet(it, shell.editor, state.status, shell.save, refresh)
+        EntrySheet(it, shell.editor, state.status, shell.save, shell.delete, refresh)
     }
     if (accountOpen) {
         ModalBottomSheet(
@@ -119,7 +120,8 @@ private fun MonthTabs(
             val controls by rememberUpdatedState(period)
             if (state.savedAwaitingRead && state.status != LoadStatus.Loading) {
                 Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Saved · Totals out of date")
+                    Text(if (state.awaitingRead == ConfirmedChange.Deleted)
+                        "Deleted · Totals out of date" else "Saved · Totals out of date")
                     TextButton(onClick = refresh, enabled = state.status != LoadStatus.Retrying) {
                         Text("Reload totals")
                     }

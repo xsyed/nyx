@@ -15,6 +15,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -46,22 +48,24 @@ private val panel = Brush.verticalGradient(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EntrySheet(
-    draft: EntryDraft, editor: EditorState, status: LoadStatus, save: () -> Unit, refresh: () -> Unit,
+    draft: EntryDraft, editor: EditorState, status: LoadStatus,
+    save: () -> Unit, delete: () -> Unit, refresh: () -> Unit,
 ) {
     var confirm by remember { mutableStateOf(false) }
     var picker by remember { mutableStateOf<Field?>(null) }
     val adding = draft.original == null
     val offline = status == LoadStatus.Stale || status == LoadStatus.Failed
     fun close() {
-        if (editor.draft.value?.pending != null) return
-        if (editor.draft.value?.changed == true) confirm = true else editor.clear()
+        val current = editor.draft.value ?: return
+        if (current.pending != null || current.confirmingDelete) return
+        if (current.changed || current.conflict) confirm = true else editor.clear()
     }
     val sheet = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
         confirmValueChange = { target ->
-            if (target == SheetValue.Hidden && editor.draft.value?.pending != null) false
-            else if (target == SheetValue.Hidden && editor.draft.value?.changed == true) {
-                confirm = true
+            val current = editor.draft.value
+            if (target == SheetValue.Hidden && current != null && (current.changed || current.frozen)) {
+                close()
                 false
             } else true
         },
@@ -96,7 +100,8 @@ internal fun EntrySheet(
                     keyboard?.show()
                 }
             }
-            Column(Modifier.fillMaxWidth().background(panel).imePadding().navigationBarsPadding()) {
+            val backdrop = if (draft.confirmingDelete) Modifier.blur(8.dp).alpha(.32f) else Modifier
+            Column(Modifier.fillMaxWidth().then(backdrop).background(panel).imePadding().navigationBarsPadding()) {
                 Column(
                     Modifier.weight(1f, fill = false).verticalScroll(scroll).padding(horizontal = 23.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -112,6 +117,15 @@ internal fun EntrySheet(
                         }
                         Text(if (adding) "Add entry" else "Edit entry", Modifier.semantics { heading() },
                             fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                        if (!adding) {
+                            IconButton(
+                                onClick = { focus.clearFocus(); editor.askDelete() },
+                                enabled = !draft.frozen && status == LoadStatus.Ready,
+                                modifier = Modifier.align(Alignment.CenterEnd),
+                            ) {
+                                Icon(Icons.Outlined.DeleteOutline, "Delete entry", Modifier.size(19.dp), Coral)
+                            }
+                        }
                     }
                     Direction(draft, editor)
                     Problem(errors[Field.Direction])
@@ -163,15 +177,19 @@ internal fun EntrySheet(
                 }
                 Column(Modifier.padding(horizontal = 23.dp, vertical = 16.dp)) {
                     draft.failure?.let {
-                        Text(it.message, Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                        val message = if (draft.deleting && it == SaveResult.Failure.Unconfirmed)
+                            "Delete unconfirmed" else it.message
+                        Text(message, Modifier.fillMaxWidth().padding(bottom = 12.dp)
                             .semantics { liveRegion = LiveRegionMode.Polite }, color = Coral, fontSize = 13.sp,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
-                    if (offline) Problem("Connect to save this entry.")
+                    if (offline) Problem(if (draft.deleting) "Connect to retry deletion." else "Connect to save this entry.")
                     val label = when {
+                        draft.deleting && draft.saving -> "Deleting…"
                         draft.saving -> "Saving…"
                         offline -> "Retry connection"
                         draft.conflict -> "Reload"
+                        draft.deleting -> "Retry delete"
                         draft.pending != null -> "Retry save"
                         adding -> "Save entry"
                         else -> "Save changes"
@@ -179,11 +197,13 @@ internal fun EntrySheet(
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(CircleShape)
                             .background(Brush.linearGradient(listOf(Color(0xFFDED4FF), Ice)))
-                            .clickable(enabled = !draft.saving && (status == LoadStatus.Ready || offline), role = Role.Button) {
+                            .clickable(enabled = !draft.confirmingDelete && !draft.saving &&
+                                (status == LoadStatus.Ready || offline), role = Role.Button) {
                                 focus.clearFocus()
                                 when {
                                     offline -> refresh()
                                     draft.conflict -> confirm = true
+                                    draft.deleting -> delete()
                                     else -> {
                                         save()
                                         if (draft.errors.isNotEmpty()) scope.launch {
@@ -195,7 +215,8 @@ internal fun EntrySheet(
                             },
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                     ) {
-                        Icon(Icons.Outlined.Check, null, Modifier.size(16.dp), Night)
+                        Icon(if (draft.deleting) Icons.Outlined.DeleteOutline else Icons.Outlined.Check,
+                            null, Modifier.size(16.dp), Night)
                         Spacer(Modifier.width(7.dp))
                         Text(label, color = Color(0xFF17122D),
                             fontWeight = FontWeight.Bold, fontSize = 15.sp)
@@ -210,7 +231,10 @@ internal fun EntrySheet(
                 Field.Date -> DateDialog(draft, editor) { picker = null }
                 else -> Unit
             }
-            if (confirm) {
+            if (draft.confirmingDelete) {
+                DeleteDialog(checkNotNull(draft.original), draft.amountLocale, status == LoadStatus.Ready,
+                    editor::keep, delete)
+            } else if (confirm) {
                 AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Discard changes?") },
                     confirmButton = { TextButton(onClick = {
                         editor.clear()
