@@ -2,6 +2,8 @@
 
 Nyx is a personal Android companion to Django Expense Month for the Pixel 9. Its name comes from the Greek goddess of night and reflects the design’s dark skies, glowing charts and orbiting planets.
 
+Nyx uses [Violet Veil](design/nyx-icons/violet-veil.svg) (H) as its launcher icon. The violet planet, moon and glint on the ring take their colors from Housing in Insights. The [icon gallery](design/nyx-icons/index.html) shows the full-color and themed versions.
+
 Balance, Activity and Insights share one selected month. The website handles imports and setup.
 
 **Synthetic baseline.** The debug app opens Balance with the December 2026 example. The dock switches to Activity and Insights. The release variant stays covered until authorization is implemented. Neither variant connects to a live account. The Pixel-9 feature queue remains disabled pending the [first live read](android-plan/tasks/10-first-proof.md) and batch review.

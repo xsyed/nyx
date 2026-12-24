@@ -86,6 +86,12 @@ The original Budget row shows 460 left because it subtracts all expenses. The 55
 
 ## 3. Visual and motion specifications
 
+### Launcher icon
+
+Use [H · Violet Veil](nyx-icons/violet-veil.svg), inspired by the Housing planet in Insights. The moon sits above the planet on the left. A white glint marks the lower-left end of the tilted ring. Keep the artwork within the centered 66 dp safe circle of the 108 dp layers and let Android apply the launcher mask. The [themed version](nyx-icons/violet-veil.svg#themed) uses a transparent gap to separate the ring from the planet. Compare both treatments in the [icon gallery](nyx-icons/index.html).
+
+### App screens
+
 Keep the near-black canvas, glass highlights, faint full-width stars and restrained type. Use the [Stream source](stream-v1/stream-source.html) for component geometry and the [Flyby source](flyby-v1/flyby-source.html) for planet framing. The values below are measurements of a 354 × 748 reference, to be adapted to system insets, text size and available space.
 
 | Element | Visual target | Native behavior |

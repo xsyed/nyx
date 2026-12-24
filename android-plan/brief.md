@@ -2,6 +2,8 @@
 
 The official app name is **Nyx**. Use this exact spelling for the Android launcher label and wherever the app names itself. Stream and Flyby remain the names of the design references.
 
+The approved launcher icon is [H · Violet Veil](../design/nyx-icons/violet-veil.svg) for both debug and release. Keep the dark sky separate from the ringed violet planet, moon and glint. The privacy cover uses the same foreground. The [adaptive icon](../app/src/main/res/mipmap-anydpi/nyx.xml) supplies a distinct monochrome silhouette for themed launchers.
+
 Automated feature batches require the live proof and separate review, with one owner-approved exception.
 
 ## Synthetic Android batch 11–15
