@@ -1,5 +1,6 @@
 package ca.scorptech.nyx.designsystem
 
+import ca.scorptech.nyx.month.Budgets
 import java.math.BigDecimal
 import java.text.DecimalFormatSymbols
 import java.text.FieldPosition
@@ -24,6 +25,14 @@ internal class DisplayFormat(private val locale: Locale) {
         Currency.getInstance(locale)?.takeUnless { it.currencyCode == "XXX" }
     } catch (_: IllegalArgumentException) {
         null
+    }
+
+    fun remaining(value: Long) = if (value < 0) money(-value) + " over" else money(value) + " left"
+
+    fun budgetUsage(budget: Budgets): String {
+        if (budget.allocated <= 0) return "No category budgets"
+        val percent = NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 1 }
+        return percent.format(budget.covered.toDouble() / budget.allocated) + " used"
     }
 
     fun money(amount: Long, cents: Boolean = false): String = formattedMoney(amount, cents).text

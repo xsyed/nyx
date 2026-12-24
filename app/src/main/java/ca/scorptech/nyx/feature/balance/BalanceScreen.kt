@@ -2,7 +2,6 @@ package ca.scorptech.nyx.feature.balance
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.Icon
@@ -10,7 +9,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -22,7 +20,7 @@ import ca.scorptech.nyx.month.activityGroups
 
 @Composable
 internal fun BalanceScreen(month: Month, format: DisplayFormat, period: @Composable () -> Unit,
-    profile: @Composable () -> Unit, onOpen: (Long?) -> Unit, onRecent: () -> Unit,
+    profile: @Composable () -> Unit, onOpen: (Long?) -> Unit, onBudget: () -> Unit, onRecent: () -> Unit,
 ) {
     val label = format.month(month.period)
     val days = month.summary.daily
@@ -52,7 +50,7 @@ internal fun BalanceScreen(month: Month, format: DisplayFormat, period: @Composa
                 Flow("Income", "+" + format.money(month.summary.income), income = true)
                 Flow("Expenses", "−" + format.money(month.summary.expenses), income = false)
             }
-            Budget(month.budgets, format)
+            Budget(month.budgets, format, onBudget)
             Column(Modifier.fillMaxWidth().padding(horizontal = Edge)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Row(
@@ -90,20 +88,21 @@ private fun Flow(label: String, amount: String, income: Boolean) {
 }
 
 @Composable
-private fun Budget(budgets: Budgets, format: DisplayFormat) {
+private fun Budget(budgets: Budgets, format: DisplayFormat, onBudget: () -> Unit) {
     if (budgets.allocated <= 0L) return
-    val fraction = (budgets.covered.toFloat() / budgets.allocated).coerceIn(0f, 1f)
-    Column(Modifier.fillMaxWidth().padding(horizontal = Edge, vertical = 6.dp)) {
+    Column(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        .clickable(role = Role.Button, onClickLabel = "View budgets", onClick = onBudget)
+        .semantics { stateDescription = "${format.money(budgets.covered)} of ${format.money(budgets.allocated)}" }
+        .padding(horizontal = Edge, vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Budget", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
-            Text(format.money(budgets.left) + " left", color = Ice, fontSize = 14.sp)
+            Text(format.budgetUsage(budgets), color = Mist, fontSize = 12.sp)
+            Spacer(Modifier.weight(1f))
+            Text(format.remaining(budgets.left), color = if (budgets.left < 0) Coral else Ice, fontSize = 14.sp)
             Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = Mist)
         }
         Spacer(Modifier.height(11.dp))
-        Box(Modifier.fillMaxWidth().height(6.dp).background(Snow.copy(.11f), CircleShape)) {
-            val fill = Brush.verticalGradient(listOf(Color(0xFFE3DCFF), Ice, Color(0xFF9273EA)))
-            Spacer(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(fill, CircleShape))
-        }
+        BudgetBar(budgets.covered, budgets.allocated)
     }
 }

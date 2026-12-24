@@ -70,7 +70,14 @@ internal fun historicalMonth(base: Month, period: YearMonth, source: String): Mo
     }
     val limits = stream.getValue("limits").jsonObject
     val allocated = limits.values.sumOf { it.jsonPrimitive.long }
-    val covered = expenses.filter { it.category?.name in limits.keys }.sumOf { it.amount }
+    val lines = limits.map { (name, value) ->
+        val category = categories.getValue(name)
+        val limit = value.jsonPrimitive.long
+        val matches = expenses.filter { it.category == category && it.date.startsWith("$period-") }
+        val spent = matches.sumOf { it.amount }
+        BudgetLine(category, limit, spent, limit - spent, matches.map { it.id })
+    }
+    val covered = lines.sumOf { it.spent }
     var closing = 0L
     val daily = (1..period.lengthOfMonth()).map { day ->
         val date = period.atDay(day).toString()
@@ -86,6 +93,6 @@ internal fun historicalMonth(base: Month, period: YearMonth, source: String): Mo
         period = period.toString(), entries = entries, monthId = period.monthValue.toLong(),
         summary = Summary(income, total, income - total, daily),
         spending = Spending(total, buckets, base.spending.categories),
-        budgets = Budgets(allocated, covered, allocated - covered),
+        budgets = Budgets(allocated, covered, allocated - covered, lines),
     )
 }

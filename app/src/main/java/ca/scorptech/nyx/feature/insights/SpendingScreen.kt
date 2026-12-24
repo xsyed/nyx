@@ -31,11 +31,11 @@ import ca.scorptech.nyx.month.*
 import kotlin.math.atan2
 
 @Composable
-private fun ReturnTo(origin: String, back: () -> Unit) {
+internal fun ReturnTo(origin: String, back: () -> Unit, tag: String = "spendingBack") {
     Row(
         Modifier.padding(top = 8.dp).heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClickLabel = "Back to $origin", onClick = back)
-            .testTag("spendingBack").padding(end = 12.dp),
+            .testTag(tag).padding(end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Outlined.ChevronLeft, null, Modifier.size(18.dp), tint = Ice)

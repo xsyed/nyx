@@ -127,3 +127,13 @@ internal fun EntryRow(
         Text(sign + format.money(entry.amount, cents = true), color = color, fontWeight = FontWeight.Medium)
     }
 }
+
+@Composable
+internal fun BudgetBar(spent: Long, limit: Long, tint: Color = Ice) {
+    val fraction = if (limit > 0) (spent.toFloat() / limit).coerceIn(0f, 1f) else 0f
+    val color = if (spent > limit) Coral else tint
+    Box(Modifier.fillMaxWidth().height(6.dp).background(Snow.copy(.11f), CircleShape)) {
+        val fill = Brush.verticalGradient(listOf(Snow.copy(.85f), color, color.copy(.75f)))
+        Spacer(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(fill, CircleShape))
+    }
+}

@@ -27,8 +27,9 @@ internal class EditorState {
 
     fun open(month: Month, entryId: Long, locale: Locale = Locale.getDefault(Locale.Category.FORMAT)) {
         check(current.value == null)
-        val entry = month.entries.single { it.id == entryId }
-        current.value = EntryDraft(month.ownerId, month.period, entry, locale, entry.date)
+        val entry = month.entries.find { it.id == entryId }
+            ?: month.extraBudgetEntries.single { it.id == entryId }
+        current.value = EntryDraft(month.ownerId, entry.assignedPeriod ?: month.period, entry, locale, entry.date)
     }
 
     fun add(month: Month, locale: Locale) {

@@ -18,6 +18,7 @@ internal data class Month(
     val goals: List<Goal> = emptyList(),
     @SerialName("month_id") val monthId: Long? = null,
     @SerialName("possible_duplicate_count") val possibleDuplicateCount: Int = 0,
+    @SerialName("extra_budget_entries") val extraBudgetEntries: List<Entry> = emptyList(),
 )
 
 @Serializable
@@ -71,7 +72,25 @@ internal data class Budgets(
     @SerialName("allocated_hundredths") val allocated: Long,
     @SerialName("covered_hundredths") val covered: Long,
     @SerialName("left_hundredths") val left: Long,
+    val lines: List<BudgetLine> = emptyList(),
 )
+
+@Serializable
+internal data class BudgetLine(
+    val category: Category,
+    @SerialName("limit_hundredths") val limit: Long,
+    @SerialName("spent_hundredths") val spent: Long,
+    @SerialName("remaining_hundredths") val remaining: Long,
+    @SerialName("entry_ids") val entryIds: List<Long>,
+)
+
+internal fun Month.budgetEntries(line: BudgetLine): List<Entry> {
+    val ids = line.entryIds.toSet()
+    return (entries + extraBudgetEntries).filter {
+        it.id in ids && it.direction == "expense" && it.category?.id == line.category.id &&
+            it.date.startsWith("$period-")
+    }.sortedWith(compareByDescending<Entry> { it.date }.thenByDescending { it.id })
+}
 
 // Wire dates are full ISO calendar dates, including the year.
 internal fun Month.activityGroups() = entries

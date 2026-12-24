@@ -34,6 +34,7 @@ import ca.scorptech.nyx.feature.activity.ActivityScreen
 import ca.scorptech.nyx.feature.editor.EntrySheet
 import ca.scorptech.nyx.feature.balance.BalanceScreen
 import ca.scorptech.nyx.feature.insights.InsightsScreen
+import ca.scorptech.nyx.feature.insights.BudgetPages
 import ca.scorptech.nyx.month.MonthState
 import ca.scorptech.nyx.month.LoadStatus
 import java.util.Locale
@@ -137,21 +138,30 @@ private fun MonthTabs(
                                 profile()
                             }
                         } else {
-                            BalanceScreen(loaded, format, controls, profile, open) { shell.select(Tab.Activity) }
+                            BudgetPages(loaded, format, controls, shell, Tab.Balance, open) {
+                                BalanceScreen(loaded, format, controls, profile, open, shell::showBudgets) {
+                                    shell.select(Tab.Activity)
+                                }
+                            }
                         }
                     }
                     composable(Tab.Activity.name) {
                         ActivityScreen(current, format, controls, refresh, review, open)
                     }
                     composable(Tab.Insights.name) {
-                        snapshot?.let { InsightsScreen(it, format, controls, shell.insights, current.direction, open) }
+                        snapshot?.let { loaded ->
+                            BudgetPages(loaded, format, controls, shell, Tab.Insights, open) {
+                                InsightsScreen(loaded, format, controls, shell.insights, current.direction,
+                                    shell::showBudgets, open)
+                            }
+                        }
                     }
                 }
             }
             Dock(tab.name, shell::select)
         }
     }
-    BackHandler(enabled = tab != Tab.Balance, onBack = shell::back)
+    BackHandler(enabled = shell.budgetsOpen || tab != Tab.Balance, onBack = shell::back)
     LaunchedEffect(tab) {
         if (nav.currentDestination?.route != tab.name) {
             nav.navigate(tab.name) {

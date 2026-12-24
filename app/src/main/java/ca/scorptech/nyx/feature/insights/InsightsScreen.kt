@@ -35,20 +35,21 @@ import ca.scorptech.nyx.month.*
 @Composable
 internal fun InsightsScreen(
     month: Month, format: DisplayFormat, period: @Composable () -> Unit, state: InsightsState, direction: Int,
-    open: (Long) -> Unit,
+    showBudgets: () -> Unit, open: (Long) -> Unit,
 ) {
     val pages = rememberSaveableStateHolder()
     val detail = state.detail
     when {
         detail != null -> SpendingDetail(month, detail, state.split, format, period, state::back, open)
         state.split -> pages.SaveableStateProvider("split") { SpendingSplit(month.spending, format, period, state) }
-        else -> pages.SaveableStateProvider("planets") { Planets(month, format, period, state, direction) }
+        else -> pages.SaveableStateProvider("planets") { Planets(month, format, period, state, direction, showBudgets) }
     }
 }
 
 @Composable
 private fun Planets(
     month: Month, format: DisplayFormat, period: @Composable () -> Unit, state: InsightsState, direction: Int,
+    showBudgets: () -> Unit,
 ) {
     val spending = month.spending
     val selected = spending.focus(state.choice)
@@ -103,7 +104,9 @@ private fun Planets(
                 Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
             ) {
-                LabelWithIcon("Budgets", Icons.Outlined.AccountBalanceWallet, Modifier.clickable { state.panel = Panel.Budgets })
+                LabelWithIcon("Budgets", Icons.Outlined.AccountBalanceWallet, Modifier.clickable {
+                    if (month.budgets.allocated > 0) showBudgets() else state.panel = Panel.Budgets
+                })
                 LabelWithIcon("Goals", Icons.Outlined.TrackChanges, Modifier.clickable { state.panel = Panel.Goals })
             }
         }

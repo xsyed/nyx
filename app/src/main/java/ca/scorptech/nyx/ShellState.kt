@@ -1,5 +1,6 @@
 package ca.scorptech.nyx
 
+import androidx.compose.runtime.*
 import ca.scorptech.nyx.feature.insights.InsightsState
 import ca.scorptech.nyx.feature.editor.EditorState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,12 +15,24 @@ internal class ShellState(start: Tab) {
     val insights = InsightsState()
     val editor = EditorState()
 
+    var budgetsOpen by mutableStateOf(false)
+        private set
+    var budgetCategory by mutableStateOf<Long?>(null)
+
+    fun showBudgets() {
+        budgetsOpen = true
+    }
+
     fun select(tab: Tab) {
+        budgetsOpen = false
+        budgetCategory = null
         selected.value = tab
     }
 
     fun back() {
-        if (tab.value == Tab.Insights && (insights.detail != null || insights.split)) {
+        if (budgetCategory != null) budgetCategory = null
+        else if (budgetsOpen) budgetsOpen = false
+        else if (tab.value == Tab.Insights && (insights.detail != null || insights.split)) {
             insights.back()
         } else select(Tab.Balance)
     }

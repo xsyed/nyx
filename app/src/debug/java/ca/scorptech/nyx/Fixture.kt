@@ -27,15 +27,17 @@ internal class Fixture private constructor(val start: Tab?, val month: Month) {
         fun startTab(name: String?) = when (name) {
             "balance", "review", null -> Tab.Balance
             "activity", "empty", "load-error" -> Tab.Activity
-            "housing", "travel", "all", "split", "detail" -> Tab.Insights
+            "housing", "travel", "all", "split", "detail", "budgets" -> Tab.Insights
             else -> null // Privacy and unknown states stay covered.
         }
 
-        fun load(name: String?, source: String): Fixture {
+        fun load(name: String?, source: String) = Fixture(startTab(name), example(source, "stream"))
+
+        fun example(source: String, keyName: String): Month {
             val json = Json { ignoreUnknownKeys = true }
-            val body = listOf("examples", "stream", "response", "body")
+            val body = listOf("examples", keyName, "response", "body")
                 .fold(json.parseToJsonElement(source)) { node, key -> node.jsonObject.getValue(key) }
-            return Fixture(startTab(name), json.decodeFromJsonElement<Month>(body))
+            return json.decodeFromJsonElement<Month>(body)
         }
     }
 }
