@@ -46,6 +46,9 @@ android {
         if (pixelTest || emulatorTest) {
             testBuildType = "staging"
             sourceSets.getByName("androidTest").setRoot("src/phoneTest")
+            if (emulatorTest) {
+                sourceSets.getByName("androidTest").assets.directories.add("../android-plan/fixtures")
+            }
         }
         sourceSets.getByName("testStaging").resources.directories.add("../android-plan/fixtures")
     }

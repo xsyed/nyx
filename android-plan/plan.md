@@ -8,6 +8,8 @@ Tasks 01 and 02 passed. Task 03 is partial. Tasks 11–19 and 24–27 passed in 
 
 **Batch D.** The owner approved preparing 20 → 21 → 22 → 23 in the separate Django lab before the physical checks in 10. The fifth step rehearses the shared examples and read-only boundary from 28. Use only internal service calls against disposable synthetic databases. Keep the phone grant read-only and reject mobile writes. Task 10 is still required before connecting writes. The device, proxy and operational checks in 28 remain separate.
 
+**[Batch E](batch-e.md).** The owner approved read-only Android integration before task 10 in five supervised steps. Only synthetic data and the dedicated emulator are authorized. The live gates remain open.
+
 ## D0 · Contract
 
 | Task | Owner | Depends on |
