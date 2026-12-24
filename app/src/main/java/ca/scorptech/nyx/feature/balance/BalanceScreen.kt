@@ -85,12 +85,15 @@ internal fun BalanceScreen(month: Month, format: DisplayFormat, period: @Composa
 @Composable
 private fun Flow(label: String, amount: String, income: Boolean) {
     val color = if (income) Mint else Coral
+    // At large font sizes give each flow its own line and the full remaining width.
+    val width = if (largeText) Modifier.fillMaxWidth() else Modifier
     Row(verticalAlignment = Alignment.CenterVertically) {
         Orb(if (income) Icons.Outlined.SouthWest else Icons.Outlined.NorthEast, color, 35.dp)
-        Column(Modifier.padding(start = 9.dp)) {
-            Text(label, color = Mist, fontSize = 14.sp)
+        Column(Modifier.padding(start = 9.dp).then(width)) {
+            Text(label, width, color = Mist, fontSize = 14.sp)
             BasicText(
                 amount,
+                modifier = width,
                 style = LocalTextStyle.current.copy(color = color, fontWeight = FontWeight.SemiBold),
                 autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 18.sp),
                 maxLines = 1,

@@ -4,9 +4,11 @@ import android.content.Intent
 import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -27,8 +29,11 @@ import org.junit.Before
 import org.junit.Rule
 
 // The emulator exercises the real screen and lifecycle. Only this test APK supplies the clock and outcomes.
-internal abstract class EmulatorSessionHarness {
-    @get:Rule val compose = createEmptyComposeRule()
+internal abstract class EmulatorSessionHarness(
+    @get:Rule val compose: ComposeTestRule = createEmptyComposeRule(),
+) {
+    @Composable
+    protected open fun SessionTheme(content: @Composable () -> Unit) = NyxTheme(content = content)
 
     protected val today = LocalDate.of(2026, 12, 1)
     protected var elapsed = 0L
@@ -130,7 +135,7 @@ internal abstract class EmulatorSessionHarness {
                     respond(owner, period, day)
                 }, { elapsed }, { date })
                 activity.setContent {
-                    NyxTheme {
+                    SessionTheme {
                         activity.SessionScreen(
                             model,
                             launchBrowser = { model.complete(browserReturn) },

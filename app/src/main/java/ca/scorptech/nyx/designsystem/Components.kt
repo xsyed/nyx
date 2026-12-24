@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -24,6 +25,9 @@ import androidx.compose.ui.unit.sp
 import ca.scorptech.nyx.month.Entry
 
 internal val Edge = 26.dp
+
+internal val largeText: Boolean
+    @Composable get() = LocalDensity.current.fontScale >= 1.5f
 
 @Composable
 internal fun AccentLine(modifier: Modifier) {
@@ -114,6 +118,15 @@ internal fun EntryRow(
         recent -> "$name · ${format.day(entry.date)}"
         else -> name
     }
+    val stacked = largeText
+    val amount: @Composable () -> Unit = {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!recent && direction != null) Icon(direction, null, Modifier.size(16.dp).padding(end = 2.dp), color)
+            Text(sign + format.money(entry.amount, cents = true),
+                if (stacked) Modifier.fillMaxWidth() else Modifier,
+                color = color, fontWeight = FontWeight.Medium)
+        }
+    }
     Row(
         Modifier.fillMaxWidth().heightIn(min = if (recent) 60.dp else 65.dp)
             .then(if (onOpen == null) Modifier.semantics(mergeDescendants = true) {}
@@ -121,12 +134,13 @@ internal fun EntryRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (recent) Orb(direction ?: Icons.Outlined.Remove, color, 35.dp) else CategoryIcon(name, orb = true)
-        Column(Modifier.weight(1f).padding(horizontal = 13.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f).padding(horizontal = 13.dp, vertical = if (stacked) 6.dp else 0.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(entry.description, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(detail, color = Mist, fontSize = 13.sp)
+            if (stacked) amount()
         }
-        if (!recent && direction != null) Icon(direction, null, Modifier.size(16.dp).padding(end = 2.dp), color)
-        Text(sign + format.money(entry.amount, cents = true), color = color, fontWeight = FontWeight.Medium)
+        if (!stacked) amount()
     }
 }
 

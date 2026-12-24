@@ -83,10 +83,12 @@ private fun Planets(
                         }
                     }
                     val share = selected?.let { spending.share(it.amount) }
-                    Text(share ?: "No spending", fontSize = if (share == null) 30.sp else 58.sp,
+                    val figureWidth = if (largeText) Modifier.fillMaxWidth() else Modifier
+                    Text(share ?: "No spending", figureWidth, fontSize = if (share == null) 30.sp else 58.sp,
                         fontFamily = Figures, letterSpacing = if (share == null) 0.sp else (-2.7).sp)
                     if (selected != null) {
-                        Text(format.money(selected.amount), fontFamily = Figures, fontSize = 28.sp, color = Snow.copy(.86f))
+                        Text(format.money(selected.amount), figureWidth,
+                            fontFamily = Figures, fontSize = 28.sp, color = Snow.copy(.86f))
                         LabelWithIcon("View entries", Icons.Outlined.ChevronRight,
                             Modifier.clickable(role = Role.Button) { state.detail = selected.key }, trailing = true)
                     }
