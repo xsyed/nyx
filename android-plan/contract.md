@@ -2,6 +2,21 @@
 
 The confirmed domain rules are in [CONTEXT](../CONTEXT.md). The [brief](brief.md) resolves differences with the original design. This contract describes work for the two repositories. No live service is assumed.
 
+## Verifying v1
+
+The [synthetic exchanges](fixtures/mobile-v1.json) travel with both projects. From the Android root run `python3 android-plan/checks/test_contract.py` with the Django checkout alongside this one, or pass the path to its `tests/fixtures/mobile-v1.json`. Change both copies in the same delivery step and review them together. The examples are test inputs and expected responses. Keep them out of production builds.
+
+An existing empty month has a positive `month_id` and no entries. A missing month has `month_id: null` and no entries. Reading either leaves storage unchanged. January can still show 4500 of Food spending against its limits when the January 1 purchase belongs to December. Its ID resolves through `extra_budget_entries`. December closes at 45500 and keeps the purchase in Activity.
+
+### Identities and responsibilities
+
+| Role | Responsibility |
+| --- | --- |
+| Android maintainer | Keep synthetic data in `ca.scorptech.nyx.debug`. Reserve `ca.scorptech.nyx` for release. Both use `ca.scorptech.nyx.MainActivity`. |
+| Staging operator | Register a separate public client, exact HTTPS callback and test certificate association on the isolated staging host. Use a separate test application identity and synthetic database. No debug or production credential belongs in staging. Record the actual registration during supervised staging setup. |
+| Django maintainer | Enforce owner scope, separate read and mutation permissions, and verify the examples against server results. Keep mobile writes off until their own checks pass. |
+| Project owner (rollback owner) | Authorize rollout and direct recovery. Disable writes first, stop grants and revoke affected authorizations for access faults. Preserve web access and intervening records. Check schema compatibility before reverting code. Rehearse protected restores in isolation before issuing grants. |
+
 ## Boundary
 
 Use HTTPS under `/expense-tracker/api/mobile/v1/`. Keep Django paths relative to the proxy prefix. Require an active grant and scope for every request. Resolve every object through the authenticated owner, including choices, related rows and goals. Disable shared and persistent response caching. No CSV fields, tokens, arbitrary URLs or other users’ records in the snapshot.

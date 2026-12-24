@@ -1,0 +1,684 @@
+{
+  "version": "v1",
+  "bounds": {"long": [-9223372036854775808, 9223372036854775807], "id": [1, 9223372036854775807], "amount_hundredths": [1, 9999999999]},
+  "examples": {
+    "stream": {
+      "request": {"method": "GET", "path": "/expense-tracker/api/mobile/v1/months/2026-12/?today=2026-12-24"},
+      "response": {
+        "status": 200,
+        "body": {
+          "owner_id": 1,
+          "period": "2026-12",
+          "month_id": 12,
+          "label": "December",
+          "today": "2026-12-24",
+          "earliest_period": "2026-10",
+          "latest_period": "2026-12",
+          "summary": {
+            "income_hundredths": 420000,
+            "expenses_hundredths": 254000,
+            "net_hundredths": 166000,
+            "daily": [
+              {"date": "2026-12-01", "closing_hundredths": 210000, "adjusted_entry_ids": []},
+              {"date": "2026-12-02", "closing_hundredths": 105000, "adjusted_entry_ids": []},
+              {"date": "2026-12-03", "closing_hundredths": 92400, "adjusted_entry_ids": []},
+              {"date": "2026-12-04", "closing_hundredths": 87600, "adjusted_entry_ids": []},
+              {"date": "2026-12-05", "closing_hundredths": 79100, "adjusted_entry_ids": []},
+              {"date": "2026-12-06", "closing_hundredths": 79100, "adjusted_entry_ids": []},
+              {"date": "2026-12-07", "closing_hundredths": 75150, "adjusted_entry_ids": []},
+              {"date": "2026-12-08", "closing_hundredths": 69950, "adjusted_entry_ids": []},
+              {"date": "2026-12-09", "closing_hundredths": 65450, "adjusted_entry_ids": []},
+              {"date": "2026-12-10", "closing_hundredths": 57300, "adjusted_entry_ids": []},
+              {"date": "2026-12-11", "closing_hundredths": 49800, "adjusted_entry_ids": []},
+              {"date": "2026-12-12", "closing_hundredths": 30800, "adjusted_entry_ids": []},
+              {"date": "2026-12-13", "closing_hundredths": 30800, "adjusted_entry_ids": []},
+              {"date": "2026-12-14", "closing_hundredths": 23000, "adjusted_entry_ids": []},
+              {"date": "2026-12-15", "closing_hundredths": 230500, "adjusted_entry_ids": []},
+              {"date": "2026-12-16", "closing_hundredths": 230500, "adjusted_entry_ids": []},
+              {"date": "2026-12-17", "closing_hundredths": 230500, "adjusted_entry_ids": []},
+              {"date": "2026-12-18", "closing_hundredths": 230500, "adjusted_entry_ids": []},
+              {"date": "2026-12-19", "closing_hundredths": 221150, "adjusted_entry_ids": []},
+              {"date": "2026-12-20", "closing_hundredths": 200650, "adjusted_entry_ids": []},
+              {"date": "2026-12-21", "closing_hundredths": 190310, "adjusted_entry_ids": []},
+              {"date": "2026-12-22", "closing_hundredths": 187460, "adjusted_entry_ids": []},
+              {"date": "2026-12-23", "closing_hundredths": 170820, "adjusted_entry_ids": []},
+              {"date": "2026-12-24", "closing_hundredths": 166000, "adjusted_entry_ids": []}
+            ]
+          },
+          "entries": [
+            {"id": 12003, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-24", "description": "Metro pass", "direction": "expense", "amount_hundredths": 2800, "category": {"id": 24, "name": "Transport", "direction": "expense", "expense_type": "variable"}, "account": {"id": 12, "name": "Credit card"}},
+            {"id": 12002, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-24", "description": "Cashback", "direction": "income", "amount_hundredths": 2500, "category": null, "account": {"id": 11, "name": "Checking"}},
+            {"id": 12001, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-24", "description": "Groceries", "direction": "expense", "amount_hundredths": 4520, "category": {"id": 16, "name": "Food", "direction": "expense", "expense_type": "variable"}, "account": {"id": 11, "name": "Checking"}},
+            {"id": 12005, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-23", "description": "Farmers market", "direction": "expense", "amount_hundredths": 9640, "category": {"id": 16, "name": "Food", "direction": "expense", "expense_type": "variable"}, "account": {"id": 12, "name": "Credit card"}},
+            {"id": 12004, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-23", "description": "Bookstore", "direction": "expense", "amount_hundredths": 7000, "category": {"id": 17, "name": "Gifts", "direction": "expense", "expense_type": "variable"}, "account": {"id": 11, "name": "Checking"}},
+            {"id": 12007, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-22", "description": "Household essentials", "direction": "expense", "amount_hundredths": 650, "category": {"id": 20, "name": "Other", "direction": "expense", "expense_type": "variable"}, "account": {"id": 11, "name": "Checking"}},
+            {"id": 12006, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-22", "description": "Airport express", "direction": "expense", "amount_hundredths": 2200, "category": {"id": 24, "name": "Transport", "direction": "expense", "expense_type": "variable"}, "account": {"id": 12, "name": "Credit card"}},
+            {"id": 12009, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-21", "description": "Noodle bar", "direction": "expense", "amount_hundredths": 5340, "category": {"id": 16, "name": "Food", "direction": "expense", "expense_type": "variable"}, "account": {"id": 12, "name": "Credit card"}},
+            {"id": 12008, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-21", "description": "Building fee", "direction": "expense", "amount_hundredths": 5000, "category": {"id": 19, "name": "Housing", "direction": "expense", "expense_type": "fixed"}, "account": {"id": 12, "name": "Credit card"}},
+            {"id": 12010, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-20", "description": "Flight to Lisbon", "direction": "expense", "amount_hundredths": 20500, "category": {"id": 25, "name": "Travel", "direction": "expense", "expense_type": "variable"}, "account": {"id": 11, "name": "Checking"}},
+            {"id": 12029, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-19", "description": "Café Luna", "direction": "expense", "amount_hundredths": 850, "category": {"id": 12, "name": "Coffee", "direction": "expense", "expense_type": "variable"}, "account": {"id": 12, "name": "Credit card"}},
+            {"id": 12026, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-19", "description": "Pet shop", "direction": "expense", "amount_hundredths": 2250, "category": {"id": 21, "name": "Pets", "direction": "expense", "expense_type": "variable"}, "account": {"id": 12, "name": "Credit card"}},
+            {"id": 12025, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-19", "description": "Paperbacks", "direction": "expense", "amount_hundredths": 1400, "category": {"id": 11, "name": "Books", "direction": "expense", "expense_type": "variable"}, "account": {"id": 11, "name": "Checking"}},
+            {"id": 12024, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-19", "description": "Hydro bill", "direction": "expense", "amount_hundredths": 4850, "category": {"id": 14, "name": "Electricity", "direction": "expense", "expense_type": "variable"}, "account": {"id": 12, "name": "Credit card"}},
+            {"id": 12011, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-15", "description": "Paycheck", "direction": "income", "amount_hundredths": 207500, "category": null, "account": {"id": 11, "name": "Checking"}},
+            {"id": 12012, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-14", "description": "Farmers market", "direction": "expense", "amount_hundredths": 7800, "category": {"id": 16, "name": "Food", "direction": "expense", "expense_type": "variable"}, "account": {"id": 12, "name": "Credit card"}},
+            {"id": 12013, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-12", "description": "Car service", "direction": "expense", "amount_hundredths": 19000, "category": {"id": 24, "name": "Transport", "direction": "expense", "expense_type": "variable"}, "account": {"id": 11, "name": "Checking"}},
+            {"id": 12014, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-11", "description": "Concert", "direction": "expense", "amount_hundredths": 7500, "category": {"id": 13, "name": "Concerts", "direction": "expense", "expense_type": "variable"}, "account": {"id": 12, "name": "Credit card"}},
+            {"id": 12015, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-10", "description": "Groceries", "direction": "expense", "amount_hundredths": 8150, "category": {"id": 16, "name": "Food", "direction": "expense", "expense_type": "variable"}, "account": {"id": 12, "name": "Credit card"}},
+            {"id": 12016, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-09", "description": "Pharmacy", "direction": "expense", "amount_hundredths": 4500, "category": {"id": 18, "name": "Health", "direction": "expense", "expense_type": "variable"}, "account": {"id": 11, "name": "Checking"}},
+            {"id": 12017, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-08", "description": "Fuel", "direction": "expense", "amount_hundredths": 5200, "category": {"id": 24, "name": "Transport", "direction": "expense", "expense_type": "variable"}, "account": {"id": 12, "name": "Credit card"}},
+            {"id": 12018, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-07", "description": "Bakery and market", "direction": "expense", "amount_hundredths": 3950, "category": {"id": 16, "name": "Food", "direction": "expense", "expense_type": "variable"}, "account": {"id": 12, "name": "Credit card"}},
+            {"id": 12030, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-05", "description": "Cloud storage", "direction": "expense", "amount_hundredths": 1250, "category": {"id": 23, "name": "Subscriptions", "direction": "expense", "expense_type": "variable"}, "account": {"id": 12, "name": "Credit card"}},
+            {"id": 12028, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-05", "description": "Mobile plan", "direction": "expense", "amount_hundredths": 2000, "category": {"id": 22, "name": "Phone", "direction": "expense", "expense_type": "variable"}, "account": {"id": 11, "name": "Checking"}},
+            {"id": 12027, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-05", "description": "Gym membership", "direction": "expense", "amount_hundredths": 3000, "category": {"id": 15, "name": "Fitness", "direction": "expense", "expense_type": "variable"}, "account": {"id": 12, "name": "Credit card"}},
+            {"id": 12019, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-05", "description": "Household essentials", "direction": "expense", "amount_hundredths": 2250, "category": {"id": 20, "name": "Other", "direction": "expense", "expense_type": "variable"}, "account": {"id": 11, "name": "Checking"}},
+            {"id": 12020, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-04", "description": "Metro pass", "direction": "expense", "amount_hundredths": 4800, "category": {"id": 24, "name": "Transport", "direction": "expense", "expense_type": "variable"}, "account": {"id": 12, "name": "Credit card"}},
+            {"id": 12021, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-03", "description": "Farmers market", "direction": "expense", "amount_hundredths": 12600, "category": {"id": 16, "name": "Food", "direction": "expense", "expense_type": "variable"}, "account": {"id": 12, "name": "Credit card"}},
+            {"id": 12022, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-02", "description": "Rent", "direction": "expense", "amount_hundredths": 105000, "category": {"id": 19, "name": "Housing", "direction": "expense", "expense_type": "fixed"}, "account": {"id": 11, "name": "Checking"}},
+            {"id": 12023, "version": "2026-12-24T16:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-01", "description": "Paycheck", "direction": "income", "amount_hundredths": 210000, "category": null, "account": {"id": 11, "name": "Checking"}}
+          ],
+          "possible_duplicate_count": 0,
+          "spending": {
+            "total_hundredths": 254000,
+            "categories": [
+              {"id": 11, "name": "Books", "direction": "expense", "expense_type": "variable"},
+              {"id": 12, "name": "Coffee", "direction": "expense", "expense_type": "variable"},
+              {"id": 13, "name": "Concerts", "direction": "expense", "expense_type": "variable"},
+              {"id": 14, "name": "Electricity", "direction": "expense", "expense_type": "variable"},
+              {"id": 15, "name": "Fitness", "direction": "expense", "expense_type": "variable"},
+              {"id": 16, "name": "Food", "direction": "expense", "expense_type": "variable"},
+              {"id": 17, "name": "Gifts", "direction": "expense", "expense_type": "variable"},
+              {"id": 18, "name": "Health", "direction": "expense", "expense_type": "variable"},
+              {"id": 19, "name": "Housing", "direction": "expense", "expense_type": "fixed"},
+              {"id": 20, "name": "Other", "direction": "expense", "expense_type": "variable"},
+              {"id": 21, "name": "Pets", "direction": "expense", "expense_type": "variable"},
+              {"id": 22, "name": "Phone", "direction": "expense", "expense_type": "variable"},
+              {"id": 23, "name": "Subscriptions", "direction": "expense", "expense_type": "variable"},
+              {"id": 24, "name": "Transport", "direction": "expense", "expense_type": "variable"},
+              {"id": 25, "name": "Travel", "direction": "expense", "expense_type": "variable"}
+            ],
+            "buckets": [
+              {"category": {"id": 11, "name": "Books", "direction": "expense", "expense_type": "variable"}, "amount_hundredths": 1400},
+              {"category": {"id": 12, "name": "Coffee", "direction": "expense", "expense_type": "variable"}, "amount_hundredths": 850},
+              {"category": {"id": 13, "name": "Concerts", "direction": "expense", "expense_type": "variable"}, "amount_hundredths": 7500},
+              {"category": {"id": 14, "name": "Electricity", "direction": "expense", "expense_type": "variable"}, "amount_hundredths": 4850},
+              {"category": {"id": 15, "name": "Fitness", "direction": "expense", "expense_type": "variable"}, "amount_hundredths": 3000},
+              {"category": {"id": 16, "name": "Food", "direction": "expense", "expense_type": "variable"}, "amount_hundredths": 52000},
+              {"category": {"id": 17, "name": "Gifts", "direction": "expense", "expense_type": "variable"}, "amount_hundredths": 7000},
+              {"category": {"id": 18, "name": "Health", "direction": "expense", "expense_type": "variable"}, "amount_hundredths": 4500},
+              {"category": {"id": 19, "name": "Housing", "direction": "expense", "expense_type": "fixed"}, "amount_hundredths": 110000},
+              {"category": {"id": 20, "name": "Other", "direction": "expense", "expense_type": "variable"}, "amount_hundredths": 2900},
+              {"category": {"id": 21, "name": "Pets", "direction": "expense", "expense_type": "variable"}, "amount_hundredths": 2250},
+              {"category": {"id": 22, "name": "Phone", "direction": "expense", "expense_type": "variable"}, "amount_hundredths": 2000},
+              {
+                "category": {"id": 23, "name": "Subscriptions", "direction": "expense", "expense_type": "variable"},
+                "amount_hundredths": 1250
+              },
+              {"category": {"id": 24, "name": "Transport", "direction": "expense", "expense_type": "variable"}, "amount_hundredths": 34000},
+              {"category": {"id": 25, "name": "Travel", "direction": "expense", "expense_type": "variable"}, "amount_hundredths": 20500}
+            ]
+          },
+          "budgets": {
+            "allocated_hundredths": 300000,
+            "covered_hundredths": 198900,
+            "left_hundredths": 101100,
+            "lines": [
+              {
+                "category": {"id": 16, "name": "Food", "direction": "expense", "expense_type": "variable"},
+                "limit_hundredths": 60000,
+                "spent_hundredths": 52000,
+                "remaining_hundredths": 8000,
+                "entry_ids": [12001, 12005, 12009, 12012, 12015, 12018, 12021]
+              },
+              {
+                "category": {"id": 19, "name": "Housing", "direction": "expense", "expense_type": "fixed"},
+                "limit_hundredths": 120000,
+                "spent_hundredths": 110000,
+                "remaining_hundredths": 10000,
+                "entry_ids": [12008, 12022]
+              },
+              {
+                "category": {"id": 20, "name": "Other", "direction": "expense", "expense_type": "variable"},
+                "limit_hundredths": 90000,
+                "spent_hundredths": 2900,
+                "remaining_hundredths": 87100,
+                "entry_ids": [12007, 12019]
+              },
+              {
+                "category": {"id": 24, "name": "Transport", "direction": "expense", "expense_type": "variable"},
+                "limit_hundredths": 30000,
+                "spent_hundredths": 34000,
+                "remaining_hundredths": -4000,
+                "entry_ids": [12003, 12006, 12013, 12017, 12020]
+              }
+            ]
+          },
+          "extra_budget_entries": [],
+          "goals": []
+        }
+      }
+    },
+    "choices": {
+      "request": {"method": "GET", "path": "/expense-tracker/api/mobile/v1/choices/"},
+      "response": {
+        "status": 200,
+        "body": {
+          "accounts": [{"id": 1, "name": "Checking"}],
+          "categories": [
+            {"id": 1, "name": "Food", "direction": "expense", "expense_type": "variable"},
+            {"id": 2, "name": "Savings", "direction": "expense", "expense_type": "savings_transfer"},
+            {"id": 3, "name": "Salary", "direction": "income", "expense_type": null},
+            {"id": 4, "name": "Other", "direction": "expense", "expense_type": "variable"}
+          ]
+        }
+      }
+    },
+    "five_rows": {
+      "request": {"method": "GET", "path": "/expense-tracker/api/mobile/v1/months/2026-12/?today=2026-12-01"},
+      "response": {
+        "status": 200,
+        "body": {
+          "owner_id": 2,
+          "period": "2026-12",
+          "month_id": 22,
+          "label": null,
+          "today": "2026-12-01",
+          "earliest_period": "2026-12",
+          "latest_period": "2026-12",
+          "summary": {
+            "income_hundredths": 100000,
+            "expenses_hundredths": 23000,
+            "net_hundredths": 77000,
+            "daily": [{"date": "2026-12-01", "closing_hundredths": 77000, "adjusted_entry_ids": []}]
+          },
+          "entries": [
+            {"id": 205, "version": "2026-12-01T14:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-01", "description": "Pending", "direction": "unassigned", "amount_hundredths": 5000, "category": null, "account": null},
+            {"id": 204, "version": "2026-12-01T14:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-01", "description": "Stationery", "direction": "expense", "amount_hundredths": 475, "category": null, "account": null},
+            {"id": 203, "version": "2026-12-01T14:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-01", "description": "Reserve", "direction": "expense", "amount_hundredths": 10000, "category": {"id": 2, "name": "Savings", "direction": "expense", "expense_type": "savings_transfer"}, "account": {"id": 1, "name": "Checking"}},
+            {"id": 202, "version": "2026-12-01T14:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-01", "description": "Market", "direction": "expense", "amount_hundredths": 12525, "category": {"id": 1, "name": "Food", "direction": "expense", "expense_type": "variable"}, "account": {"id": 1, "name": "Checking"}},
+            {"id": 201, "version": "2026-12-01T14:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-12-01", "description": "Pay", "direction": "income", "amount_hundredths": 100000, "category": {"id": 3, "name": "Salary", "direction": "income", "expense_type": null}, "account": {"id": 1, "name": "Checking"}}
+          ],
+          "possible_duplicate_count": 0,
+          "spending": {
+            "total_hundredths": 23000,
+            "categories": [
+              {"id": 1, "name": "Food", "direction": "expense", "expense_type": "variable"},
+              {"id": 2, "name": "Savings", "direction": "expense", "expense_type": "savings_transfer"},
+              {"id": 4, "name": "Other", "direction": "expense", "expense_type": "variable"}
+            ],
+            "buckets": [
+              {"category": {"id": 1, "name": "Food", "direction": "expense", "expense_type": "variable"}, "amount_hundredths": 12525},
+              {
+                "category": {"id": 2, "name": "Savings", "direction": "expense", "expense_type": "savings_transfer"},
+                "amount_hundredths": 10000
+              },
+              {"category": null, "amount_hundredths": 475}
+            ]
+          },
+          "budgets": {
+            "allocated_hundredths": 20000,
+            "covered_hundredths": 12525,
+            "left_hundredths": 7475,
+            "lines": [
+              {
+                "category": {"id": 1, "name": "Food", "direction": "expense", "expense_type": "variable"},
+                "limit_hundredths": 20000,
+                "spent_hundredths": 12525,
+                "remaining_hundredths": 7475,
+                "entry_ids": [202]
+              }
+            ]
+          },
+          "extra_budget_entries": [],
+          "goals": [
+            {
+              "id": 21,
+              "name": "Food cap",
+              "kind": "spending",
+              "target_hundredths": 20000,
+              "progress_hundredths": 12525,
+              "basis": "month",
+              "period": "2026-12",
+              "deadline": "2026-12-31"
+            },
+            {
+              "id": 22,
+              "name": "Reserve",
+              "kind": "savings",
+              "target_hundredths": 15000,
+              "progress_hundredths": 10000,
+              "basis": "to_date",
+              "period": null,
+              "deadline": null
+            }
+          ]
+        }
+      }
+    },
+    "cross_month": {
+      "request": {"method": "GET", "path": "/expense-tracker/api/mobile/v1/months/2026-12/?today=2026-12-02"},
+      "response": {
+        "status": 200,
+        "body": {
+          "owner_id": 3,
+          "period": "2026-12",
+          "month_id": 32,
+          "label": "Winter",
+          "today": "2026-12-02",
+          "earliest_period": "2026-12",
+          "latest_period": "2027-01",
+          "summary": {
+            "income_hundredths": 50000,
+            "expenses_hundredths": 4500,
+            "net_hundredths": 45500,
+            "daily": [
+              {"date": "2026-12-01", "closing_hundredths": 50000, "adjusted_entry_ids": [301]},
+              {"date": "2026-12-02", "closing_hundredths": 45500, "adjusted_entry_ids": [302]}
+            ]
+          },
+          "entries": [
+            {"id": 302, "version": "2026-12-01T14:30:00.123456Z", "assigned_period": "2026-12", "date": "2027-01-01", "description": "Market", "direction": "expense", "amount_hundredths": 4500, "category": {"id": 1, "name": "Food", "direction": "expense", "expense_type": "variable"}, "account": {"id": 1, "name": "Checking"}},
+            {"id": 301, "version": "2026-12-01T14:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-11-30", "description": "Early pay", "direction": "income", "amount_hundredths": 50000, "category": null, "account": null}
+          ],
+          "possible_duplicate_count": 0,
+          "spending": {
+            "total_hundredths": 4500,
+            "categories": [{"id": 1, "name": "Food", "direction": "expense", "expense_type": "variable"}],
+            "buckets": [{"category": {"id": 1, "name": "Food", "direction": "expense", "expense_type": "variable"}, "amount_hundredths": 4500}]
+          },
+          "budgets": {
+            "allocated_hundredths": 4500,
+            "covered_hundredths": 0,
+            "left_hundredths": 4500,
+            "lines": [
+              {
+                "category": {"id": 1, "name": "Food", "direction": "expense", "expense_type": "variable"},
+                "limit_hundredths": 4500,
+                "spent_hundredths": 0,
+                "remaining_hundredths": 4500,
+                "entry_ids": []
+              }
+            ]
+          },
+          "extra_budget_entries": [],
+          "goals": []
+        }
+      }
+    },
+    "one_point": {
+      "request": {"method": "GET", "path": "/expense-tracker/api/mobile/v1/months/2026-12/?today=2026-12-01"},
+      "response": {
+        "status": 200,
+        "body": {
+          "owner_id": 3,
+          "period": "2026-12",
+          "month_id": 32,
+          "label": "Winter",
+          "today": "2026-12-01",
+          "earliest_period": "2026-12",
+          "latest_period": "2027-01",
+          "summary": {
+            "income_hundredths": 50000,
+            "expenses_hundredths": 4500,
+            "net_hundredths": 45500,
+            "daily": [{"date": "2026-12-01", "closing_hundredths": 45500, "adjusted_entry_ids": [302, 301]}]
+          },
+          "entries": [
+            {"id": 302, "version": "2026-12-01T14:30:00.123456Z", "assigned_period": "2026-12", "date": "2027-01-01", "description": "Market", "direction": "expense", "amount_hundredths": 4500, "category": {"id": 1, "name": "Food", "direction": "expense", "expense_type": "variable"}, "account": {"id": 1, "name": "Checking"}},
+            {"id": 301, "version": "2026-12-01T14:30:00.123456Z", "assigned_period": "2026-12", "date": "2026-11-30", "description": "Early pay", "direction": "income", "amount_hundredths": 50000, "category": null, "account": null}
+          ],
+          "possible_duplicate_count": 0,
+          "spending": {
+            "total_hundredths": 4500,
+            "categories": [{"id": 1, "name": "Food", "direction": "expense", "expense_type": "variable"}],
+            "buckets": [{"category": {"id": 1, "name": "Food", "direction": "expense", "expense_type": "variable"}, "amount_hundredths": 4500}]
+          },
+          "budgets": {
+            "allocated_hundredths": 4500,
+            "covered_hundredths": 0,
+            "left_hundredths": 4500,
+            "lines": [
+              {
+                "category": {"id": 1, "name": "Food", "direction": "expense", "expense_type": "variable"},
+                "limit_hundredths": 4500,
+                "spent_hundredths": 0,
+                "remaining_hundredths": 4500,
+                "entry_ids": []
+              }
+            ]
+          },
+          "extra_budget_entries": [],
+          "goals": []
+        }
+      }
+    },
+    "absent_month": {
+      "request": {"method": "GET", "path": "/expense-tracker/api/mobile/v1/months/2027-01/?today=2027-01-01"},
+      "response": {
+        "status": 200,
+        "body": {
+          "owner_id": 3,
+          "period": "2027-01",
+          "month_id": null,
+          "label": null,
+          "today": "2027-01-01",
+          "earliest_period": "2026-12",
+          "latest_period": "2027-01",
+          "summary": {
+            "income_hundredths": 0,
+            "expenses_hundredths": 0,
+            "net_hundredths": 0,
+            "daily": [{"date": "2027-01-01", "closing_hundredths": 0, "adjusted_entry_ids": []}]
+          },
+          "entries": [],
+          "possible_duplicate_count": 0,
+          "spending": {
+            "total_hundredths": 0,
+            "categories": [{"id": 1, "name": "Food", "direction": "expense", "expense_type": "variable"}],
+            "buckets": []
+          },
+          "budgets": {
+            "allocated_hundredths": 4500,
+            "covered_hundredths": 4500,
+            "left_hundredths": 0,
+            "lines": [
+              {
+                "category": {"id": 1, "name": "Food", "direction": "expense", "expense_type": "variable"},
+                "limit_hundredths": 4500,
+                "spent_hundredths": 4500,
+                "remaining_hundredths": 0,
+                "entry_ids": [302]
+              }
+            ]
+          },
+          "extra_budget_entries": [
+            {"id": 302, "version": "2026-12-01T14:30:00.123456Z", "assigned_period": "2026-12", "date": "2027-01-01", "description": "Market", "direction": "expense", "amount_hundredths": 4500, "category": {"id": 1, "name": "Food", "direction": "expense", "expense_type": "variable"}, "account": {"id": 1, "name": "Checking"}}
+          ],
+          "goals": []
+        }
+      }
+    },
+    "empty_month": {
+      "request": {"method": "GET", "path": "/expense-tracker/api/mobile/v1/months/2027-01/?today=2027-01-01"},
+      "response": {
+        "status": 200,
+        "body": {
+          "owner_id": 4,
+          "period": "2027-01",
+          "month_id": 41,
+          "label": "January",
+          "today": "2027-01-01",
+          "earliest_period": "2027-01",
+          "latest_period": "2027-01",
+          "summary": {
+            "income_hundredths": 0,
+            "expenses_hundredths": 0,
+            "net_hundredths": 0,
+            "daily": [{"date": "2027-01-01", "closing_hundredths": 0, "adjusted_entry_ids": []}]
+          },
+          "entries": [],
+          "possible_duplicate_count": 0,
+          "spending": {"total_hundredths": 0, "categories": [], "buckets": []},
+          "budgets": {"allocated_hundredths": 0, "covered_hundredths": 0, "left_hundredths": 0, "lines": []},
+          "extra_budget_entries": [],
+          "goals": []
+        }
+      }
+    },
+    "create_minimum": {
+      "request": {
+        "method": "POST",
+        "path": "/expense-tracker/api/mobile/v1/months/2027-01/transactions/",
+        "body": {
+          "operation_key": "9ee1f9db-c1b5-4932-a894-fced73a88515",
+          "date": "2027-01-01",
+          "description": "Postage",
+          "amount_hundredths": 1,
+          "direction": "expense",
+          "category_id": null,
+          "account_id": null
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": {
+          "operation_key": "9ee1f9db-c1b5-4932-a894-fced73a88515",
+          "action": "create",
+          "entry_id": 303,
+          "version": "2027-01-01T17:00:00.000001Z",
+          "affected_periods": ["2027-01"]
+        }
+      }
+    },
+    "create_maximum": {
+      "request": {
+        "method": "POST",
+        "path": "/expense-tracker/api/mobile/v1/months/2027-01/transactions/",
+        "body": {
+          "operation_key": "2cc6cbc7-a0bd-48f4-ab88-c55f401c22d0",
+          "date": "2027-01-01",
+          "description": "Postage",
+          "amount_hundredths": 9999999999,
+          "direction": "expense",
+          "category_id": null,
+          "account_id": null
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": {
+          "operation_key": "2cc6cbc7-a0bd-48f4-ab88-c55f401c22d0",
+          "action": "create",
+          "entry_id": 304,
+          "version": "2027-01-01T17:00:00.000001Z",
+          "affected_periods": ["2027-01"]
+        }
+      }
+    },
+    "edit_groceries": {
+      "request": {
+        "method": "POST",
+        "path": "/expense-tracker/api/mobile/v1/transactions/12001/edit/",
+        "body": {
+          "operation_key": "c6b51587-70c7-46bf-bf9e-43516af32251",
+          "expected_version": "2026-12-24T16:30:00.123456Z",
+          "amount_hundredths": 5020
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "operation_key": "c6b51587-70c7-46bf-bf9e-43516af32251",
+          "action": "edit",
+          "entry_id": 12001,
+          "version": "2027-01-01T17:00:00.000001Z",
+          "affected_periods": ["2026-12"]
+        }
+      },
+      "expected_after_read": {
+        "income_hundredths": 420000,
+        "expenses_hundredths": 254500,
+        "net_hundredths": 165500,
+        "food_hundredths": 52500,
+        "covered_hundredths": 199400,
+        "left_hundredths": 100600
+      }
+    },
+    "edit_unbudgeted": {
+      "request": {
+        "method": "POST",
+        "path": "/expense-tracker/api/mobile/v1/transactions/12004/edit/",
+        "body": {
+          "operation_key": "201f9f91-47dd-48b4-b452-41ca877bad9e",
+          "expected_version": "2026-12-24T16:30:00.123456Z",
+          "amount_hundredths": 7500
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "operation_key": "201f9f91-47dd-48b4-b452-41ca877bad9e",
+          "action": "edit",
+          "entry_id": 12004,
+          "version": "2027-01-01T17:00:00.000001Z",
+          "affected_periods": ["2026-12"]
+        }
+      },
+      "expected_after_read": {
+        "income_hundredths": 420000,
+        "expenses_hundredths": 254500,
+        "net_hundredths": 165500,
+        "food_hundredths": 52000,
+        "covered_hundredths": 198900,
+        "left_hundredths": 101100
+      }
+    },
+    "edit_date": {
+      "request": {
+        "method": "POST",
+        "path": "/expense-tracker/api/mobile/v1/transactions/302/edit/",
+        "body": {
+          "operation_key": "50dcc525-c064-44b9-9f42-89df53f809ac",
+          "expected_version": "2026-12-01T14:30:00.123456Z",
+          "date": "2026-12-31",
+          "account_id": null
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "operation_key": "50dcc525-c064-44b9-9f42-89df53f809ac",
+          "action": "edit",
+          "entry_id": 302,
+          "version": "2027-01-01T17:00:00.000001Z",
+          "affected_periods": ["2026-12", "2027-01"]
+        }
+      }
+    },
+    "delete": {
+      "request": {
+        "method": "POST",
+        "path": "/expense-tracker/api/mobile/v1/transactions/302/delete/",
+        "body": {"operation_key": "e166304c-e232-40eb-afd0-357cc440d207", "expected_version": "2026-12-01T14:30:00.123456Z"}
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "operation_key": "e166304c-e232-40eb-afd0-357cc440d207",
+          "action": "delete",
+          "entry_id": 302,
+          "version": null,
+          "affected_periods": ["2026-12", "2027-01"]
+        }
+      }
+    },
+    "zero": {
+      "request": {
+        "method": "POST",
+        "path": "/expense-tracker/api/mobile/v1/months/2027-01/transactions/",
+        "body": {
+          "operation_key": "2fc11b9e-d6f2-4b67-a034-0116786e206a",
+          "date": "2027-01-01",
+          "description": "Postage",
+          "amount_hundredths": 0,
+          "direction": "expense",
+          "category_id": null,
+          "account_id": null
+        }
+      },
+      "response": {"status": 400, "body": {"code": "invalid_fields", "field_errors": {"amount_hundredths": ["out_of_range"]}, "retryable": false}}
+    },
+    "too_large": {
+      "request": {
+        "method": "POST",
+        "path": "/expense-tracker/api/mobile/v1/months/2027-01/transactions/",
+        "body": {
+          "operation_key": "f8a0977f-df8a-4853-9684-ba94fe79838a",
+          "date": "2027-01-01",
+          "description": "Postage",
+          "amount_hundredths": 10000000000,
+          "direction": "expense",
+          "category_id": null,
+          "account_id": null
+        }
+      },
+      "response": {"status": 400, "body": {"code": "invalid_fields", "field_errors": {"amount_hundredths": ["out_of_range"]}, "retryable": false}}
+    },
+    "missing_today": {
+      "request": {"method": "GET", "path": "/expense-tracker/api/mobile/v1/months/2026-12/"},
+      "response": {"status": 400, "body": {"code": "invalid_fields", "field_errors": {"today": ["required"]}, "retryable": false}}
+    },
+    "invalid_today": {
+      "request": {"method": "GET", "path": "/expense-tracker/api/mobile/v1/months/2026-12/?today=2026-02-30"},
+      "response": {"status": 400, "body": {"code": "invalid_fields", "field_errors": {"today": ["invalid_date"]}, "retryable": false}}
+    },
+    "foreign_category": {
+      "request": {
+        "method": "POST",
+        "path": "/expense-tracker/api/mobile/v1/transactions/302/edit/",
+        "body": {"operation_key": "4038292b-2856-4cb1-ad47-ee4a14274835", "expected_version": "2026-12-01T14:30:00.123456Z", "category_id": 999}
+      },
+      "response": {"status": 400, "body": {"code": "invalid_fields", "field_errors": {"category_id": ["invalid_choice"]}, "retryable": false}}
+    },
+    "expired": {
+      "request": {"method": "GET", "path": "/expense-tracker/api/mobile/v1/choices/"},
+      "response": {"status": 401, "body": {"code": "unauthorized", "field_errors": null, "retryable": false}}
+    },
+    "denied": {
+      "request": {"method": "GET", "path": "/expense-tracker/api/mobile/v1/choices/"},
+      "response": {"status": 403, "body": {"code": "forbidden", "field_errors": null, "retryable": false}}
+    },
+    "foreign_entry": {
+      "request": {
+        "method": "POST",
+        "path": "/expense-tracker/api/mobile/v1/transactions/901/delete/",
+        "body": {"operation_key": "00371c1b-b587-4817-9b4f-cb5b04694131", "expected_version": "2026-12-01T14:30:00.123456Z"}
+      },
+      "response": {"status": 404, "body": {"code": "not_found", "field_errors": null, "retryable": false}}
+    },
+    "missing_entry": {
+      "request": {
+        "method": "POST",
+        "path": "/expense-tracker/api/mobile/v1/transactions/902/delete/",
+        "body": {"operation_key": "4aeb13e1-8fb9-4f80-b112-84e3374963f1", "expected_version": "2026-12-01T14:30:00.123456Z"}
+      },
+      "response": {"status": 404, "body": {"code": "not_found", "field_errors": null, "retryable": false}}
+    },
+    "stale": {
+      "request": {
+        "method": "POST",
+        "path": "/expense-tracker/api/mobile/v1/transactions/302/edit/",
+        "body": {
+          "operation_key": "5822a8db-53f2-4389-bcd0-2a7952a299f6",
+          "expected_version": "2026-12-01T14:30:00.123455Z",
+          "amount_hundredths": 4600
+        }
+      },
+      "response": {"status": 409, "body": {"code": "stale_version", "field_errors": null, "retryable": false}}
+    },
+    "reused_key": {
+      "request": {
+        "method": "POST",
+        "path": "/expense-tracker/api/mobile/v1/months/2027-01/transactions/",
+        "body": {
+          "operation_key": "9ee1f9db-c1b5-4932-a894-fced73a88515",
+          "date": "2027-01-01",
+          "description": "Postage",
+          "amount_hundredths": 2,
+          "direction": "expense",
+          "category_id": null,
+          "account_id": null
+        }
+      },
+      "response": {"status": 409, "body": {"code": "operation_key_mismatch", "field_errors": null, "retryable": false}}
+    },
+    "limited": {
+      "request": {"method": "GET", "path": "/expense-tracker/api/mobile/v1/choices/"},
+      "response": {"status": 429, "body": {"code": "rate_limited", "field_errors": null, "retryable": true}}
+    },
+    "unavailable": {
+      "request": {"method": "GET", "path": "/expense-tracker/api/mobile/v1/choices/"},
+      "response": {"status": 503, "body": {"code": "unavailable", "field_errors": null, "retryable": true}}
+    }
+  }
+}
