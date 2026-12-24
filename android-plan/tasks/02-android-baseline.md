@@ -14,7 +14,7 @@ Use the [brief](../brief.md), [contract](../contract.md) and [test scenarios](..
 
 ## Acceptance Criteria
 
-- [ ] Verify the installed launcher label reads Nyx and the debug package uses the separate identity.
+- [ ] Verify the launcher label reads Nyx, the release application ID is `ca.scorptech.nyx` and the installed debug package is `ca.scorptech.nyx.debug`.
 - [ ] Clean assembly, lint, JVM and connected smoke checks pass with fresh XML and a successful launcher result.
 - [ ] Launch the three-tab shell, tap Activity, Insights and Balance, then inspect native insets and the privacy cover against all three references.
 - [ ] Reset the fixed clock, data, owner, locale and animation state for each named fixture. Release has no fixture controls or debug identity.

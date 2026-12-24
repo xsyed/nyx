@@ -191,7 +191,7 @@ These are repository observations. No running host, device, production data, pri
 
 ## 6. Milestones and evidence
 
-The following sequence is for a later, explicitly authorized build. Use synthetic test records, an isolated staging account and a separate debug identity. Choose the permanent release application ID and retain the signing key securely before binding the production App Link. Keep signing and deployment outside the development test loop.
+The following sequence is for a later, explicitly authorized build. Use synthetic test records, an isolated staging account and a separate debug identity. Use the permanent release application ID `ca.scorptech.nyx` and retain the signing key securely before binding the production App Link. Keep signing and deployment outside the development test loop.
 
 | ID | Depends on | Deliverable | Evidence needed to move on |
 | --- | --- | --- | --- |

@@ -1,7 +1,7 @@
 {
   "approved": false,
   "avd": "Pixel-9",
-  "component": "ca.scorptech.expense.debug/ca.scorptech.expense.MainActivity",
+  "component": "ca.scorptech.nyx.debug/ca.scorptech.nyx.MainActivity",
   "gradleRoot": ".",
   "module": "app",
   "variant": "debug",
