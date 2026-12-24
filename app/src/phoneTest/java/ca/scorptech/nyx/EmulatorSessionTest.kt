@@ -244,6 +244,110 @@ class EmulatorSessionTest {
         }
     }
 
+    @Test fun browseReadOnlyActivity() {
+        val point = snapshot("one_point")
+        // Three matching unassigned imports leave the daily and monthly totals unchanged.
+        val imports = (300L downTo 298L).map { id ->
+            point.entries.first().copy(
+                id = id, date = "2026-11-30", description = "Pending import",
+                direction = "unassigned", category = null, amount = 1250L,
+            )
+        }
+        val closing = point.summary.daily.single()
+        val adjusted = closing.copy(adjustedEntryIds = closing.adjustedEntryIds + imports.map { it.id })
+        val december = point.copy(
+            summary = point.summary.copy(daily = listOf(adjusted)),
+            entries = point.entries + imports, possibleDuplicateCount = 2,
+        )
+        val next = YearMonth.from(today).plusMonths(1)
+        val absent = snapshot("absent_month")
+        val january = absent.copy(
+            today = today.toString(),
+            summary = absent.summary.copy(daily = (1..next.lengthOfMonth()).map { Day(next.atDay(it).toString(), 0L) }),
+        )
+        val requested = mutableListOf<String>()
+        val market = hasText("Market") and hasText("−" + format.money(4500L, true)) and
+            hasText("Jan 1, 2027 · Assigned to December 2026", substring = true)
+        val pay = hasText("Early pay") and hasText("+" + format.money(50000L, true)) and
+            hasText("Nov 30, 2026 · Assigned to December 2026", substring = true)
+        session(respond = { _, period, day ->
+            assertEquals(today, day)
+            requested += period.toString()
+            when (period.toString()) {
+                december.period -> december
+                january.period -> if (outcome == Outcome.Offline) throw IOException() else january
+                else -> error("Unexpected period")
+            }
+        }) {
+            unlock()
+            balance(45500L)
+            readOnlyTab("Balance")
+            compose.onNodeWithContentDescription("Previous month").assertIsNotEnabled()
+            compose.onNodeWithTag("balanceTrace").performTouchInput { click() }
+            val early = "Includes +${format.money(50000L)} from Nov 30"
+            val late = "Includes −${format.money(4500L)} from Jan 1"
+            val daily = "Dec 1, ${format.money(45500L, true)}"
+            compose.onNodeWithContentDescription("Daily balance, $daily").assertIsDisplayed()
+            compose.onNodeWithTag("balanceTrace").assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "$daily, $late, $early"),
+            )
+            visible(early)
+            visible(late)
+            compose.onNode(market).performScrollTo().assertIsDisplayed().assertHasNoClickAction()
+            compose.onNode(pay).performScrollTo().assertIsDisplayed().assertHasNoClickAction()
+            compose.onNodeWithText("Pending import").assertDoesNotExist()
+            visible("Recent").performClick()
+            readOnlyTab("Activity")
+            compose.onNodeWithText("2 possible duplicates").assertIsDisplayed().assertHasNoClickAction()
+                .performTouchInput { click() }
+            compose.onNodeWithText("Review on web", substring = true).assertDoesNotExist()
+            assertNull(website)
+            val first = compose.onNodeWithText("Friday · Jan 1, 2027").assertIsDisplayed()
+            val purchase = compose.onNode(market).assertIsDisplayed().assertHasNoClickAction()
+            val second = compose.onNodeWithText("Monday · Nov 30").assertIsDisplayed()
+            val income = compose.onNode(pay).assertIsDisplayed().assertHasNoClickAction()
+            assertTrue(first.getUnclippedBoundsInRoot().bottom <= purchase.getUnclippedBoundsInRoot().top)
+            assertTrue(purchase.getUnclippedBoundsInRoot().bottom <= second.getUnclippedBoundsInRoot().top)
+            assertTrue(second.getUnclippedBoundsInRoot().bottom <= income.getUnclippedBoundsInRoot().top)
+            val neutral = hasText("Pending import") and hasText("Unassigned", substring = true) and
+                hasText(format.money(1250L, true))
+            val firstImport = compose.onAllNodes(neutral).onFirst().assertIsDisplayed().assertHasNoClickAction()
+            assertTrue(income.getUnclippedBoundsInRoot().bottom <= firstImport.getUnclippedBoundsInRoot().top)
+            purchase.performTouchInput { click() }
+            compose.onNodeWithText("Edit entry").assertDoesNotExist()
+            assertEquals(listOf(december.period), requested)
+
+            compose.runOnIdle { outcome = Outcome.Offline }
+            compose.onNodeWithContentDescription("Next month").assertIsEnabled().performClick()
+            readOnlyTab("Activity", january.period)
+            visible("Couldn’t load January")
+            compose.onNodeWithText("No entries in January").assertDoesNotExist()
+            compose.onNodeWithText("Market").assertDoesNotExist()
+            compose.onNodeWithText("possible duplicate", substring = true).assertDoesNotExist()
+
+            compose.runOnIdle { outcome = Outcome.Loaded }
+            visible("Try again").performClick()
+            readOnlyTab("Activity", january.period)
+            visible("No entries in January")
+            compose.onNodeWithText("Try again").assertDoesNotExist()
+            compose.onNodeWithText("Add your first income or expense.").assertDoesNotExist()
+            compose.onNodeWithText("possible duplicate", substring = true).assertDoesNotExist()
+            compose.onNodeWithText("Market").assertDoesNotExist()
+            compose.onNodeWithContentDescription("Next month").assertIsNotEnabled()
+            tab("Balance").performClick()
+            readOnlyTab("Balance", january.period)
+            balance(0L, january.period)
+            compose.onNodeWithText("Market").assertDoesNotExist()
+            compose.onNodeWithContentDescription("Previous month").assertIsEnabled().performClick()
+            balance(45500L)
+            readOnlyTab("Balance")
+            compose.onNodeWithText("Includes", substring = true).assertDoesNotExist()
+            assertEquals(listOf("2026-12", "2027-01", "2027-01", "2026-12"), requested)
+            assertEquals(listOf(null, 3L, 3L, 3L), reads)
+            assertNull(website)
+        }
+    }
+
     @Test fun cancelAndLockAtFiveMinutesWithInjectedClock() = session { scenario ->
         hidden()
         visible("Unlock Nyx").performClick()

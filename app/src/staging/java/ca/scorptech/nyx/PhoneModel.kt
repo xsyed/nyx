@@ -43,6 +43,7 @@ internal class PhoneModel(
 
     private val away = AwayTime()
     private var request: Job? = null
+    private var requestedDay: LocalDate? = null
     private var selected = false
     private var lockOnReturn = false
     var phase by mutableStateOf(if (session.hasGrant) Phase.Locked else Phase.SignedOut)
@@ -50,6 +51,9 @@ internal class PhoneModel(
     var shell by mutableStateOf(ShellState(Tab.Balance))
         private set
     var state by mutableStateOf<MonthState?>(null)
+        private set
+    // A missing snapshot during navigation still has a verified owner and usable bounds.
+    var shellAllowed by mutableStateOf(false)
         private set
     val month get() = state?.snapshot
     var notice by mutableStateOf<String?>(null)
@@ -100,8 +104,8 @@ internal class PhoneModel(
             request?.cancel()
             busy = false
             phase = Phase.Locked
-        } else if (!busy && (returning || month?.let { it.today != currentDate().toString() } == true)) {
-            // A fresh grant or unlock may have loaded the month before the first resume.
+        } else if ((returning && !busy) || requestedDay?.let { it != currentDate() } == true) {
+            // A read started before midnight must use the new local day, even if still pending.
             refresh()
         }
     }
@@ -119,7 +123,7 @@ internal class PhoneModel(
     }
 
     fun step(months: Int) {
-        if (phase != Phase.Open) return
+        if (phase != Phase.Open || !shellAllowed) return
         require(months == -1 || months == 1)
         val active = state ?: return
         val target = active.period.plusMonths(months.toLong())
@@ -130,12 +134,16 @@ internal class PhoneModel(
 
     private fun load(target: YearMonth, today: LocalDate) {
         request?.cancel()
+        requestedDay = today
+        val local = YearMonth.from(today)
         // Only a successful first read can establish the owner for this grant.
         val loading = state?.let { active ->
             val retry = active.period == target &&
                 (active.status == LoadStatus.Stale || active.status == LoadStatus.Retrying)
             active.copy(
                 period = target,
+                earliest = minOf(active.earliest, local),
+                latest = maxOf(active.latest, local),
                 direction = target.compareTo(active.period).coerceIn(-1, 1),
                 snapshot = active.snapshot?.takeIf { active.period == target },
                 status = if (retry) LoadStatus.Retrying else LoadStatus.Loading,
@@ -153,12 +161,12 @@ internal class PhoneModel(
                 val first = YearMonth.parse(loaded.earliestPeriod)
                 val last = YearMonth.parse(loaded.latestPeriod)
                 require(first <= last)
-                val local = YearMonth.from(today)
                 shell.insights.accept(loaded.spending)
                 state = MonthState(
                     loaded.ownerId, target, minOf(first, local, target), maxOf(last, local, target),
                     snapshot = loaded, direction = loading?.direction ?: 0, status = LoadStatus.Ready,
                 )
+                shellAllowed = true
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: SignInRequired) {
@@ -166,6 +174,7 @@ internal class PhoneModel(
                 signOut(expired = true)
             } catch (_: BalanceDenied) {
                 ensureActive()
+                shellAllowed = false
                 state = loading?.copy(snapshot = null, status = LoadStatus.Failed)
                 notice = "Access to Balance was denied."
             } catch (_: IOException) {
@@ -187,6 +196,8 @@ internal class PhoneModel(
         phase = Phase.SigningOut
         request?.cancel()
         state = null
+        requestedDay = null
+        shellAllowed = false
         selected = false
         shell.clear()
         shell = ShellState(Tab.Balance)

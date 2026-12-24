@@ -35,15 +35,18 @@ class PhoneModelTest {
     private class Read(
         val owner: Long?, val requested: YearMonth, val date: LocalDate, val reply: Continuation<Month>,
     ) {
-        fun respond(net: Long = 77000L) {
+        fun respond(net: Long = 77000L, first: YearMonth = requested, last: YearMonth = requested) {
             val period = requested.toString()
+            val day = requested.atDay(1).toString()
             val rows = if (net == 0L) emptyList() else listOf(
-                Entry(1, "v1", date.toString(), "Example", "income", net, null, period)
+                Entry(1, "v1", day, "Example", "income", net, null, period)
             )
+            val days = if (requested == YearMonth.from(date)) date.dayOfMonth else requested.lengthOfMonth()
             reply.resume(Month(
-                7L, period, date.toString(), period, period,
-                Summary(net, 0, net, listOf(Day(date.toString(), net))),
+                7L, period, date.toString(), first.toString(), last.toString(),
+                Summary(net, 0, net, List(days) { Day(requested.atDay(it + 1).toString(), net) }),
                 rows, Spending(0, emptyList()), Budgets(0, 0, 0),
+                monthId = if (rows.isEmpty()) null else 1L,
             ))
         }
     }
@@ -62,6 +65,84 @@ class PhoneModelTest {
 
     @Before fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
+
+    @Test fun readOnlyPeriodNavigation() = runTest {
+        val phone = model()
+        val december = YearMonth.from(today)
+        val january = december.plusMonths(1)
+        val february = january.plusMonths(1)
+        fun active() = requireNotNull(phone.state)
+        phone.unlocked(true)
+        runCurrent()
+        assertFalse(phone.shellAllowed)
+        reads.single().respond(last = february)
+        runCurrent()
+        phone.shell.select(Tab.Activity)
+        phone.step(-1)
+        runCurrent()
+        assertEquals(1, reads.size)
+
+        phone.step(1)
+        assertTrue(phone.shellAllowed)
+        assertEquals(january, active().period)
+        assertEquals(LoadStatus.Loading, active().status)
+        assertNull(phone.month)
+        runCurrent()
+        val gap = reads.last()
+        phone.step(1)
+        runCurrent()
+        val pending = reads.last()
+        phone.step(1)
+        runCurrent()
+        assertEquals(listOf(december, january, february), reads.map { it.requested })
+
+        // The phone changes calendar day while February is in flight.
+        phone.pause()
+        today = january.atDay(1)
+        phone.resume()
+        runCurrent()
+        val fresh = reads.last()
+        assertEquals(4, reads.size)
+        assertEquals(february, fresh.requested)
+        assertEquals(today, fresh.date)
+        gap.respond(0L, december, february)
+        runCurrent()
+        assertTrue(phone.busy)
+        assertNull(phone.month)
+        fresh.respond(81000L, december, february)
+        pending.reply.resumeWithException(BalanceDenied())
+        runCurrent()
+        assertTrue(phone.shellAllowed)
+        assertNull(phone.notice)
+        assertEquals(81000L, phone.month!!.summary.net)
+        assertEquals(february.toString(), phone.month!!.period)
+        assertEquals(today.toString(), phone.month!!.today)
+
+        phone.step(-1)
+        assertNull(phone.month)
+        runCurrent()
+        reads.last().reply.resumeWithException(IOException())
+        runCurrent()
+        assertEquals(january, active().period)
+        assertEquals(LoadStatus.Failed, active().status)
+        assertNull(phone.month)
+        assertTrue(phone.shellAllowed)
+        phone.step(-1)
+        runCurrent()
+        assertEquals(december, reads.last().requested)
+        reads.last().respond(last = february)
+        runCurrent()
+        phone.step(1)
+        runCurrent()
+        assertEquals(january, reads.last().requested)
+        reads.last().respond(0L, december, february)
+        runCurrent()
+        assertEquals(LoadStatus.Ready, active().status)
+        assertNull(phone.month!!.monthId)
+        assertTrue(phone.month!!.entries.isEmpty())
+        assertEquals(Tab.Activity, phone.shell.tab.value)
+        assertTrue(reads.drop(1).all { it.owner == 7L })
+    }
 
     @Test fun readOnlySessionOwnsShell() = runTest {
         val account = Account()
@@ -287,13 +368,16 @@ class PhoneModelTest {
         runCurrent()
         assertNull(phone.month)
         assertEquals("Access to Balance was denied.", phone.notice)
+        assertFalse(phone.shellAllowed)
         assertEquals(Phase.Open, phone.phase)
         assertEquals(0, account.signOuts)
         phone.refresh()
         runCurrent()
+        assertFalse(phone.shellAllowed)
         assertEquals(7L, reads.last().owner)
         reads.last().respond()
         runCurrent()
+        assertTrue(phone.shellAllowed)
         assertNull(phone.notice)
         assertEquals(7L, phone.month!!.ownerId)
     }

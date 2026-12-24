@@ -55,7 +55,7 @@ internal fun MainActivity.SessionScreen(
     if (covered || !checked) return
     val open = model.phase == Phase.Open
     val active = model.state
-    if (open && active?.snapshot != null) {
+    if (open && active != null && model.shellAllowed) {
         NyxShell(
             active, LocalConfiguration.current.locales[0], model.shell, model::step, model::refresh,
             readOnly = true, signOut = { model.signOut() },
