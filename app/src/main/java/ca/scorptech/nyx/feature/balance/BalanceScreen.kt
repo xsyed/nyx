@@ -11,16 +11,18 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ca.scorptech.nyx.designsystem.*
 import ca.scorptech.nyx.month.Budgets
 import ca.scorptech.nyx.month.Month
+import ca.scorptech.nyx.month.activityGroups
 
 @Composable
 internal fun BalanceScreen(month: Month, format: DisplayFormat, period: @Composable () -> Unit,
-    profile: @Composable () -> Unit, onRecent: () -> Unit,
+    profile: @Composable () -> Unit, onOpen: (Long?) -> Unit, onRecent: () -> Unit,
 ) {
     val label = format.month(month.period)
     val days = month.summary.daily
@@ -61,9 +63,15 @@ internal fun BalanceScreen(month: Month, format: DisplayFormat, period: @Composa
                         Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = Mist)
                     }
                     Spacer(Modifier.weight(1f))
-                    Orb(Icons.Outlined.Add, Ice, 31.dp)
+                    androidx.compose.material3.IconButton(onClick = { onOpen(null) },
+                        modifier = Modifier.semantics { contentDescription = "Add entry" }) {
+                        Orb(Icons.Outlined.Add, Ice, 31.dp)
+                    }
                 }
-                month.entries.take(2).forEach { EntryRow(it, format, recent = true) }
+                val recent = remember(month.entries) { month.activityGroups().values.asSequence().flatten().take(2).toList() }
+                recent.forEach { entry ->
+                    EntryRow(entry, format, month.period, recent = true) { onOpen(entry.id) }
+                }
             }
         }
     }

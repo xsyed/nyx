@@ -1,44 +1,114 @@
 package ca.scorptech.nyx.feature.activity
 
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ca.scorptech.nyx.designsystem.*
-import ca.scorptech.nyx.month.Month
+import ca.scorptech.nyx.month.*
 
 @Composable
-internal fun ActivityScreen(month: Month, format: DisplayFormat, period: @Composable () -> Unit) {
-    val dates = remember(month) { month.entries.groupBy { it.date } }
+internal fun ActivityScreen(
+    state: MonthState, format: DisplayFormat, period: @Composable () -> Unit,
+    refresh: () -> Unit, review: (String) -> Unit, onOpen: (Long?) -> Unit,
+) {
+    val month = state.snapshot
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().height(119.dp)) {
-            Planet(Modifier.fillMaxSize(), closeUp = false)
+            Planet(Modifier.fillMaxSize().clipToBounds(), closeUp = false)
             Row(
-                Modifier.fillMaxSize().padding(horizontal = Edge),
+                Modifier.fillMaxSize().padding(start = Edge, end = Edge - 5.dp, top = 18.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("Activity", fontFamily = Figures, fontSize = 31.sp, letterSpacing = (-1.2).sp)
-                Orb(Icons.Outlined.Add, Snow, 38.dp)
+                if (!month?.entries.isNullOrEmpty()) {
+                    IconButton(onClick = { onOpen(null) }, modifier = Modifier.semantics { contentDescription = "Add entry" }) {
+                        Orb(Icons.Outlined.Add, Snow, 38.dp)
+                    }
+                }
             }
         }
         period()
+        if (month == null || month.entries.isEmpty()) {
+            val label = format.monthName(state.period.toString())
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 72.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                when (state.status) {
+                    LoadStatus.Ready -> {
+                        Box(Modifier.size(66.dp).glass(), contentAlignment = Alignment.Center) {
+                            Text("◒", color = Ice, fontSize = 25.sp)
+                        }
+                        Notice("No entries in $label", "Add your first income or expense.", "Add entry") { onOpen(null) }
+                    }
+                    LoadStatus.Failed -> {
+                        Spacer(Modifier.width(34.dp).height(5.dp).background(Snow))
+                        Notice("Couldn’t load $label", "Check your connection and try again.", "Try again", refresh)
+                    }
+                    LoadStatus.Stale -> Text("Month unavailable", color = Mist)
+                    else -> Text("Loading…", color = Mist)
+                }
+            }
+            return@Column
+        }
+        val count = month.possibleDuplicateCount
+        val id = month.monthId
+        if (count > 0 && id != null && id > 0) {
+            val noun = if (count == 1) "duplicate" else "duplicates"
+            Box(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) {
+                    review("https://scorptech.ca/expense-tracker/months/$id/")
+                },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("$count possible $noun · Review on web", color = Ice, fontSize = 14.sp)
+            }
+        }
+        val dates = remember(month.entries) { month.activityGroups() }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Edge, vertical = 10.dp)) {
             dates.forEach { (date, entries) ->
                 item(key = date) {
-                    val space = if (date == month.entries.first().date) 5.dp else 21.dp
-                    Text(format.heading(date), Modifier.padding(top = space, bottom = 5.dp), color = Mist, fontSize = 13.sp)
+                    val space = if (date == dates.keys.first()) 5.dp else 21.dp
+                    val year = if (date.take(4) == month.period.take(4)) "" else ", ${date.take(4)}"
+                    Text(format.heading(date) + year, Modifier.padding(top = space, bottom = 5.dp).semantics { heading() },
+                        color = Mist, fontSize = 13.sp)
                 }
-                items(entries, key = { it.id }) { EntryRow(it, format) }
+                items(entries, key = { it.id }) { entry ->
+                    EntryRow(entry, format, month.period) { onOpen(entry.id) }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun Notice(title: String, detail: String, action: String, onClick: () -> Unit) {
+    Spacer(Modifier.height(20.dp))
+    Text(title, fontFamily = Figures, fontSize = 22.sp)
+    Spacer(Modifier.height(6.dp))
+    Text(detail, color = Mist, fontSize = 14.sp)
+    Spacer(Modifier.height(22.dp))
+    Text(action, Modifier.clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFFDFD5FF), Ice)))
+        .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 28.dp, vertical = 17.dp),
+        color = Night, fontWeight = FontWeight.Bold)
 }

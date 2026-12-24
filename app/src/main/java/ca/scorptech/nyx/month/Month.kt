@@ -15,6 +15,8 @@ internal data class Month(
     val entries: List<Entry>,
     val spending: Spending,
     val budgets: Budgets,
+    @SerialName("month_id") val monthId: Long? = null,
+    @SerialName("possible_duplicate_count") val possibleDuplicateCount: Int = 0,
 )
 
 @Serializable
@@ -64,3 +66,8 @@ internal data class Budgets(
     @SerialName("covered_hundredths") val covered: Long,
     @SerialName("left_hundredths") val left: Long,
 )
+
+// Wire dates are full ISO calendar dates, including the year.
+internal fun Month.activityGroups() = entries
+    .sortedWith(compareByDescending<Entry> { it.date }.thenByDescending { it.id })
+    .groupBy { it.date }

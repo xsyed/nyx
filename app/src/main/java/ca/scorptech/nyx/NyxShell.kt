@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.*
 import ca.scorptech.nyx.designsystem.*
 import ca.scorptech.nyx.feature.activity.ActivityScreen
+import ca.scorptech.nyx.feature.editor.EntrySheet
 import ca.scorptech.nyx.feature.balance.BalanceScreen
 import ca.scorptech.nyx.feature.insights.InsightsScreen
 import ca.scorptech.nyx.month.MonthState
@@ -41,7 +42,7 @@ import java.util.Locale
 @Composable
 internal fun NyxShell(
     state: MonthState, locale: Locale, shell: ShellState, step: (Int) -> Unit, refresh: () -> Unit,
-    signOut: () -> Unit,
+    review: (String) -> Unit = {}, signOut: () -> Unit,
 ) {
     var accountOpen by remember(shell) { mutableStateOf(false) }
     val profile: @Composable () -> Unit = {
@@ -53,8 +54,10 @@ internal fun NyxShell(
     }
     // Discard saved tab scroll positions when the account or period changes.
     key(state.ownerId, state.period) {
-        MonthTabs(state, locale, shell, step, refresh, profile)
+        MonthTabs(state, locale, shell, step, refresh, profile, review)
     }
+    val draft by shell.editor.draft.collectAsStateWithLifecycle()
+    draft?.let { EntrySheet(it, shell.editor) }
     if (accountOpen) {
         ModalBottomSheet(
             onDismissRequest = { accountOpen = false },
@@ -81,7 +84,7 @@ internal fun NyxShell(
 @Composable
 private fun MonthTabs(
     state: MonthState, locale: Locale, shell: ShellState, step: (Int) -> Unit, refresh: () -> Unit,
-    profile: @Composable () -> Unit,
+    profile: @Composable () -> Unit, review: (String) -> Unit,
 ) {
     val nav = rememberNavController()
     val tab by shell.tab.collectAsStateWithLifecycle()
@@ -97,9 +100,15 @@ private fun MonthTabs(
             }
             // Keep the navigation graph stable while its destinations observe new reads.
             val snapshot by rememberUpdatedState(month)
+            val current by rememberUpdatedState(state)
+            val open by rememberUpdatedState<(Long?) -> Unit> { id ->
+                if (month != null && shell.editor.draft.value == null) {
+                    if (id == null) shell.editor.add(month, locale) else shell.editor.open(month, id, locale)
+                }
+            }
             val controls by rememberUpdatedState(period)
             if (state.status == LoadStatus.Stale || state.status == LoadStatus.Retrying ||
-                state.status == LoadStatus.Failed
+                (state.status == LoadStatus.Failed && tab != Tab.Activity)
             ) {
                 Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (month == null) "Month unavailable" else "Offline · Out of date")
@@ -111,7 +120,7 @@ private fun MonthTabs(
                     state.status == LoadStatus.Retrying,
                 onRefresh = refresh, modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
-                if (month == null) {
+                if (month == null && tab != Tab.Activity) {
                     Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                         period()
                         Text(if (state.status == LoadStatus.Loading) "Loading…" else "—")
@@ -128,11 +137,11 @@ private fun MonthTabs(
                                 profile()
                             }
                         } else {
-                            BalanceScreen(loaded, format, controls, profile) { shell.select(Tab.Activity) }
+                            BalanceScreen(loaded, format, controls, profile, open) { shell.select(Tab.Activity) }
                         }
                     }
                     composable(Tab.Activity.name) {
-                        snapshot?.let { ActivityScreen(it, format, controls) }
+                        ActivityScreen(current, format, controls, refresh, review, open)
                     }
                     composable(Tab.Insights.name) {
                         snapshot?.let { InsightsScreen(it, format, controls) }

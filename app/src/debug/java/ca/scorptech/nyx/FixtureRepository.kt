@@ -8,15 +8,36 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.*
 
-internal class FixtureRepository(private val assets: AssetManager) : MonthRepository {
+internal class FixtureRepository(private val assets: AssetManager, private val fixture: String? = null) : MonthRepository {
+    private val failNext = java.util.concurrent.atomic.AtomicBoolean(fixture == "load-error")
+    @Volatile var reviewed = false
+
     private fun source(name: String) = assets.open(name).bufferedReader().use { it.readText() }
 
     override suspend fun read(ownerId: Long, period: YearMonth, today: LocalDate): Month =
         withContext(Dispatchers.IO) {
             val base = Fixture.load(null, source(Fixture.ASSET)).month
             require(ownerId == base.ownerId && today.toString() == base.today)
-            if (period.toString() == base.period) base
-            else historicalMonth(base, period, source("stream.json"))
+            when {
+                period.toString() != base.period -> historicalMonth(base, period, source("stream.json"))
+                failNext.getAndSet(false) -> throw java.io.IOException("Simulated connection loss")
+                fixture == "empty" -> base.copy(
+                    monthId = null, entries = emptyList(), spending = Spending(0, emptyList()),
+                    summary = Summary(0, 0, 0, base.summary.daily.map { Day(it.date, 0) }),
+                    budgets = Budgets(0, 0, 0),
+                )
+                fixture == "review" -> {
+                    val neutral = Entry(13000, "synthetic", "2027-01-01",
+                        "Imported purchase " + "with a long description ".repeat(8),
+                        "unassigned", 5000, null)
+                    val matches = (1L..3L).map {
+                        neutral.copy(id = 13000 + it, date = "2026-12-06", description = "Repeated import")
+                    }
+                    base.copy(entries = base.entries.reversed() + matches + neutral,
+                        possibleDuplicateCount = if (reviewed) 0 else 2)
+                }
+                else -> base
+            }
         }
 }
 
@@ -56,7 +77,7 @@ internal fun historicalMonth(base: Month, period: YearMonth, source: String): Mo
         Day(date, closing)
     }
     return base.copy(
-        period = period.toString(), entries = entries,
+        period = period.toString(), entries = entries, monthId = period.monthValue.toLong(),
         summary = Summary(income, total, income - total, daily),
         spending = Spending(total, buckets),
         budgets = Budgets(allocated, covered, allocated - covered),

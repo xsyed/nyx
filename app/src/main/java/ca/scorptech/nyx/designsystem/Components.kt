@@ -1,6 +1,7 @@
 package ca.scorptech.nyx.designsystem
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -14,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -77,23 +77,35 @@ internal fun CategoryIcon(name: String, orb: Boolean = false) {
 }
 
 @Composable
-internal fun EntryRow(entry: Entry, format: DisplayFormat, recent: Boolean = false) {
-    val income = entry.direction == "income"
-    val color = if (income) Mint else Coral
-    val direction = if (income) Icons.Outlined.SouthWest else Icons.Outlined.NorthEast
-    val name = entry.category?.name ?: if (income) "Income" else "Uncategorized"
+internal fun EntryRow(
+    entry: Entry, format: DisplayFormat, period: String, recent: Boolean = false, onOpen: () -> Unit,
+) {
+    val (color, direction, sign) = when (entry.direction) {
+        "income" -> Triple(Mint, Icons.Outlined.SouthWest, "+")
+        "expense" -> Triple(Coral, Icons.Outlined.NorthEast, "−")
+        else -> Triple(Mist, null, "")
+    }
+    val name = when (entry.direction) {
+        "income" -> entry.category?.name ?: "Income"
+        "expense" -> entry.category?.name ?: "Uncategorized"
+        else -> "Unassigned"
+    }
+    val detail = when {
+        !entry.date.startsWith(period) -> "$name · ${format.day(entry.date)}, ${entry.date.take(4)} · Assigned to ${format.month(period)}"
+        recent -> "$name · ${format.day(entry.date)}"
+        else -> name
+    }
     Row(
         Modifier.fillMaxWidth().heightIn(min = if (recent) 60.dp else 65.dp)
-            .semantics(mergeDescendants = true) {},
+            .clickable(onClick = onOpen),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (recent) Orb(direction, color, 35.dp) else CategoryIcon(name, orb = true)
+        if (recent) Orb(direction ?: Icons.Outlined.Remove, color, 35.dp) else CategoryIcon(name, orb = true)
         Column(Modifier.weight(1f).padding(horizontal = 13.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(entry.description, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(if (recent) "$name · ${format.day(entry.date)}" else name, color = Mist, fontSize = 13.sp)
+            Text(detail, color = Mist, fontSize = 13.sp)
         }
-        if (!recent) Icon(direction, null, Modifier.size(16.dp).padding(end = 2.dp), color)
-        val sign = if (income) "+" else "−"
+        if (!recent && direction != null) Icon(direction, null, Modifier.size(16.dp).padding(end = 2.dp), color)
         Text(sign + format.money(entry.amount, cents = true), color = color, fontWeight = FontWeight.Medium)
     }
 }

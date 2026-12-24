@@ -25,8 +25,8 @@ internal class Fixture private constructor(val start: Tab?, val month: Month) {
         val displayLocale = Locale.US
 
         fun startTab(name: String?) = when (name) {
-            "balance", null -> Tab.Balance
-            "activity" -> Tab.Activity
+            "balance", "review", null -> Tab.Balance
+            "activity", "empty", "load-error" -> Tab.Activity
             "housing" -> Tab.Insights
             else -> null // Privacy and unknown states stay covered.
         }

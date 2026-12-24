@@ -16,6 +16,7 @@ internal class DisplayFormat(private val locale: Locale) {
     private val weekday = DateTimeFormatter.ofPattern("EEEE · MMM d", locale)
 
     fun month(key: String) = YearMonth.parse(key).format(month)
+    fun monthName(key: String) = YearMonth.parse(key).month.getDisplayName(java.time.format.TextStyle.FULL, locale)
     fun day(key: String) = LocalDate.parse(key).format(day)
     fun heading(key: String) = LocalDate.parse(key).format(weekday)
 
