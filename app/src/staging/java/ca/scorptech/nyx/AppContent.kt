@@ -21,9 +21,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import ca.scorptech.nyx.access.PhoneSession
 import ca.scorptech.nyx.access.unlock
 import ca.scorptech.nyx.designsystem.*
-import ca.scorptech.nyx.feature.balance.BalanceAmount
-import ca.scorptech.nyx.feature.balance.Trace
-import ca.scorptech.nyx.month.Month
 
 @Composable
 internal fun MainActivity.AppContent() {
@@ -57,6 +54,14 @@ internal fun MainActivity.SessionScreen(
     }
     if (covered || !checked) return
     val open = model.phase == Phase.Open
+    val active = model.state
+    if (open && active?.snapshot != null) {
+        NyxShell(
+            active, LocalConfiguration.current.locales[0], model.shell, model::step, model::refresh,
+            readOnly = true, signOut = { model.signOut() },
+        )
+        return
+    }
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp),
@@ -69,7 +74,9 @@ internal fun MainActivity.SessionScreen(
             Text("Nyx", fontFamily = Figures, fontSize = 34.sp)
         }
         Text("Read-only test  ·  Synthetic data", color = Ice)
-        if (open) model.month?.let { FirstBalance(it) }
+        if (open && active != null) {
+            Text(DisplayFormat(LocalConfiguration.current.locales[0]).month(active.period.toString()))
+        }
         if (!open) Spacer(Modifier.height(24.dp))
         model.notice?.let { Text(it, color = Coral) }
         when (model.phase) {
@@ -93,20 +100,4 @@ internal fun MainActivity.SessionScreen(
             TextButton(onClick = { model.signOut() }) { Text("Sign out") }
         }
     }
-}
-
-@Composable
-private fun FirstBalance(month: Month) {
-    val format = DisplayFormat(LocalConfiguration.current.locales[0])
-    var index by remember(month) { mutableStateOf<Int?>(null) }
-    val day = index?.let { month.summary.daily[it] }
-    val amount = format.formattedMoney(day?.closing ?: month.summary.net, true)
-    val label = if (day == null) "Monthly balance, ${format.month(month.period)}" else "Daily balance, ${format.day(day.date)}"
-    Spacer(Modifier.height(8.dp))
-    BalanceAmount(amount, "$label, ${amount.text}", roll = day == null)
-    Trace(month, format, index) { index = it }
-    Text(format.month(month.period))
-    AccentLine(Modifier)
-    Text("Income   " + format.money(month.summary.income, true), color = Mint)
-    Text("Expenses   " + format.money(month.summary.expenses, true), color = Coral)
 }

@@ -136,7 +136,7 @@ private fun Donut(rows: List<Bucket>, total: Long, format: DisplayFormat, state:
 @Composable
 internal fun SpendingDetail(
     month: Month, key: Long, fromSplit: Boolean, format: DisplayFormat,
-    period: @Composable () -> Unit, back: () -> Unit, open: (Long) -> Unit,
+    period: @Composable () -> Unit, back: () -> Unit, open: ((Long) -> Unit)?,
 ) {
     val bucket = month.spending.options().find { it.key == key } ?: Bucket(null, 0)
     val entries = remember(month, key) { month.spendingEntries(key) }
@@ -155,7 +155,7 @@ internal fun SpendingDetail(
         item { period() }
         if (entries.isEmpty()) item { Text("No spending", Modifier.padding(vertical = 24.dp), color = Mist) }
         items(entries, key = { it.id }) { entry ->
-            EntryRow(entry, format, month.period, recent = true) { open(entry.id) }
+            EntryRow(entry, format, month.period, recent = true, onOpen = open)
         }
     }
 }

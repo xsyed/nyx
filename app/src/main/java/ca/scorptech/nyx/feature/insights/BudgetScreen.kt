@@ -22,7 +22,7 @@ import ca.scorptech.nyx.month.*
 @Composable
 internal fun BudgetPages(
     month: Month, format: DisplayFormat, period: @Composable () -> Unit,
-    shell: ShellState, origin: Tab, open: (Long) -> Unit, root: @Composable () -> Unit,
+    shell: ShellState, origin: Tab, open: ((Long) -> Unit)?, root: @Composable () -> Unit,
 ) {
     val pages = rememberSaveableStateHolder()
     val budgets = month.budgets
@@ -41,7 +41,7 @@ internal fun BudgetPages(
                     modifier = Modifier.padding(vertical = 24.dp))
             }
             items(entries, key = { it.id }) { entry ->
-                EntryRow(entry, format, entry.assignedPeriod ?: month.period, recent = true) { open(entry.id) }
+                EntryRow(entry, format, entry.assignedPeriod ?: month.period, recent = true, onOpen = open)
             }
         }
     } else pages.SaveableStateProvider("budgets") {

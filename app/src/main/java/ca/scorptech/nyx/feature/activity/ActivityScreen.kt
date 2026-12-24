@@ -28,7 +28,7 @@ import ca.scorptech.nyx.month.*
 @Composable
 internal fun ActivityScreen(
     state: MonthState, format: DisplayFormat, period: @Composable () -> Unit,
-    refresh: () -> Unit, review: (String) -> Unit, onOpen: (Long?) -> Unit,
+    refresh: () -> Unit, review: ((Long) -> Unit)?, onOpen: ((Long?) -> Unit)?,
 ) {
     val month = state.snapshot
     Column(Modifier.fillMaxSize()) {
@@ -41,7 +41,7 @@ internal fun ActivityScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("Activity", fontFamily = Figures, fontSize = 31.sp, letterSpacing = (-1.2).sp)
-                if (!month?.entries.isNullOrEmpty()) {
+                if (onOpen != null && !month?.entries.isNullOrEmpty()) {
                     IconButton(onClick = { onOpen(null) }, modifier = Modifier.semantics { contentDescription = "Add entry" }) {
                         Orb(Icons.Outlined.Add, Snow, 38.dp)
                     }
@@ -61,7 +61,11 @@ internal fun ActivityScreen(
                         Box(Modifier.size(66.dp).glass(), contentAlignment = Alignment.Center) {
                             Text("◒", color = Ice, fontSize = 25.sp)
                         }
-                        Notice("No entries in $label", "Add your first income or expense.", "Add entry") { onOpen(null) }
+                        if (onOpen == null) {
+                            Text("No entries in $label", Modifier.padding(top = 20.dp), fontFamily = Figures, fontSize = 22.sp)
+                        } else {
+                            Notice("No entries in $label", "Add your first income or expense.", "Add entry") { onOpen(null) }
+                        }
                     }
                     LoadStatus.Failed -> {
                         Spacer(Modifier.width(34.dp).height(5.dp).background(Snow))
@@ -77,13 +81,13 @@ internal fun ActivityScreen(
         val id = month.monthId
         if (count > 0 && id != null && id > 0) {
             val noun = if (count == 1) "duplicate" else "duplicates"
+            val banner = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            val label = "$count possible $noun"
             Box(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) {
-                    review("https://scorptech.ca/expense-tracker/months/$id/")
-                },
+                if (review == null) banner else banner.clickable(role = Role.Button) { review(id) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text("$count possible $noun · Review on web", color = Ice, fontSize = 14.sp)
+                Text(if (review == null) label else "$label · Review on web", color = Ice, fontSize = 14.sp)
             }
         }
         val dates = remember(month.entries) { month.activityGroups() }
@@ -96,7 +100,7 @@ internal fun ActivityScreen(
                         color = Mist, fontSize = 13.sp)
                 }
                 items(entries, key = { it.id }) { entry ->
-                    EntryRow(entry, format, month.period) { onOpen(entry.id) }
+                    EntryRow(entry, format, month.period, onOpen = onOpen)
                 }
             }
         }

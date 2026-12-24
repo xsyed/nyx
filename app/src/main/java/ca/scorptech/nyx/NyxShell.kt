@@ -45,7 +45,7 @@ import java.util.Locale
 @Composable
 internal fun NyxShell(
     state: MonthState, locale: Locale, shell: ShellState, step: (Int) -> Unit, refresh: () -> Unit,
-    review: (String) -> Unit = {}, signOut: () -> Unit,
+    review: ((Long) -> Unit)? = null, readOnly: Boolean = false, signOut: () -> Unit,
 ) {
     var accountOpen by remember(shell) { mutableStateOf(false) }
     val profile: @Composable () -> Unit = {
@@ -55,12 +55,12 @@ internal fun NyxShell(
             }
         }
     }
-    val draft by shell.editor.draft.collectAsStateWithLifecycle()
-    val activeDraft = draft?.takeIf { it.ownerId == state.ownerId }
+    val activeDraft = if (readOnly) null else
+        shell.editor.draft.collectAsStateWithLifecycle().value?.takeIf { it.ownerId == state.ownerId }
     // Discard saved tab scroll positions when the account or period changes.
-    key(state.ownerId, state.period) {
+    key(state.ownerId, state.period, readOnly) {
         Box(if (activeDraft != null) Modifier.blur(7.dp) else Modifier) {
-            MonthTabs(state, locale, shell, step, refresh, profile, review)
+            MonthTabs(state, locale, shell, step, refresh, profile, readOnly, if (readOnly) null else review)
         }
     }
     activeDraft?.let {
@@ -77,6 +77,18 @@ internal fun NyxShell(
             Column(Modifier.fillMaxWidth().padding(horizontal = Edge).padding(bottom = 20.dp)) {
                 Text("Account", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(12.dp))
+                if (readOnly) {
+                    TextButton(
+                        onClick = {
+                            accountOpen = false
+                            refresh()
+                        },
+                        enabled = state.status != LoadStatus.Loading && state.status != LoadStatus.Retrying,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text("Refresh", color = Ice, fontSize = 16.sp)
+                    }
+                }
                 TextButton(
                     onClick = {
                         accountOpen = false
@@ -95,7 +107,7 @@ internal fun NyxShell(
 @Composable
 private fun MonthTabs(
     state: MonthState, locale: Locale, shell: ShellState, step: (Int) -> Unit, refresh: () -> Unit,
-    profile: @Composable () -> Unit, review: (String) -> Unit,
+    profile: @Composable () -> Unit, readOnly: Boolean, review: ((Long) -> Unit)?,
 ) {
     val nav = rememberNavController()
     val tab by shell.tab.collectAsStateWithLifecycle()
@@ -114,13 +126,13 @@ private fun MonthTabs(
             // Keep the navigation graph stable while its destinations observe new reads.
             val snapshot by rememberUpdatedState(month)
             val current by rememberUpdatedState(state)
-            val open by rememberUpdatedState<(Long?) -> Unit> { id ->
+            val open by rememberUpdatedState<((Long?) -> Unit)?>(if (readOnly) null else { id ->
                 if (month != null && !state.savedAwaitingRead && shell.editor.draft.value == null) {
                     if (id == null) shell.editor.add(month, locale) else shell.editor.open(month, id, locale)
                 }
-            }
+            })
             val controls by rememberUpdatedState(period)
-            if (state.savedAwaitingRead && state.status != LoadStatus.Loading) {
+            if (!readOnly && state.savedAwaitingRead && state.status != LoadStatus.Loading) {
                 Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (state.awaitingRead == ConfirmedChange.Deleted)
                         "Deleted · Totals out of date" else "Saved · Totals out of date")
@@ -132,7 +144,12 @@ private fun MonthTabs(
                 (state.status == LoadStatus.Failed && tab != Tab.Activity)
             ) {
                 Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (month == null) "Month unavailable" else "Offline · Out of date")
+                    val notice = when {
+                        month == null -> "Month unavailable"
+                        readOnly -> "Out of date. Check your connection."
+                        else -> "Offline · Out of date"
+                    }
+                    Text(notice, Modifier.weight(1f, fill = false))
                     TextButton(onClick = refresh, enabled = state.status != LoadStatus.Retrying) { Text("Retry") }
                 }
             }

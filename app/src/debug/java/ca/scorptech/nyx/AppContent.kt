@@ -34,8 +34,11 @@ private class SyntheticSession(val repository: FixtureRepository) : ViewModel() 
 @Composable
 internal fun MainActivity.AppContent() {
     val fixture = intent.getStringExtra("fixture")
+    val readOnly = intent.getBooleanExtra("readOnly", false)
     val start = Fixture.startTab(fixture)
-    if (start == null) {
+    val editorFixture = fixture == "add" || fixture == "edit" ||
+        fixture?.startsWith("delete") == true || fixture?.startsWith("save-") == true
+    if (start == null || (readOnly && editorFixture)) {
         PrivacyCover()
         return
     }
@@ -86,7 +89,7 @@ internal fun MainActivity.AppContent() {
         val locale = Locale.getDefault(Locale.Category.FORMAT)
         LaunchedEffect(active.snapshot) {
             val month = active.snapshot ?: return@LaunchedEffect
-            if (!session.openedFixture) {
+            if (!readOnly && !session.openedFixture) {
                 session.openedFixture = true
                 when (fixture) {
                     "add" -> model.shell.editor.add(month, locale)
@@ -104,11 +107,12 @@ internal fun MainActivity.AppContent() {
             }
         }
         NyxShell(active, locale, model.shell, model::step, model::refresh,
-            review = { session.browserUrl = it }) {
+            review = { session.browserUrl = "https://scorptech.ca/expense-tracker/months/$it/" },
+            readOnly = readOnly) {
             session.browserUrl = null
             model.changeOwner(null)
         }
-        session.browserUrl?.let { url ->
+        if (!readOnly) session.browserUrl?.let { url ->
             fun returnToApp() {
                 session.browserUrl = null
                 model.refresh()

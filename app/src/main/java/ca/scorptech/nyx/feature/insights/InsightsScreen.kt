@@ -36,7 +36,7 @@ import ca.scorptech.nyx.month.*
 @Composable
 internal fun InsightsScreen(
     month: Month, format: DisplayFormat, period: @Composable () -> Unit, state: InsightsState, direction: Int,
-    showBudgets: () -> Unit, open: (Long) -> Unit,
+    showBudgets: () -> Unit, open: ((Long) -> Unit)?,
 ) {
     val pages = rememberSaveableStateHolder()
     val detail = state.detail

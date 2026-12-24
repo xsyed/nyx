@@ -1,6 +1,7 @@
 package ca.scorptech.nyx
 
 import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.Lifecycle
@@ -32,6 +33,17 @@ class PhoneJourneyTest {
         compose.onNodeWithText(label).performScrollTo().assertIsDisplayed()
     }
 
+    private fun awaitRefresh(refresh: Boolean = false) {
+        compose.onNodeWithContentDescription("Account").performScrollTo().performClick()
+        val ready = hasText("Refresh") and isEnabled()
+        compose.waitUntil(15_000) { compose.onAllNodes(ready).fetchSemanticsNodes(false).isNotEmpty() }
+        val action = compose.onNode(ready).assertIsDisplayed()
+        if (refresh) action.performClick()
+        else InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        compose.onNodeWithText("Refresh").assertDoesNotExist()
+        if (!refresh) compose.onNodeWithText("Out of date. Check your connection.").assertDoesNotExist()
+    }
+
     private fun awaitBalance(timeout: Long = 240_000) {
         val locale = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.locales[0]
         val format = DisplayFormat(locale)
@@ -48,8 +60,9 @@ class PhoneJourneyTest {
             awaitControl("Sign in with browser")
             compose.onNodeWithText("Sign in with browser").performClick()
             awaitBalance()
-            compose.onNodeWithText("Refresh").performScrollTo().performClick()
-            awaitControl("Refresh")
+            awaitRefresh(refresh = true)
+            awaitRefresh()
+            awaitBalance(15_000)
         }
     }
 
@@ -86,14 +99,14 @@ class PhoneJourneyTest {
             awaitControl("Sign in with browser")
             compose.onNodeWithText("Sign in with browser").performClick()
             awaitBalance()
-            awaitControl("Refresh")
+            awaitRefresh()
             scenario.recreate()
             awaitBalance(15_000)
-            awaitControl("Refresh")
+            awaitRefresh()
 
             returnAfter(scenario, 299_000)
             awaitBalance(15_000)
-            awaitControl("Refresh")
+            awaitRefresh()
             returnAfter(scenario, 300_000)
             awaitControl("Unlock Nyx")
             compose.onNodeWithContentDescription("Monthly balance", substring = true).assertDoesNotExist()

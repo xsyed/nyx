@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -96,7 +97,7 @@ internal fun CategoryIcon(name: String, orb: Boolean = false) {
 
 @Composable
 internal fun EntryRow(
-    entry: Entry, format: DisplayFormat, period: String, recent: Boolean = false, onOpen: () -> Unit,
+    entry: Entry, format: DisplayFormat, period: String, recent: Boolean = false, onOpen: ((Long) -> Unit)?,
 ) {
     val (color, direction, sign) = when (entry.direction) {
         "income" -> Triple(Mint, Icons.Outlined.SouthWest, "+")
@@ -115,7 +116,8 @@ internal fun EntryRow(
     }
     Row(
         Modifier.fillMaxWidth().heightIn(min = if (recent) 60.dp else 65.dp)
-            .clickable(onClick = onOpen),
+            .then(if (onOpen == null) Modifier.semantics(mergeDescendants = true) {}
+                else Modifier.clickable { onOpen(entry.id) }),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (recent) Orb(direction ?: Icons.Outlined.Remove, color, 35.dp) else CategoryIcon(name, orb = true)

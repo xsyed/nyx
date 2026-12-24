@@ -32,9 +32,11 @@ class PhoneModelTest {
         override fun close() = Unit
     }
 
-    private class Read(val owner: Long?, val date: LocalDate, val reply: Continuation<Month>) {
+    private class Read(
+        val owner: Long?, val requested: YearMonth, val date: LocalDate, val reply: Continuation<Month>,
+    ) {
         fun respond(net: Long = 77000L) {
-            val period = YearMonth.from(date).toString()
+            val period = requested.toString()
             val rows = if (net == 0L) emptyList() else listOf(
                 Entry(1, "v1", date.toString(), "Example", "income", net, null, period)
             )
@@ -53,13 +55,70 @@ class PhoneModelTest {
     // A non-cancellable continuation lets us deliver both late successes and late failures.
     private fun model(account: Account = Account()) = PhoneModel(
         account,
-        read = { owner, day -> suspendCoroutine { reads += Read(owner, day, it) } },
+        read = { owner, period, day -> suspendCoroutine { reads += Read(owner, period, day, it) } },
         elapsed = { elapsed },
         currentDate = { today },
     )
 
     @Before fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
+
+    @Test fun readOnlySessionOwnsShell() = runTest {
+        val account = Account()
+        val phone = model(account)
+        phone.unlocked(true)
+        runCurrent()
+        val first = reads.single()
+        assertNull(first.owner)
+        assertEquals(YearMonth.from(today), first.requested)
+        first.respond()
+        runCurrent()
+        phone.resume()
+        runCurrent()
+        assertEquals(1, reads.size)
+        val active = requireNotNull(phone.state)
+        val shell = phone.shell
+        assertEquals(7L, active.ownerId)
+        assertEquals(LoadStatus.Ready, active.status)
+        assertEquals(77000L, active.snapshot!!.summary.net)
+        assertEquals(Tab.Balance, shell.tab.value)
+        for (tab in listOf(Tab.Activity, Tab.Insights, Tab.Balance)) {
+            shell.select(tab)
+            runCurrent()
+            assertEquals(tab, phone.shell.tab.value)
+            assertSame(active, phone.state)
+            assertNull(shell.editor.draft.value)
+            assertEquals(1, reads.size)
+        }
+        shell.select(Tab.Activity)
+        phone.pause()
+        phone.resume()
+        runCurrent()
+        assertEquals(2, reads.size)
+        assertEquals(7L, reads.last().owner)
+        reads.last().respond(81000L)
+        runCurrent()
+        assertSame(shell, phone.shell)
+        assertEquals(Tab.Activity, shell.tab.value)
+        assertEquals(81000L, phone.month!!.summary.net)
+
+        phone.signOut()
+        assertNull(phone.state)
+        assertEquals(Tab.Balance, shell.tab.value)
+        runCurrent()
+        assertEquals(Phase.SignedOut, phone.phase)
+        assertEquals(1, account.signOuts)
+        phone.begin {}
+        account.verification.complete(true)
+        phone.complete(null)
+        runCurrent()
+        assertNull(reads.last().owner)
+        reads.last().respond()
+        runCurrent()
+        assertNotSame(shell, phone.shell)
+        assertEquals(Tab.Balance, phone.shell.tab.value)
+        assertEquals(3, reads.size)
+    }
 
     @Test fun savedGrantAndCanceledPromptStayLockedUntilUnlock() = runTest {
         val phone = model()
